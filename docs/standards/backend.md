@@ -1,0 +1,59 @@
+# 后端开发规范
+
+## BE-01 结构
+Python / FastAPI / PostgreSQL，模块化单体。目录：
+```text
+backend/app/
+  main.py
+  core/
+  features/<module>/
+    __init__.py
+    api/
+    schemas/
+    services/
+    repositories/
+    domain/
+    clients/
+  infrastructure/
+    database/
+    cache/
+    http/
+    logging/
+    telemetry/
+    exceptions/
+  shared/
+```
+main 与 core 负责应用装配、配置、生命周期。模块内按实际职责创建文件；api/create_order.py、services/create_order.py、repositories/order_writes.py、domain/order_status.py 等，不先平铺成超长文件。
+
+## BE-02 分层职责与允许依赖
+| 层 | 职责 | 允许依赖 |
+|---|---|---|
+| API | HTTP、参数、响应转换 | 本模块 schemas/service、公共协议能力 |
+| Schemas | 请求/响应模型 | 本模块 domain 类型、shared |
+| Service | 用例编排、事务、跨模块协作 | 本模块 domain/repository/client、其他模块公开业务入口、infrastructure/shared |
+| Domain | 规则、状态转换、计算、领域异常 | 本模块 domain、shared |
+| Repository | DAO、参数化 SQL、结果映射 | 本模块 DAO/domain 类型、infrastructure/shared |
+| Client | 模块专属外部服务适配 | 本模块必要数据类型、infrastructure/shared |
+| Infrastructure | 通用技术能力 | infrastructure/shared |
+| Shared | 无业务语义的纯能力 | shared |
+core 可装配各模块；模块公开入口只导出必要契约。禁止反向依赖。API 不直接操作 SQL 或执行业务计算；Service 不处理 HTTP 协议和 SQL 实现；Domain 不依赖网络、数据库和 Web 框架；Repository 不决定业务流程，不独立 commit/rollback。
+
+## BE-03 跨模块调用与事务
+同一 FastAPI 进程内必须使用直接 Python 方法调用，不通过 HTTP 请求自身服务，也不调用目标模块路由函数。跨独立部署服务才用网络契约。
+```python
+# order/services/create_order.py
+from app.features.inventory import reserve_stock
+
+# inventory/__init__.py
+from .services.reserve_stock import reserve_stock
+__all__ = ["reserve_stock"]
+```
+禁止从其他模块内部 repositories/domain 等直接导入。跨模块只读 JOIN 可用于查询、报表、统计；不得借此绕过权限、数据隔离或业务规则。禁止其他模块直接 INSERT/UPDATE/DELETE 所属模块的数据；写入调用所有者的公开业务方法。
+同一原子业务操作由外层用例 Service 管理事务，必要时向被调用模块传递同一事务上下文；被调用方不得擅自提交或回滚。业务数据所有权及 SQL 行为由评审核对。
+
+## BE-04 编码及调用链
+使用具名函数和显式 if，禁止 lambda、三元表达式、多 for 或嵌套推导式/生成器。允许单层推导式及常规 and/or。文件与函数规模见 [通用规范](development.md)。
+所有业务入口必须 @chain，所有业务规则及并发契约按通用规范标记。调用链包含跨模块公开方法及其内部自有方法，直到外部边界。公共异常在 HTTP 边界统一转换，内部错误详情不对外泄露。SQL 及 DAO 见 [数据库规范](database.md)，接口见 [接口规范](api.md)。
+
+## BE-05 示例及验收
+脚手架应提供 GET /health（不依赖数据库）及 GET /ready（只读 SELECT 1，数据库不可用时 503）；均返回统一 JSON 契约，具备完整 @chain 和追踪。当前尚未实现应用及门禁。

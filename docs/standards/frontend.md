@@ -1,0 +1,56 @@
+# 前端开发规范
+
+## FE-01 结构
+TanStack Start / React / TypeScript，按业务能力组织。
+```text
+frontend/src/
+  routes/
+  features/<module>/
+    index.ts
+    index.server.ts
+    api/
+    pages/
+    components/
+    hooks/
+    stores/
+    domain/
+    types/
+    constants/
+  infrastructure/
+    http/
+    telemetry/
+    config/
+  shared/
+    api/
+    components/
+    hooks/
+    types/
+    utils/
+  styles/
+  router.tsx
+  server.ts
+```
+按实际需要创建文件与子目录；禁止空目录式过度设计。
+
+## FE-02 职责
+| 目录 | 职责 | 禁止 |
+|---|---|---|
+| routes | 路由注册和页面接入 | 堆积业务逻辑 |
+| pages | 页面组织、组件组装 | 集中所有实现 |
+| components | UI 展示及局部交互 | 直接编写底层网络请求 |
+| hooks | 交互、数据加载及状态编排 | 重复后端权威业务规则 |
+| stores | 模块内共享状态 | 无限制存放局部页面状态 |
+| api | 请求、响应适配 | 渲染 |
+| domain | 前端特有业务展示及交互规则 | 网络调用 |
+| types/constants | 模块类型、常量 | 重复声明生成的 API 类型 |
+| index.ts/index.server.ts | 浏览器/服务端公开入口 | 混入对侧专属依赖 |
+跨模块使用公开入口，不通过 HTTP 模拟同端模块间调用，不允许循环依赖。shared、infrastructure 不依赖 features。数据库连接、服务端密钥和内部服务地址不得进入浏览器构建产物。
+
+## FE-03 实现
+分支使用显式 if，禁止三元表达式；允许 map/filter/reduce、常规 &&/||。用户交互使用具名入口，按 [通用开发规范](development.md) 写完整 @flow，跨 HTTP 用 METHOD /path 引用契约。业务方法及并发控制使用 @logic/@concurrency。
+前端请求及响应类型从项目唯一 docs/design/api/openapi.yaml 生成，禁止手工维护第二套接口定义；前端按 HTTP 状态及 code/error/message 处理结果。
+页面按职责拆分组件和 Hook，不强制每个组件配套 Hook。文件及函数规模、测试准入沿用通用规范。
+
+## FE-04 观测及验收
+浏览器 Grafana Faro、服务端 OpenTelemetry 默认开启，接续 traceparent。服务端日志采用通用规范。首版状态页应展示加载、就绪、失败及可用的 X-Request-ID，演示完整前后端链路。
+当前尚未迁入应用及门禁。
