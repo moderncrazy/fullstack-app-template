@@ -5,18 +5,17 @@ import { logEvent, safeStack, startLogMaintenance } from './infrastructure/loggi
 import { captureBody, redactUrl } from './infrastructure/logging/parameters.server'
 import { requestHttp } from './infrastructure/http/client'
 import { unexpectedErrorResponse } from './infrastructure/http/responses'
+import { getServerSettings, publicSettings } from './infrastructure/config/settings.server'
 import { proxyReadiness } from './features/system/index.server'
 
 const tracer = trace.getTracer('frontend-server')
-const FARO_LIMIT_BYTES = 256_000
-startLogMaintenance()
-
 function telemetryEnabled() {
-  return process.env.TELEMETRY_ENABLED !== 'false'
+  return getServerSettings().telemetry.enabled
 }
 
 async function forwardFaro(request: Request): Promise<Response> {
-  if (!telemetryEnabled()) return new Response(null, { status: 204 })
+  const faro = getServerSettings().telemetry.faro
+  if (!telemetryEnabled() || !faro.collector_url) return new Response(null, { status: 204 })
   const reader = request.body?.getReader()
   if (!reader) return new Response(null, { status: 400 })
   const chunks = []
@@ -25,17 +24,17 @@ async function forwardFaro(request: Request): Promise<Response> {
     const chunk = await reader.read()
     if (chunk.done) break
     bytes += chunk.value.byteLength
-    if (bytes > FARO_LIMIT_BYTES) {
+    if (bytes > faro.max_payload_bytes) {
       await reader.cancel()
       return new Response(null, { status: 413 })
     }
     chunks.push(chunk.value)
   }
   try {
-    const upstream = await requestHttp(process.env.FARO_COLLECTOR_URL || 'http://localhost:12347/collect', {
+    const upstream = await requestHttp(faro.collector_url, {
       method: 'POST', body: Buffer.concat(chunks),
       headers: { 'content-type': 'application/json' },
-    }, 2000)
+    }, faro.timeout_ms)
     await upstream.body?.cancel()
     if (!upstream.ok) return new Response(null, { status: 503 })
     return new Response(null, { status: 204 })
@@ -82,9 +81,11 @@ export default createServerEntry({
    *   result HTTP response and request ID
    */
   async fetch(request, options) {
+    const settings = getServerSettings()
+    startLogMaintenance()
     const url = new URL(request.url)
-    const metadata = redactUrl(url)
-    const captured = captureBody(request, metadata.params)
+    const metadata = redactUrl(url, settings.logging)
+    const captured = captureBody(request, metadata.params, settings.logging)
     const parent = propagation.extract(context.active(), Object.fromEntries(request.headers))
     const requestId = randomUUID()
     const start = performance.now()
@@ -96,7 +97,7 @@ export default createServerEntry({
         if (url.pathname === '/api/status' && request.method === 'GET') {
           response = await proxyReadiness()
         } else if (url.pathname === '/api/telemetry' && request.method === 'GET') {
-          response = Response.json(telemetryEnabled(), { headers: { 'cache-control': 'no-store' } })
+          response = Response.json(publicSettings(settings), { headers: { 'cache-control': 'no-store' } })
         } else if (url.pathname === '/faro' && request.method === 'POST') {
           response = await forwardFaro(captured.request)
         } else {

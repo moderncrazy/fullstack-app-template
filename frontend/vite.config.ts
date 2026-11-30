@@ -3,6 +3,13 @@ import react from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
-export default defineConfig({
-  plugins: [tanstackStart(), nitro({ preset: 'node-server' }), react()],
+import { getServerSettings } from './src/infrastructure/config/settings.server'
+
+export default defineConfig(function configuration({ command }) {
+  const plugins = [tanstackStart(), nitro({ preset: 'node-server' }), react()]
+  if (command === 'serve') {
+    const settings = getServerSettings()
+    return { plugins, server: { host: settings.app.host, port: settings.app.port, strictPort: true } }
+  }
+  return { plugins }
 })

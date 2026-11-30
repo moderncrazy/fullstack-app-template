@@ -12,13 +12,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def api_contract() -> None:
-    os.environ["TELEMETRY_ENABLED"] = "false"
     sys.path.insert(0, str(ROOT / "backend"))
     from fastapi.testclient import TestClient
     from app.main import create_app
+    from app.core.config import Settings
 
     contract = ROOT / "docs/design/api/openapi.yaml"
-    with TestClient(create_app()) as client:
+    settings = Settings.load(environ={"DATABASE_URL": "postgresql://127.0.0.1:1/no_database", "TELEMETRY_ENABLED": "false"})
+    with TestClient(create_app(settings)) as client:
         runtime = client.get("/openapi.json")
     runtime.raise_for_status()
     expected = yaml.safe_load(contract.read_text())

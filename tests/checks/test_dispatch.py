@@ -14,10 +14,16 @@ class DispatchTests(unittest.TestCase):
         ]
         self.assertEqual(selected(paths), {
             "docs", "api", "schema", "types-generated", "frontend-types",
-            "python-rules", "backend-tests", "frontend-tests",
+            "python-rules", "config-python", "config-backend", "config-frontend", "config-typescript",
+            "backend-tests", "frontend-tests",
         })
 
     def test_unknown_document_path_fails_safe(self):
         tasks = selected(["docs/unknown/config.yaml"])
         self.assertIn("api", tasks)
         self.assertIn("checker-tests", tasks)
+
+    def test_configuration_triggers_affected_checks(self):
+        self.assertIn("config-backend", selected(["backend/config/application.yaml"]))
+        self.assertIn("config-frontend", selected(["frontend/.env.example"]))
+        self.assertIn("config-typescript", selected(["frontend/config/application.yaml"]))

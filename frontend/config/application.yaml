@@ -1,0 +1,55 @@
+app:
+  name: fullstack-frontend
+  environment: development
+  host: 0.0.0.0
+  port: 3000
+server:
+  backend:
+    base_url: ${BACKEND_URL}
+    timeout_ms: 4000
+http:
+  timeout_ms: 4000
+logging:
+  level: INFO
+  directory: ./logs
+  filename: app.log
+  stdout_enabled: true
+  file_enabled: true
+  max_file_size_bytes: 20000000
+  retention_days: 7
+  maintenance_interval_seconds: 60
+  max_request_body_bytes: 65536
+  sensitive_fields:
+    - password
+    - passphrase
+    - token
+    - secret
+    - api_key
+    - authorization
+    - cookie
+    - credential
+    - private_key
+    - session_id
+    - credit_card
+    - passport
+    - id_card
+    - ssn
+    - email
+    - phone
+telemetry:
+  enabled: true
+  server:
+    service_name: frontend-server
+    endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT}
+    timeout_ms: 2000
+    sampling_rate: 1.0
+  browser:
+    service_name: frontend-browser
+    capture_errors: true
+    capture_performance: true
+    capture_console: false
+    session_sampling_rate: 1.0
+  faro:
+    collector_url: ${FARO_COLLECTOR_URL}
+    timeout_ms: 2000
+    max_payload_bytes: 256000

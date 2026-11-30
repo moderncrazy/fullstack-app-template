@@ -13,6 +13,10 @@ PYTHON = sys.executable
 COMMANDS = {
     "docs": [PYTHON, "scripts/checks/documents.py"],
     "python-rules": [PYTHON, "scripts/checks/python_rules.py"],
+    "config-python": [PYTHON, "scripts/checks/configuration.py"],
+    "config-backend": ["backend/.venv/bin/python", "scripts/checks/configuration_backend.py"],
+    "config-frontend": ["node", "frontend/scripts/check-config.mjs"],
+    "config-typescript": ["node", "scripts/checks/configuration.mjs"],
     "checker-tests": [PYTHON, "-m", "unittest", "discover", "-s", "tests/checks", "-v"],
     "api": ["backend/.venv/bin/python", "scripts/checks/contracts.py", "api"],
     "schema": ["backend/.venv/bin/python", "scripts/checks/contracts.py", "schema"],
@@ -23,8 +27,8 @@ COMMANDS = {
 }
 STATIC = tuple(task for task in COMMANDS if task not in ("backend-tests", "frontend-tests"))
 TESTS = ("backend-tests", "frontend-tests")
-BACKEND = {"python-rules", "api", "schema", "backend-tests"}
-FRONTEND = {"api", "types-generated", "frontend-types", "frontend-tests"}
+BACKEND = {"python-rules", "config-python", "config-backend", "api", "schema", "backend-tests"}
+FRONTEND = {"api", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
 
 
 def selected(paths: list[str]) -> set[str]:
@@ -71,7 +75,7 @@ def matches(snapshot: Path, paths: list[str]) -> bool:
 
 
 def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
-    if tasks & {"api", "schema", "backend-tests"}:
+    if tasks & {"api", "schema", "config-backend", "backend-tests"}:
         target = snapshot / "backend/.venv"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: backend/.venv")
@@ -80,7 +84,7 @@ def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
             (snapshot / "backend/.venv").symlink_to(current, target_is_directory=True)
         else:
             subprocess.run(["uv", "sync", "--locked"], cwd=snapshot / "backend", check=True)
-    if tasks & {"types-generated", "frontend-types", "frontend-tests"}:
+    if tasks & {"types-generated", "frontend-types", "config-frontend", "config-typescript", "frontend-tests"}:
         target = snapshot / "frontend/node_modules"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: frontend/node_modules")

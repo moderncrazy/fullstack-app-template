@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import os
 import sys
 import traceback
@@ -14,16 +15,16 @@ from fastapi import Request
 from opentelemetry import trace
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.config_models import LoggingSettings
 from app.infrastructure.logging.parameters import BodyCapture, query_fields
 from app.infrastructure.responses import error_response
 
-MAX_LOG_BYTES = 20_000_000
-
-
 class JsonLines:
-    def __init__(self, environment: str, directory: Path = Path("logs")) -> None:
+    def __init__(self, service: str, environment: str, settings: LoggingSettings) -> None:
+        self.service = service
         self.environment = environment
-        self.path = directory / "app.log"
+        self.settings = settings
+        self.path = Path(settings.directory) / settings.filename
         self.lock = Lock()
 
     def write(self, event: str, message: str, **fields: object) -> None:
@@ -31,21 +32,25 @@ class JsonLines:
         level = "INFO"
         if event == "unhandled_exception":
             level = "ERROR"
+        if logging.getLevelNamesMapping()[level] < logging.getLevelNamesMapping()[self.settings.level]:
+            return
         data = {
-            "timestamp": now.isoformat(), "level": level, "service": "backend",
+            "timestamp": now.isoformat(), "level": level, "service": self.service,
             "environment": self.environment, "event": event, "message": message, **fields,
         }
         line = json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
         with self.lock:
-            print(line, end="", flush=True)
-            try:
-                self.append(line.encode(), now)
-            except OSError:
-                self.report_failure(now)
+            if self.settings.stdout_enabled:
+                print(line, end="", flush=True)
+            if self.settings.file_enabled:
+                try:
+                    self.append(line.encode(), now)
+                except OSError:
+                    self.report_failure(now)
 
     def report_failure(self, now: datetime) -> None:
         print(json.dumps({
-            "timestamp": now.isoformat(), "level": "ERROR", "service": "backend",
+            "timestamp": now.isoformat(), "level": "ERROR", "service": self.service,
             "environment": self.environment, "event": "log_file_error",
             "message": "Unable to maintain app.log",
         }), file=sys.stdout, flush=True)
@@ -57,13 +62,13 @@ class JsonLines:
         previous = datetime.fromtimestamp(stat.st_mtime, UTC)
         if not stat.st_size:
             return
-        if previous.date() == now.date() and stat.st_size + incoming <= MAX_LOG_BYTES:
+        if previous.date() == now.date() and stat.st_size + incoming <= self.settings.max_file_size_bytes:
             return
-        archive = self.path.with_name(f"app-{previous:%Y%m%dT%H%M%S%f}-{uuid4().hex}.zip")
+        archive = self.path.with_name(f"{self.path.stem}-{previous:%Y%m%dT%H%M%S%f}-{uuid4().hex}.zip")
         pending = archive.with_suffix(".tmp")
         try:
             with ZipFile(pending, "w", ZIP_DEFLATED, strict_timestamps=False) as zipped:
-                zipped.write(self.path, "app.log")
+                zipped.write(self.path, self.path.name)
             os.utime(pending, (stat.st_mtime, stat.st_mtime))
             pending.replace(archive)
             self.path.unlink()
@@ -71,8 +76,8 @@ class JsonLines:
             pending.unlink(missing_ok=True)
 
     def prune(self, now: datetime) -> None:
-        for archive in self.path.parent.glob("app-*.zip"):
-            if datetime.fromtimestamp(archive.stat().st_mtime, UTC) <= now - timedelta(days=7):
+        for archive in self.path.parent.glob(f"{self.path.stem}-*.zip"):
+            if datetime.fromtimestamp(archive.stat().st_mtime, UTC) <= now - timedelta(days=self.settings.retention_days):
                 archive.unlink(missing_ok=True)
 
     def append(self, line: bytes, now: datetime) -> None:
@@ -83,6 +88,8 @@ class JsonLines:
             output.write(line)
 
     def maintain(self) -> None:
+        if not self.settings.file_enabled:
+            return
         with self.lock:
             now = datetime.now(UTC)
             try:
@@ -94,7 +101,7 @@ class JsonLines:
     async def maintenance_loop(self) -> None:
         while True:
             await asyncio.to_thread(self.maintain)
-            await asyncio.sleep(60)
+            await asyncio.sleep(self.settings.maintenance_interval_seconds)
 
 
 class RequestLogging:
@@ -107,7 +114,7 @@ class RequestLogging:
             await self.app(scope, receive, send)
             return
         request = Request(scope)
-        capture = BodyCapture()
+        capture = BodyCapture(self.logger.settings)
         capture_json = (
             request.method in ("POST", "PUT")
             and request.headers.get("content-type", "").split(";", 1)[0].strip().lower() == "application/json"
@@ -155,7 +162,7 @@ class RequestLogging:
             await response(scope, receive_body, send_with_id)
         finally:
             route = getattr(scope.get("route"), "path", "/[unmatched]")
-            query, query_params = query_fields(request.query_params.multi_items())
+            query, query_params = query_fields(request.query_params.multi_items(), self.logger.settings)
             url = route
             if query:
                 url = f"{route}?{query}"

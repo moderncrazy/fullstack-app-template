@@ -3,16 +3,15 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { zip } from 'fflate'
 
-const LOG_DIR = 'logs'
-const LOG_FILE = join(LOG_DIR, 'app.log')
-const MAX_BYTES = 20_000_000
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
+import { getServerSettings } from '../config/settings.server.ts'
+
+const LEVELS = ['DEBUG','INFO','WARNING','ERROR','CRITICAL']
 let queue = Promise.resolve()
 let maintenanceStarted = false
 
-function compress(input: Uint8Array): Promise<Uint8Array> {
+function compress(input: Uint8Array, filename: string): Promise<Uint8Array> {
   return new Promise(function archive(resolve, reject) {
-    zip({ 'app.log': input }, { level: 3 }, function completed(error, result) {
+    zip({ [filename]: input }, { level: 3 }, function completed(error, result) {
       if (error) reject(error)
       else resolve(result)
     })
@@ -20,6 +19,9 @@ function compress(input: Uint8Array): Promise<Uint8Array> {
 }
 
 async function rotate(now: Date, bytes: number) {
+  const config = getServerSettings().logging
+  const LOG_FILE = join(config.directory, config.filename)
+  const LOG_DIR = config.directory
   let info
   try {
     info = await stat(LOG_FILE)
@@ -28,11 +30,11 @@ async function rotate(now: Date, bytes: number) {
   }
   if (!info || !info.size) return
   const changed = info.mtime.toISOString().slice(0, 10) !== now.toISOString().slice(0, 10)
-  if (!changed && info.size + bytes <= MAX_BYTES) return
-  const filename = join(LOG_DIR, 'app-'+info.mtime.toISOString().replaceAll(':', '')+'-'+randomUUID()+'.zip')
+  if (!changed && info.size + bytes <= config.max_file_size_bytes) return
+  const filename = join(LOG_DIR, config.filename.slice(0,-4)+'-'+info.mtime.toISOString().replaceAll(':', '')+'-'+randomUUID()+'.zip')
   const pending = filename+'.tmp'
   try {
-    await writeFile(pending, await compress(await readFile(LOG_FILE)))
+    await writeFile(pending, await compress(await readFile(LOG_FILE), config.filename))
     await utimes(pending, info.mtime, info.mtime)
     await rename(pending, filename)
     await unlink(LOG_FILE)
@@ -50,17 +52,19 @@ function ignoreMissing(error: unknown) {
 }
 
 async function prune(now: Date) {
+  const config = getServerSettings().logging
+  const LOG_DIR = config.directory
   for (const filename of await readdir(LOG_DIR)) {
-    if (!filename.startsWith('app-') || !filename.endsWith('.zip')) continue
+    if (!filename.startsWith(config.filename.slice(0,-4)+'-') || !filename.endsWith('.zip')) continue
     const path = join(LOG_DIR, filename)
-    if ((await stat(path)).mtimeMs <= now.getTime() - SEVEN_DAYS_MS) await unlink(path)
+    if ((await stat(path)).mtimeMs <= now.getTime() - config.retention_days * 86400000) await unlink(path)
   }
 }
 
 function reportFailure() {
   process.stdout.write(JSON.stringify({
-    timestamp: new Date().toISOString(), level: 'ERROR', service: 'frontend-server',
-    environment: process.env.APP_ENV || 'development',
+    timestamp: new Date().toISOString(), level: 'ERROR', service: getServerSettings().app.name,
+    environment: getServerSettings().app.environment,
     event: 'log_file_error', message: 'Unable to maintain app.log',
   })+'\n')
 }
@@ -68,6 +72,10 @@ function reportFailure() {
 function enqueue(line: string) {
   queue = queue.then(async function maintainAndWrite() {
     const now = new Date()
+    const config = getServerSettings().logging
+    if (!config.file_enabled) return
+    const LOG_DIR = config.directory
+    const LOG_FILE = join(LOG_DIR, config.filename)
     await mkdir(LOG_DIR, { recursive: true })
     await rotate(now, Buffer.byteLength(line))
     await prune(now)
@@ -88,18 +96,20 @@ export function startLogMaintenance() {
   if (maintenanceStarted) return
   maintenanceStarted = true
   void maintainLogs()
-  setInterval(function maintain() { void maintainLogs() }, 60_000).unref()
+  setInterval(function maintain() { void maintainLogs() }, getServerSettings().logging.maintenance_interval_seconds * 1000).unref()
 }
 
 export function logEvent(event: string, message: string, fields: Record<string, unknown> = {}) {
   const now = new Date()
   let level = 'INFO'
   if (event === 'unhandled_exception') level = 'ERROR'
+  const config = getServerSettings().logging
+  if (LEVELS.indexOf(level) < LEVELS.indexOf(config.level)) return Promise.resolve()
   const line = JSON.stringify({
     timestamp: now.toISOString(), level, service: 'frontend-server',
     environment: process.env.APP_ENV || 'development', event, message, ...fields,
   })+'\n'
-  process.stdout.write(line)
+  if (config.stdout_enabled) process.stdout.write(line)
   return enqueue(line)
 }
 

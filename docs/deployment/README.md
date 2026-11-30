@@ -9,14 +9,20 @@
 执行 `make init` 后，可在两个终端分别运行：
 
 ```sh
-cd backend && uv run uvicorn app.main:create_app --factory --no-access-log
+cd backend && uv run python -m app.serve
 ```
 
 ```sh
 cd frontend && npm run dev
 ```
 
-后端开发服务默认监听 8000。通过 `DATABASE_URL` 连接已初始化的 PostgreSQL，使用 `BACKEND_URL` 指定前端代理的后端地址。Vite 会显示前端开发地址。
+后端开发服务默认监听 8000。通过 `DATABASE_URL` 连接已初始化的 PostgreSQL，使用 `BACKEND_URL` 指定前端代理的后端地址。前端默认监听 3000；Vite 会显示前端开发地址。
+
+## 统一配置
+
+make init 初始化缺失的三份 .env。根目录 .env 仅为 Compose 插值；前后端各有 config/application.yaml 与独立 .env。系统环境变量优先于应用 .env 和 YAML。必填连接信息缺失、配置非法将阻断启动。详见 [配置管理规范](../standards/configuration.md)。
+
+本地宿主机连接 PostgreSQL 可通过 Compose 暴露的回环端口 POSTGRES_PORT（默认 5432）；Collector 需要独立配置可达端点。容器内部监听端口由 APP_PORT 决定，Compose 可分别配置 BACKEND_INTERNAL_PORT/FRONTEND_INTERNAL_PORT，外部端口由 BACKEND_PORT/FRONTEND_PORT 决定。Compose 默认派生服务地址及本地示例 DSN，可用 DATABASE_URL、BACKEND_URL、OTEL_EXPORTER_OTLP_TRACES_ENDPOINT、FARO_COLLECTOR_URL 显式覆盖。带特殊字符的数据库密码应提供已 URL 编码的 DSN。生产部署必须注入真实凭据，APP_ENV=production。
 
 ## 独立镜像
 
@@ -25,7 +31,7 @@ docker build -f frontend/Dockerfile -t fullstack-frontend .
 docker build -f backend/Dockerfile -t fullstack-backend .
 ```
 
-前端容器监听 3000，设置 `BACKEND_URL` 为仅供服务端访问的后端地址。后端容器监听 8000，通过 `DATABASE_URL` 注入实际凭据和连接参数。为每个实例配置有写权限的 `/app/logs` 目录，分别挂载并由单一进程写入。后端可用 `/health` 探测存活、用 `/ready` 探测数据库就绪。
+前端容器监听 3000，可挂载配置文件并设置 CONFIG_FILE；设置 `BACKEND_URL` 为仅供服务端访问的后端地址。后端容器监听 8000，通过 `DATABASE_URL` 注入实际凭据和连接参数。为每个实例配置有写权限的 `/app/logs` 目录，分别挂载并由单一进程写入。后端可用 `/health` 探测存活、用 `/ready` 探测数据库就绪。
 
 部署时由运维对新库应用 [schema.sql](../design/database/schema.sql)。Compose 仅在首次初始化空数据卷时执行此文件。已有环境的 DDL 由运维评审并执行。
 

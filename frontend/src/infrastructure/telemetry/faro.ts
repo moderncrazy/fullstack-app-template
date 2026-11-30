@@ -1,28 +1,34 @@
-import { initializeFaro, getWebInstrumentations } from '@grafana/faro-web-sdk'
+import { initializeFaro, SessionInstrumentation, ErrorsInstrumentation, PerformanceInstrumentation, ConsoleInstrumentation, ViewInstrumentation } from '@grafana/faro-web-sdk'
 import { TracingInstrumentation } from '@grafana/faro-web-tracing'
+import { getPublicSettings } from '../config/settings.client'
+import type { PublicSettings } from '../config/settings.schema'
 
-import { requestHttp } from '../http/client'
+let initialization: Promise<PublicSettings | null> | undefined
 
-let initialization: Promise<void> | undefined
-
-async function initialize(): Promise<void> {
+async function initialize(): Promise<PublicSettings | null> {
+  const config = await getPublicSettings()
+  if (!config || !config.telemetry_enabled) return config
+  const browser = config.browser
   try {
-    const config = await requestHttp('/api/telemetry', {}, 1500)
-    const enabled: unknown = await config.json()
-    if (enabled !== true) return
+    const instrumentations = [new SessionInstrumentation(), new ViewInstrumentation(), new TracingInstrumentation()]
+    const optional = []
+    if (browser.capture_errors) optional.push(new ErrorsInstrumentation())
+    if (browser.capture_performance) optional.push(new PerformanceInstrumentation())
+    if (browser.capture_console) optional.push(new ConsoleInstrumentation())
     initializeFaro({
       url: '/faro',
-      app: { name: 'frontend-browser', version: '0.1.0' },
+      app: { name: browser.service_name },
       ignoreUrls: [/\/api\/telemetry$/, /\/faro(?:\?|$)/],
-      sessionTracking: { samplingRate: 1, persistent: false },
-      instrumentations: [...getWebInstrumentations({ captureConsole: false }), new TracingInstrumentation()],
+      sessionTracking: { samplingRate: browser.session_sampling_rate, persistent: false },
+      instrumentations: [...instrumentations, ...optional],
     })
   } catch {
     // Readiness remains available if browser instrumentation cannot be initialized.
   }
+  return config
 }
 
-export function initializeBrowserTracing(): Promise<void> {
+export function initializeBrowserTracing(): Promise<PublicSettings | null> {
   initialization ??= initialize()
   return initialization
 }

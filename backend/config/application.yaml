@@ -1,0 +1,43 @@
+app:
+  name: fullstack-backend
+  environment: development
+  host: 0.0.0.0
+  port: 8000
+  workers: 1
+database:
+  url: ${DATABASE_URL}
+  connect_timeout_seconds: 2
+logging:
+  level: INFO
+  directory: ./logs
+  filename: app.log
+  stdout_enabled: true
+  file_enabled: true
+  max_file_size_bytes: 20000000
+  retention_days: 7
+  maintenance_interval_seconds: 60
+  max_request_body_bytes: 65536
+  sensitive_fields:
+    - password
+    - passphrase
+    - token
+    - secret
+    - api_key
+    - authorization
+    - cookie
+    - credential
+    - private_key
+    - session_id
+    - credit_card
+    - passport
+    - id_card
+    - ssn
+    - email
+    - phone
+telemetry:
+  enabled: true
+  service_name: backend
+  traces:
+    endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT}
+    timeout_seconds: 2
+    sampling_rate: 1.0

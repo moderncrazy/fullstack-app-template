@@ -1,12 +1,12 @@
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.core.config import Settings
 
 
 def test_health_is_independent_of_database_and_ready_reports_failures(monkeypatch) -> None:
-    monkeypatch.setenv("DATABASE_URL", "postgresql://127.0.0.1:1/no_database")
-    monkeypatch.setenv("TELEMETRY_ENABLED", "false")
-    with TestClient(create_app()) as client:
+    settings = Settings.load(environ={"DATABASE_URL": "postgresql://127.0.0.1:1/no_database", "TELEMETRY_ENABLED": "false"})
+    with TestClient(create_app(settings)) as client:
         health = client.get("/health")
         assert health.status_code == 200
         assert health.json() == {
@@ -22,9 +22,8 @@ def test_health_is_independent_of_database_and_ready_reports_failures(monkeypatc
 
 
 def test_unexpected_failure_has_public_envelope_and_safe_service_log(monkeypatch, tmp_path, capsys) -> None:
-    monkeypatch.setenv("TELEMETRY_ENABLED", "false")
-    monkeypatch.chdir(tmp_path)
-    app = create_app()
+    settings = Settings.load(environ={"DATABASE_URL": "postgresql://127.0.0.1:1/no_database", "TELEMETRY_ENABLED": "false", "LOG_DIRECTORY": str(tmp_path / "logs")})
+    app = create_app(settings)
 
     @app.get("/test-failure")
     def failing_route() -> None:

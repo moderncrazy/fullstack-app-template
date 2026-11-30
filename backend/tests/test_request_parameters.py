@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.infrastructure.responses import RequestBody
 from app.main import create_app
+from app.core.config import Settings
 
 
 class ExampleBody(RequestBody):
@@ -13,10 +14,11 @@ class ExampleBody(RequestBody):
 
 
 def test_request_logging_preserves_non_sensitive_values_and_rejects_unknown_fields(monkeypatch, tmp_path) -> None:
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("TELEMETRY_ENABLED", "false")
-    monkeypatch.setenv("LOG_SENSITIVE_FIELDS", "account_number")
-    app = create_app()
+    settings = Settings.load(environ={
+        "DATABASE_URL": "postgresql://127.0.0.1:1/no_database", "TELEMETRY_ENABLED": "false",
+        "LOG_SENSITIVE_FIELDS": "account_number", "LOG_DIRECTORY": str(tmp_path / "logs"),
+    })
+    app = create_app(settings)
 
     @app.post("/example")
     def create_example(body: ExampleBody) -> dict:

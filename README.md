@@ -15,6 +15,10 @@ make up
 
 `make init` 同时安装原生 Hooks；pre-commit 按暂存区内容执行适用门禁，commit-msg 校验提交消息；不使用 pre-push。`make check` 运行规范和契约检查，`make test` 运行正式单元测试。安装 Chromium 后，`make verify` 验证生产镜像、真实数据库、浏览器、追踪和 Hooks。CI 使用同一入口。
 
+## 运行配置
+
+初始化会在根目录、frontend、backend 复制缺失的 .env.example 到 .env，不覆盖现有文件。应用配置位于各自 config/application.yaml，进程环境变量可覆盖，详细规则见 [配置管理](docs/standards/configuration.md)。
+
 ## 文档
 
 - [开发入口](AGENTS.md)
