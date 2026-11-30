@@ -6,3 +6,10 @@ export function apiError(status: number, code: number, type: string, message: st
   }
   return Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 }
+
+export function unexpectedErrorResponse(pathname: string): Response {
+  if (pathname.startsWith('/api/')) {
+    return apiError(500, 50000, 'INTERNAL_ERROR', '服务内部错误')
+  }
+  return new Response('服务内部错误', { status: 500 })
+}

@@ -31,10 +31,13 @@ class ApplicationHooks(unittest.TestCase):
             self.assertTrue(source.is_dir(), f"Missing locked dependencies: {name}")
             (self.repo / name).symlink_to(source.resolve(), target_is_directory=True)
 
-    def git(self, *args, check=True):
+    def git(self, *args, check=True, extra_env=None):
+        environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        if extra_env:
+            environment.update(extra_env)
         return subprocess.run(
             ["git", *args], cwd=self.repo, text=True, capture_output=True, check=check,
-            env={key: value for key, value in os.environ.items() if not key.startswith("GIT_")},
+            env=environment,
         )
 
     def spec(self):
@@ -75,3 +78,18 @@ class ApplicationHooks(unittest.TestCase):
         result = self.git("commit", "-m", "docs: change schema", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("DB003", result.stderr)
+
+    def test_dependency_preparation_failure_rejects_commit(self):
+        (self.repo / "backend/.venv").unlink()
+        bin_dir = self.repo / ".git/test-bin"
+        bin_dir.mkdir()
+        uv = bin_dir / "uv"
+        uv.write_text("#!/bin/sh\nprintf 'fixture: dependency preparation failed\\n' >&2\nexit 78\n")
+        uv.chmod(0o755)
+        source = self.repo / "backend/app/fixture.py"
+        source.write_text("def value() -> int:\n    return 1\n")
+        self.git("add", "backend/app/fixture.py")
+        environment = {"PATH": str(bin_dir) + os.pathsep + os.environ["PATH"]}
+        result = self.git("commit", "-m", "feat: require dependencies", check=False, extra_env=environment)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("fixture: dependency preparation failed", result.stderr)

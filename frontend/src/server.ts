@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { logEvent, safeStack, startLogMaintenance } from './infrastructure/logging/requestLog.server'
 import { captureBody, redactUrl } from './infrastructure/logging/parameters.server'
 import { requestHttp } from './infrastructure/http/client'
-import { apiError } from './infrastructure/http/responses'
+import { unexpectedErrorResponse } from './infrastructure/http/responses'
 import { proxyReadiness } from './features/system/index.server'
 
 const tracer = trace.getTracer('frontend-server')
@@ -71,7 +71,8 @@ export default createServerEntry({
    *     boundary TanStack Start request handler
    *   branch unexpected_error
    *     step frontend.infrastructure.logging.requestLog.server.safeStack
-   *     step frontend.infrastructure.http.responses.apiError
+   *     step frontend.infrastructure.http.responses.unexpectedErrorResponse
+   *       step frontend.infrastructure.http.responses.apiError (JSON API)
    *     result HTTP 500 (JSON API) or SSR failure
    *   step frontend.infrastructure.logging.requestLog.server.logEvent
    *     step frontend.infrastructure.logging.requestLog.server.enqueue
@@ -105,11 +106,7 @@ export default createServerEntry({
         await logEvent('unhandled_exception', 'Unhandled request exception', {
           request_id: requestId, stack: safeStack(error),
         })
-        if (url.pathname.startsWith('/api/')) {
-          response = apiError(500, 50000, 'INTERNAL_ERROR', '服务内部错误')
-        } else {
-          response = new Response('服务内部错误', { status: 500 })
-        }
+        response = unexpectedErrorResponse(url.pathname)
       }
       const headers = new Headers(response.headers)
       if (!headers.has('x-request-id')) headers.set('x-request-id', requestId)

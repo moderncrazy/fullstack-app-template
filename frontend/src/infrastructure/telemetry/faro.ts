@@ -13,7 +13,7 @@ async function initialize(): Promise<void> {
     initializeFaro({
       url: '/faro',
       app: { name: 'frontend-browser', version: '0.1.0' },
-      ignoreUrls: [/\/api\/telemetry$/],
+      ignoreUrls: [/\/api\/telemetry$/, /\/faro(?:\?|$)/],
       sessionTracking: { samplingRate: 1, persistent: false },
       instrumentations: [...getWebInstrumentations({ captureConsole: false }), new TracingInstrumentation()],
     })

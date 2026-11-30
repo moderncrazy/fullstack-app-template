@@ -83,6 +83,14 @@ class GitHooksIntegration(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("GIT001", result.stderr)
 
+    def test_verification_requires_results_and_limitations(self):
+        verification = self.spec.parent / "verification.md"
+        verification.write_text("# Verification\n")
+        self.git("add", ".")
+        result = self.git("commit", "-m", "docs: incomplete verification", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("DOC002", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
