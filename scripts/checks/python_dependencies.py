@@ -67,7 +67,7 @@ def check_structure(module):
             yield 1, "ARCH001: Python module path must be snake_case"
     if feature and layer not in LAYERS | {"public"}:
         yield 1, "ARCH001: feature source must be in a responsibility directory"
-    if module.name.split(".")[1:2] not in [["main"], ["serve"], ["core"], ["features"], ["infrastructure"], ["shared"]]:
+    if module.name != "app" and module.name.split(".")[1:2] not in [["main"], ["serve"], ["core"], ["features"], ["infrastructure"], ["shared"]]:
         yield 1, "ARCH001: application source outside approved root structure"
     if module.path.name in {"common.py", "helper.py", "utils.py"}:
         yield 1, "ARCH001: use a responsibility-specific file name"
@@ -92,29 +92,40 @@ def cross_feature_error(source, item, modules):
     return ""
 
 
+def technical_error(source_layer, target_feature, target_layer):
+    if source_layer not in {"shared", "infrastructure"}:
+        return ""
+    if target_feature or target_layer in {"core", "main", "serve"}:
+        return "ARCH004: technical/shared layers must not depend on assembly or business modules"
+    if source_layer == "shared" and target_layer == "infrastructure":
+        return "ARCH004: shared must not depend on infrastructure"
+    return ""
+
+
+def business_to_technical_error(source_layer, target_layer, target):
+    if target_layer in {"main", "serve", "core"}:
+        return "ARCH004: business module must not depend on assembly"
+    if source_layer in {"domain", "schemas"} and target_layer == "infrastructure":
+        return "ARCH004: domain/schema must not depend on infrastructure"
+    if source_layer == "api" and target_layer == "infrastructure":
+        if not target.startswith(("app.infrastructure.responses", "app.infrastructure.http", "app.infrastructure.exceptions", "app.infrastructure.config")):
+            return "ARCH004: API must not access database or technical implementation directly"
+    return ""
+
+
 def local_error(source, item, modules):
     source_feature, source_layer = location(source)
     target_feature, target_layer = location(item.target)
     if source_layer in {"main", "serve", "core"}:
         return ""
-    if source_layer in {"shared", "infrastructure"}:
-        if target_feature or target_layer in {"core", "main", "serve"}:
-            return "ARCH004: technical/shared layers must not depend on assembly or business modules"
-        if source_layer == "shared" and target_layer == "infrastructure":
-            return "ARCH004: shared must not depend on infrastructure"
-    if source_feature and target_feature and source_feature != target_feature:
+    if not source_feature:
+        return technical_error(source_layer, target_feature, target_layer)
+    if not target_feature:
+        return business_to_technical_error(source_layer, target_layer, item.target)
+    if source_feature != target_feature:
         return cross_feature_error(source, item, modules)
-    if source_feature and target_feature == source_feature and source_layer in ALLOW:
-        if target_layer not in ALLOW[source_layer]:
-            return "ARCH004: forbidden intra-module layer dependency"
-    if source_feature and not target_feature:
-        if target_layer in {"main", "serve", "core"}:
-            return "ARCH004: business module must not depend on assembly"
-        if source_layer in {"domain", "schemas"} and target_layer == "infrastructure":
-            return "ARCH004: domain/schema must not depend on infrastructure"
-        if source_layer == "api" and target_layer == "infrastructure":
-            if not item.target.startswith(("app.infrastructure.responses", "app.infrastructure.http", "app.infrastructure.exceptions", "app.infrastructure.config")):
-                return "ARCH004: API must not access database or technical implementation directly"
+    if source_layer in ALLOW and target_layer not in ALLOW[source_layer]:
+        return "ARCH004: forbidden intra-module layer dependency"
     return ""
 
 

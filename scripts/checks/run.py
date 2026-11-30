@@ -25,14 +25,15 @@ COMMANDS = {
     "types-generated": ["sh", "scripts/checks/generated.sh"],
     "typescript-rules": ["node", "scripts/checks/typescript_rules.mjs"],
     "typescript-dependencies": ["node", "scripts/checks/ts_dependencies.mjs"],
+    "chains": ["backend/.venv/bin/python", "scripts/checks/chains.py"],
     "frontend-types": ["npm", "--prefix", "frontend", "run", "check"],
     "backend-tests": [".venv/bin/python", "-m", "pytest", "-q"],
     "frontend-tests": ["npm", "--prefix", "frontend", "test"],
 }
 STATIC = tuple(task for task in COMMANDS if task not in ("backend-tests", "frontend-tests"))
 TESTS = ("backend-tests", "frontend-tests")
-BACKEND = {"python-rules", "python-dependencies", "python-types", "config-python", "config-backend", "api", "schema", "backend-tests"}
-FRONTEND = {"api", "typescript-rules", "typescript-dependencies", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
+BACKEND = {"chains", "python-rules", "python-dependencies", "python-types", "config-python", "config-backend", "api", "schema", "backend-tests"}
+FRONTEND = {"chains", "api", "typescript-rules", "typescript-dependencies", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
 
 
 def selected(paths: list[str]) -> set[str]:
@@ -79,7 +80,7 @@ def matches(snapshot: Path, paths: list[str]) -> bool:
 
 
 def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
-    if tasks & {"api", "schema", "config-backend", "backend-tests", "python-types"}:
+    if tasks & {"api", "schema", "config-backend", "backend-tests", "python-types", "chains"}:
         target = snapshot / "backend/.venv"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: backend/.venv")
@@ -88,7 +89,7 @@ def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
             (snapshot / "backend/.venv").symlink_to(current, target_is_directory=True)
         else:
             subprocess.run(["uv", "sync", "--locked"], cwd=snapshot / "backend", check=True)
-    if tasks & {"types-generated", "frontend-types", "config-frontend", "config-typescript", "typescript-rules", "typescript-dependencies", "frontend-tests"}:
+    if tasks & {"types-generated", "frontend-types", "config-frontend", "config-typescript", "typescript-rules", "typescript-dependencies", "frontend-tests", "chains"}:
         target = snapshot / "frontend/node_modules"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: frontend/node_modules")

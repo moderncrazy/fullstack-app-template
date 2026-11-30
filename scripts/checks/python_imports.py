@@ -87,6 +87,20 @@ def module_aliases(module, modules):
     return aliases
 
 
+def assignment_symbols(module, aliases):
+    for node in module.tree.body:
+        if not isinstance(node, ast.Assign):
+            continue
+        target = qualified(node.value, aliases)
+        if not target:
+            continue
+        if isinstance(node.value, ast.Name) and node.value.id not in aliases:
+            target = module.name + "." + target
+        for variable in node.targets:
+            if isinstance(variable, ast.Name):
+                yield module.name + "." + variable.id, target
+
+
 def local_symbols(module, modules):
     aliases = module_aliases(module, modules)
     definitions = {}
@@ -94,13 +108,7 @@ def local_symbols(module, modules):
         name = module.name + "." + local
         if name != target:
             definitions[name] = target
-    for node in module.tree.body:
-        if isinstance(node, ast.Assign):
-            target = qualified(node.value, aliases)
-            if target:
-                for variable in node.targets:
-                    if isinstance(variable, ast.Name):
-                        definitions[module.name + "." + variable.id] = target
+    definitions.update(assignment_symbols(module, aliases))
     return definitions
 
 
@@ -112,21 +120,30 @@ def dereference(name, symbols):
     return name
 
 
+def class_bases(node, module, aliases, symbols):
+    result = []
+    for base in node.bases:
+        raw = qualified(base, aliases)
+        if isinstance(base, ast.Name) and base.id not in aliases:
+            if raw not in {"object", "Exception", "BaseException"}:
+                raw = module.name + "." + raw
+        result.append(dereference(raw, symbols))
+    return result
+
+
+def class_definitions(module, modules, symbols):
+    aliases = module_aliases(module, modules)
+    for node in ast.walk(module.tree):
+        if isinstance(node, ast.ClassDef):
+            name = module.name + "." + node.name
+            yield name, (module, node.lineno, class_bases(node, module, aliases, symbols))
+
+
 def class_graph(modules):
     symbols = {}
     classes = {}
     for module in modules.values():
         symbols.update(local_symbols(module, modules))
     for module in modules.values():
-        aliases = module_aliases(module, modules)
-        for node in ast.walk(module.tree):
-            if isinstance(node, ast.ClassDef):
-                name = module.name + "." + node.name
-                bases = []
-                for base in node.bases:
-                    raw = qualified(base, aliases)
-                    if isinstance(base, ast.Name) and base.id not in aliases:
-                        raw = module.name + "." + raw
-                    bases.append(dereference(raw, symbols))
-                classes[name] = (module, node.lineno, bases)
+        classes.update(class_definitions(module, modules, symbols))
     return classes

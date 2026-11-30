@@ -71,7 +71,7 @@ export default createServerEntry({
    *   branch unexpected_error
    *     step frontend.infrastructure.logging.requestLog.server.safeStack
    *     step frontend.infrastructure.http.responses.unexpectedErrorResponse
-   *       step frontend.infrastructure.http.responses.apiError (JSON API)
+   *       step frontend.infrastructure.http.responses.apiError
    *     result HTTP 500 (JSON API) or SSR failure
    *   step frontend.infrastructure.logging.requestLog.server.logEvent
    *     step frontend.infrastructure.logging.requestLog.server.enqueue
