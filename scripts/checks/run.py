@@ -41,6 +41,8 @@ def selected(paths: list[str]) -> set[str]:
     for path in paths:
         if path.endswith(".md"):
             tasks.add("docs")
+            if path.startswith("docs/requirements/"):
+                tasks.add("chains")
             continue
         if path.startswith("backend/"):
             tasks.update(BACKEND)

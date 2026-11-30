@@ -32,7 +32,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 provider.shutdown()
 
     application = FastAPI(title="Fullstack Backend", version="0.1.0", lifespan=lifespan)
-    application.state.settings = settings
     application.state.database_settings = settings.database
     application.add_exception_handler(ApiError, application_error)
     application.add_exception_handler(RequestValidationError, validation_error)

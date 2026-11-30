@@ -75,6 +75,10 @@ def check_structure(module):
 
 def external_error(source, target):
     feature, layer = location(source)
+    if feature and layer in {"services", "repositories"} and target.startswith(("fastapi", "starlette")):
+        return "ARCH004: services/repositories must not depend on HTTP framework"
+    if feature and layer == "api" and target.split(".")[0] in {"psycopg", "sqlalchemy", "redis"}:
+        return "ARCH004: API must not directly depend on a persistence driver"
     if feature and layer in {"domain", "schemas"}:
         if any(target == item or target.startswith(item + ".") for item in IMPURE):
             return "ARCH004: domain/schema must not depend on I/O or HTTP framework"

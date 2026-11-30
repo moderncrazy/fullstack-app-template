@@ -118,3 +118,30 @@ class ApplicationHooks(unittest.TestCase):
         result = self.git("commit", "-m", "fix: modify environment example", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("CFG010", result.stderr)
+
+    def test_strict_python_type_error_blocks_real_commit(self):
+        source = self.repo / "backend/app/shared/typed_value.py"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("def value() -> int:\n    return 'not an integer'\n")
+        self.git("add", "backend/app/shared/typed_value.py")
+        result = self.git("commit", "-m", "feat: invalid return type", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Incompatible return value type", result.stderr)
+
+    def test_missing_chain_blocks_real_commit(self):
+        source = self.repo / "backend/app/features/system/api/status.py"
+        text = source.read_text()
+        source.write_text(text.replace('"""@chain\n      step app.infrastructure.responses.success_response\n      result HTTP 200\n    """', '"""Health endpoint."""'))
+        self.git("add", "backend/app/features/system/api/status.py")
+        result = self.git("commit", "-m", "fix: remove required chain", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("CHAIN001", result.stderr)
+
+    def test_forbidden_dependency_blocks_real_commit(self):
+        source = self.repo / "backend/app/shared/invalid_import.py"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("from app.features.system.repositories.postgres import ping_database\n")
+        self.git("add", "backend/app/shared/invalid_import.py")
+        result = self.git("commit", "-m", "feat: invalid dependency", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ARCH004", result.stderr)

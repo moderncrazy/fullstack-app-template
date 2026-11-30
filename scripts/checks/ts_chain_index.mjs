@@ -1,5 +1,6 @@
 import { relative } from 'node:path'
-import { ts, ROOT, appSources, walk, functionName, functionNode, lineOf } from './ts_sources.mjs'
+import { ts, ROOT, walk, functionName, functionNode, lineOf } from './ts_sources.mjs'
+import { appProgram, appProgramSources, callableDeclaration } from './ts_program.mjs'
 
 function moduleName(source) {
   return 'frontend.'+relative(ROOT,source.fileName).replaceAll('\\','/').replace(/^frontend\/src\//,'').replace(/\.[cm]?tsx?$/,'').replaceAll('/','.')
@@ -8,6 +9,7 @@ function moduleName(source) {
 function docs(node,source) {
   let current=node
   if(ts.isVariableDeclaration(node.parent)) current=node.parent.parent.parent
+  if(ts.isPropertyAssignment(node.parent)) current=node.parent
   const blocks=current.jsDoc??[]
   const result=[]
   for(const block of blocks) {
@@ -27,15 +29,34 @@ function classPrefix(node) {
   return ''
 }
 
-function localEventNames(source) {
-  const result=new Set()
-  for(const node of walk(source)) {
-    if(!ts.isJsxAttribute(node) || !/^on[A-Z]/.test(node.name.getText())) continue
-    if(node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression && ts.isIdentifier(node.initializer.expression)) {
-      result.add(node.initializer.expression.text)
+function isHttpHandlerProperty(node) {
+  if(!ts.isPropertyAssignment(node) && !ts.isMethodDeclaration(node)) return false
+  const name=node.name.getText().replaceAll(/['"]/g,'')
+  if(!['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'].includes(name)) return false
+  const owner=node.parent.parent
+  return ts.isPropertyAssignment(owner) && owner.name.getText()==='handlers'
+}
+
+function entryDeclarations(sources,checker) {
+  const entries=new Set()
+  for(const source of sources) {
+    for(const node of walk(source)) {
+      const entry=entryDeclaration(node,checker)
+      if(entry) entries.add(entry)
     }
   }
-  return result
+  return entries
+}
+
+function entryDeclaration(node,checker) {
+  if(ts.isJsxAttribute(node) && /^on[A-Z]/.test(node.name.getText())) {
+    if(node.initializer && ts.isJsxExpression(node.initializer)) return callableDeclaration(node.initializer.expression,checker)
+  }
+  if(isHttpHandlerProperty(node)) {
+    if(ts.isMethodDeclaration(node)) return node
+    return callableDeclaration(node.initializer,checker)
+  }
+  return null
 }
 
 function exported(node) {
@@ -44,9 +65,9 @@ function exported(node) {
   return false
 }
 
-function requiredEntry(source,node,name,eventNames) {
+function requiredEntry(source,node,name,entries) {
   const path=relative(ROOT,source.fileName).replaceAll('\\','/')
-  if(eventNames.has(name)) return true
+  if(entries.has(node)) return true
   if(path==='frontend/src/server.ts' && name==='fetch') return true
   if(path.includes('/features/') && path.includes('/api/') && path.includes('.server.') && exported(node)) return true
   return false
@@ -75,17 +96,16 @@ function routesFrom(source) {
   return routes
 }
 
-function recordsFrom(source) {
+function recordsFrom(source,entries) {
   const records=[]
   const name=moduleName(source)
-  const events=localEventNames(source)
   const path=relative(ROOT,source.fileName)
   for(const node of walk(source)) {
     if(!functionNode(node) || !node.body) continue
     const local=functionName(node,source)
     if(local==='<callback>') continue
     let required=''
-    if(requiredEntry(source,node,local,events)) required='@flow'
+    if(requiredEntry(source,node,local,entries)) required='@flow'
     records.push({name:name+'.'+classPrefix(node)+local,line:lineOf(node,source),text:docs(node,source),required,path})
   }
   return records
@@ -93,8 +113,11 @@ function recordsFrom(source) {
 
 const records=[]
 const routes=[]
-for(const source of appSources()) {
-  records.push(...recordsFrom(source))
+const program=appProgram()
+const sources=appProgramSources(program)
+const entries=entryDeclarations(sources,program.getTypeChecker())
+for(const source of sources) {
+  records.push(...recordsFrom(source,entries))
   routes.push(...routesFrom(source))
 }
 console.log(JSON.stringify({records,routes}))

@@ -42,6 +42,8 @@ def decorator_name(decorator):
 def is_entry(node, module, public, name):
     if name in public:
         return True
+    if any(name.startswith(entry + ".") for entry in public) and not node.name.startswith("_"):
+        return True
     for decorator in node.decorator_list:
         tag = decorator_name(decorator)
         if tag in OTHER_ENTRIES:
