@@ -4,7 +4,7 @@
 
 ## Module
 
-~~~markdown
+```markdown
 ---
 id: MOD-ORDER
 type: module
@@ -22,13 +22,13 @@ module: order
 
 ## 功能索引
 - [FEAT-ORDER-001 功能标题](features/feature-name.md) — 功能摘要
-~~~
+```
 
 按实际需要添加参与角色、核心业务实体、业务流程索引、业务规则索引、关联模块。索引中的业务条目应为 active；没有有效功能时明确说明。
 
 ## Feature
 
-~~~markdown
+```markdown
 ---
 id: FEAT-ORDER-001
 type: feature
@@ -55,13 +55,13 @@ module: order
 Given：已确认的前置业务状态。
 When：发生指定业务操作。
 Then：应观察到的结果。
-~~~
+```
 
 按实际需要增加参与角色、前置条件、业务规则、交互要求、状态流转、数据权限、非功能要求、关联知识、关联设计。
 
 ## Flow
 
-~~~markdown
+```markdown
 ---
 id: FLOW-ORDER-001
 type: flow
@@ -97,13 +97,13 @@ Then：预期结果。
 
 ## 关联知识
 - [FEAT-ORDER-001 功能标题](../features/feature-name.md)
-~~~
+```
 
 全局流程放在 flows/，首次分配 FLOW-GLOBAL-001，省略 module，已有 ID 不因迁移变化。按需增加前置条件及状态流转。
 
 ## Rule
 
-~~~markdown
+```markdown
 ---
 id: RULE-ORDER-001
 type: rule
@@ -130,13 +130,13 @@ module: order
 
 ## 结果及例外
 判定结果和适用的例外。
-~~~
+```
 
 全局规则放在 rules/，首次分配 RULE-GLOBAL-001，省略 module。模块规则按实际业务所有权归属。
 
 ## Decision
 
-~~~markdown
+```markdown
 ---
 id: DEC-001
 type: decision
@@ -162,6 +162,6 @@ status: draft
 
 ## 影响范围
 涉及的模块、功能及规则。
-~~~
+```
 
 重要业务决策回写到对应的现行业务知识，不以决策记录替代当前规则。

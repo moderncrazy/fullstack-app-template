@@ -96,3 +96,32 @@ class WikiFoundationTests(unittest.TestCase):
         self.assertIn("### AC-001", page["body"])
         self.assertIn("RULE-ORDER-001", [item["id"] for item in self.query("references", "FEAT-ORDER-001")])
         self.assertIn("FEAT-ORDER-001", [item["id"] for item in self.query("backlinks", "RULE-ORDER-001")])
+
+
+    def test_missing_root_page(self):
+        (self.wiki / "glossary.md").unlink()
+        self.assert_rule("WIKI001")
+
+    def test_duplicate_metadata_key(self):
+        self.change(FEATURE, "status: active", "status: active\nstatus: draft")
+        self.assert_rule("WIKI002")
+
+    def test_wrong_type(self):
+        self.change(FEATURE, "type: feature", "type: rule")
+        self.assert_rule("WIKI003")
+
+    def test_inactive_page_cannot_appear_in_active_index(self):
+        self.change(FEATURE, "status: active", "status: draft")
+        self.assert_rule("WIKI007")
+        self.assertFalse(any(item["id"] == "FEAT-ORDER-001" for item in self.query("search", "取消")))
+        self.assertTrue(any(item["id"] == "FEAT-ORDER-001" for item in self.query("search", "取消", "--status", "draft")))
+
+    def test_code_fence_is_not_a_reference_but_is_section_content(self):
+        diagram = "\x60\x60\x60mermaid\ngraph TD\n  A --> B\n  %% FEAT-MISSING-999\n\x60\x60\x60"
+        self.change(FEATURE, "依据 [RULE-ORDER-001 状态规则](../rules/status.md)。", diagram)
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_module_backlinks_include_root_navigation(self):
+        result = self.query("backlinks", "MOD-ORDER")
+        self.assertTrue(any(item["path"] == "docs/requirements/index.md" for item in result))

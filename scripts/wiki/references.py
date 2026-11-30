@@ -24,7 +24,7 @@ def references(page, pages, ids, root):
 def backlinks(page, pages, ids, root):
     result = []
     for source in pages.values():
-        if not source.id or source.id == page.id:
+        if source.path == page.path:
             continue
         if page.id in {item.id for item in references(source, pages, ids, root)}:
             result.append(source)

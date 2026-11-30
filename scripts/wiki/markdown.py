@@ -41,7 +41,7 @@ def headings(text):
 
 
 def section_content(text):
-    lines = prose(text).splitlines()
+    lines = text.splitlines()
     result = {}
     markers = list(headings(text))
     for index, (number, level, title) in enumerate(markers):

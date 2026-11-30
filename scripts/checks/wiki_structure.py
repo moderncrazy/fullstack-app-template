@@ -1,6 +1,7 @@
 """Validate page sections, ACs, directory ownership and active indexes."""
 from pathlib import Path
 from collections import Counter
+from dataclasses import replace
 
 from scripts.wiki.model import Problem
 from scripts.wiki.markdown import acceptance_ids, label_ids, section_content
@@ -46,7 +47,6 @@ def module_index(page):
 
 def index_targets(index, pages, root, section=None):
     if section is not None:
-        from dataclasses import replace
         content = section_content(index.body).get(section, [])
         index = replace(index, body="\n".join(content))
     for _, label, _, target in linked_pages(index, pages, root):
