@@ -3,7 +3,7 @@ from urllib.parse import urlencode
 
 from starlette.types import Message
 
-from app.core.config_models import LoggingSettings
+from app.infrastructure.config.models import LoggingSettings
 
 REDACTED = "[REDACTED]"
 
@@ -21,8 +21,10 @@ def redact(value: object, settings: LoggingSettings, protected: bool = False, de
     if depth > 64:
         return REDACTED
     if isinstance(value, dict):
-        result = {}
+        result: dict[str, object] = {}
         for key, item in value.items():
+            if not isinstance(key, str):
+                raise ValueError("JSON field name must be a string")
             result[key] = redact(item, settings, protected or sensitive(key, settings), depth + 1)
         return result
     if isinstance(value, list):

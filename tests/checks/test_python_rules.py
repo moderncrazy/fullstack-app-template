@@ -38,3 +38,15 @@ class PythonRulesTests(unittest.TestCase):
         self.assert_rule("eval('1')", "PY006")
         self.assert_rule("from builtins import exec as run\nrun('1')", "PY006")
         self.assertEqual(inspect_source("try: pass\nexcept ValueError: raise"), [])
+
+    def test_transitive_protocol_and_type_requirements(self):
+        source = "from typing import Protocol as P\nclass Base(P): pass\nclass Child(Base): pass"
+        errors = inspect_source(source, business=True)
+        self.assertEqual([line for line, message in errors if message.startswith("PY001")], [2, 3])
+        self.assert_rule("def run(order):\n    return order", "PY008", business=True)
+        self.assert_rule("from typing import Any as A\ndef run(order: A) -> None: pass", "PY008", business=True)
+
+    def test_short_circuit_side_effect_and_exception_swallow(self):
+        self.assert_rule("valid and write()", "PY009", business=True)
+        self.assert_rule("try: work()\nexcept ValueError: pass", "PY010", business=True)
+        self.assertEqual(inspect_source("def ready(value: bool) -> bool:\n    return value and value", business=True), [])

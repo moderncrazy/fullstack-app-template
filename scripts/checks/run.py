@@ -13,6 +13,8 @@ PYTHON = sys.executable
 COMMANDS = {
     "docs": [PYTHON, "scripts/checks/documents.py"],
     "python-rules": [PYTHON, "scripts/checks/python_rules.py"],
+    "python-dependencies": [PYTHON, "scripts/checks/python_dependencies.py"],
+    "python-types": [".venv/bin/python", "-m", "mypy"],
     "config-python": [PYTHON, "scripts/checks/configuration.py"],
     "config-backend": ["backend/.venv/bin/python", "scripts/checks/configuration_backend.py"],
     "config-frontend": ["node", "frontend/scripts/check-config.mjs"],
@@ -21,14 +23,17 @@ COMMANDS = {
     "api": ["backend/.venv/bin/python", "scripts/checks/contracts.py", "api"],
     "schema": ["backend/.venv/bin/python", "scripts/checks/contracts.py", "schema"],
     "types-generated": ["sh", "scripts/checks/generated.sh"],
+    "typescript-rules": ["node", "scripts/checks/typescript_rules.mjs"],
+    "typescript-dependencies": ["node", "scripts/checks/ts_dependencies.mjs"],
+    "chains": ["backend/.venv/bin/python", "scripts/checks/chains.py"],
     "frontend-types": ["npm", "--prefix", "frontend", "run", "check"],
     "backend-tests": [".venv/bin/python", "-m", "pytest", "-q"],
     "frontend-tests": ["npm", "--prefix", "frontend", "test"],
 }
 STATIC = tuple(task for task in COMMANDS if task not in ("backend-tests", "frontend-tests"))
 TESTS = ("backend-tests", "frontend-tests")
-BACKEND = {"python-rules", "config-python", "config-backend", "api", "schema", "backend-tests"}
-FRONTEND = {"api", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
+BACKEND = {"chains", "python-rules", "python-dependencies", "python-types", "config-python", "config-backend", "api", "schema", "backend-tests"}
+FRONTEND = {"chains", "api", "typescript-rules", "typescript-dependencies", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
 
 
 def selected(paths: list[str]) -> set[str]:
@@ -36,6 +41,8 @@ def selected(paths: list[str]) -> set[str]:
     for path in paths:
         if path.endswith(".md"):
             tasks.add("docs")
+            if path.startswith("docs/requirements/"):
+                tasks.add("chains")
             continue
         if path.startswith("backend/"):
             tasks.update(BACKEND)
@@ -58,7 +65,7 @@ def run(tasks: set[str], root: Path, documents: list[str] | None = None) -> None
         if task not in tasks:
             continue
         cwd = root
-        if task == "backend-tests":
+        if task in {"backend-tests", "python-types"}:
             cwd = root / "backend"
         # Always scan document links globally, including incoming links to deleted pages.
         print(f"[checks] {task}", flush=True)
@@ -75,7 +82,7 @@ def matches(snapshot: Path, paths: list[str]) -> bool:
 
 
 def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
-    if tasks & {"api", "schema", "config-backend", "backend-tests"}:
+    if tasks & {"api", "schema", "config-backend", "backend-tests", "python-types", "chains"}:
         target = snapshot / "backend/.venv"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: backend/.venv")
@@ -84,7 +91,7 @@ def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
             (snapshot / "backend/.venv").symlink_to(current, target_is_directory=True)
         else:
             subprocess.run(["uv", "sync", "--locked"], cwd=snapshot / "backend", check=True)
-    if tasks & {"types-generated", "frontend-types", "config-frontend", "config-typescript", "frontend-tests"}:
+    if tasks & {"types-generated", "frontend-types", "config-frontend", "config-typescript", "typescript-rules", "typescript-dependencies", "frontend-tests", "chains"}:
         target = snapshot / "frontend/node_modules"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: frontend/node_modules")

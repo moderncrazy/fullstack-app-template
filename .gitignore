@@ -13,3 +13,5 @@ logs/
 test-results/
 playwright-report/
 .DS_Store
+
+.mypy_cache/

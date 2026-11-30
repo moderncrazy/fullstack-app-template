@@ -14,8 +14,8 @@ class DispatchTests(unittest.TestCase):
         ]
         self.assertEqual(selected(paths), {
             "docs", "api", "schema", "types-generated", "frontend-types",
-            "python-rules", "config-python", "config-backend", "config-frontend", "config-typescript",
-            "backend-tests", "frontend-tests",
+            "python-rules", "python-dependencies", "python-types", "config-python", "config-backend", "config-frontend", "config-typescript",
+            "backend-tests", "frontend-tests", "typescript-rules", "typescript-dependencies", "chains",
         })
 
     def test_unknown_document_path_fails_safe(self):
@@ -27,3 +27,6 @@ class DispatchTests(unittest.TestCase):
         self.assertIn("config-backend", selected(["backend/config/application.yaml"]))
         self.assertIn("config-frontend", selected(["frontend/.env.example"]))
         self.assertIn("config-typescript", selected(["frontend/config/application.yaml"]))
+
+    def test_knowledge_changes_check_chain_references(self):
+        self.assertEqual(selected(["docs/requirements/modules/order/index.md"]), {"docs", "chains"})

@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Request
 
+from app.infrastructure.config.models import DatabaseSettings
 from app.features.system.schemas.status import StatusData, StatusResponse
 from app.features.system.services.readiness import DatabaseUnavailable, database_ready
 from app.infrastructure.responses import ApiError, ErrorResponse, REQUEST_ID, success_response
 
 router = APIRouter()
-COMMON_RESPONSES = {
+COMMON_RESPONSES: dict[int | str, dict[str, object]] = {
     200: {"headers": REQUEST_ID},
     500: {"model": ErrorResponse, "headers": REQUEST_ID},
 }
@@ -40,7 +41,10 @@ def ready(request: Request) -> StatusResponse:
         result HTTP 503
     """
     try:
-        database_ready(request.app.state.settings.database)
+        settings: object = request.app.state.database_settings
+        if not isinstance(settings, DatabaseSettings):
+            raise RuntimeError("application settings unavailable")
+        database_ready(settings)
     except DatabaseUnavailable as exc:
         raise ApiError(503, 50301, "DATABASE_UNAVAILABLE", "数据库未就绪") from exc
     return success_response(StatusResponse, StatusData(status="ready"))

@@ -14,7 +14,7 @@ class ApplicationHooks(unittest.TestCase):
         self.addCleanup(scratch.cleanup)
         self.repo = Path(scratch.name)
         ignore = shutil.ignore_patterns(".venv", "node_modules", ".output", ".nitro", ".tanstack",
-                                        "logs", "__pycache__", ".pytest_cache", "test-results")
+                                        "logs", "__pycache__", ".pytest_cache", ".mypy_cache", "test-results")
         for name in (".githooks", "scripts", "backend", "frontend", "docs", "development"):
             shutil.copytree(ROOT / name, self.repo / name, ignore=ignore)
         for name in ("README.md", "AGENTS.md", ".gitignore", ".gitlab-ci.yml"):
@@ -47,17 +47,18 @@ class ApplicationHooks(unittest.TestCase):
                         "## Acceptance Criteria\ntest\n## Testing Decisions\ntest\n## Out of Scope\ntest\n")
 
     def test_mixed_commit_checks_staged_code_not_worktree(self):
-        source = self.repo / "backend/app/fixture.py"
+        source = self.repo / "backend/app/shared/fixture.py"
+        source.parent.mkdir(parents=True, exist_ok=True)
         self.spec()
         source.write_text("def value() -> int:\n    return 1\n")
-        self.git("add", "development/tasks/fixture/spec.md", "backend/app/fixture.py")
+        self.git("add", "development/tasks/fixture/spec.md", "backend/app/shared/fixture.py")
         source.write_text("bad = lambda: 1\n")
         result = self.git("commit", "-m", "feat: valid staged code", check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr.count("[checks] docs"), 1)
         self.assertEqual(result.stderr.count("[checks] api"), 1)
         self.assertIn("[checks] backend-tests", result.stderr)
-        self.git("add", "backend/app/fixture.py")
+        self.git("add", "backend/app/shared/fixture.py")
         source.write_text("def value() -> int:\n    return 1\n")
         result = self.git("commit", "-m", "feat: invalid staged code", check=False)
         self.assertNotEqual(result.returncode, 0)
@@ -86,9 +87,10 @@ class ApplicationHooks(unittest.TestCase):
         uv = bin_dir / "uv"
         uv.write_text("#!/bin/sh\nprintf 'fixture: dependency preparation failed\\n' >&2\nexit 78\n")
         uv.chmod(0o755)
-        source = self.repo / "backend/app/fixture.py"
+        source = self.repo / "backend/app/shared/fixture.py"
+        source.parent.mkdir(parents=True, exist_ok=True)
         source.write_text("def value() -> int:\n    return 1\n")
-        self.git("add", "backend/app/fixture.py")
+        self.git("add", "backend/app/shared/fixture.py")
         environment = {"PATH": str(bin_dir) + os.pathsep + os.environ["PATH"]}
         result = self.git("commit", "-m", "feat: require dependencies", check=False, extra_env=environment)
         self.assertNotEqual(result.returncode, 0)
@@ -116,3 +118,30 @@ class ApplicationHooks(unittest.TestCase):
         result = self.git("commit", "-m", "fix: modify environment example", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("CFG010", result.stderr)
+
+    def test_strict_python_type_error_blocks_real_commit(self):
+        source = self.repo / "backend/app/shared/typed_value.py"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("def value() -> int:\n    return 'not an integer'\n")
+        self.git("add", "backend/app/shared/typed_value.py")
+        result = self.git("commit", "-m", "feat: invalid return type", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Incompatible return value type", result.stderr)
+
+    def test_missing_chain_blocks_real_commit(self):
+        source = self.repo / "backend/app/features/system/api/status.py"
+        text = source.read_text()
+        source.write_text(text.replace('"""@chain\n      step app.infrastructure.responses.success_response\n      result HTTP 200\n    """', '"""Health endpoint."""'))
+        self.git("add", "backend/app/features/system/api/status.py")
+        result = self.git("commit", "-m", "fix: remove required chain", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("CHAIN001", result.stderr)
+
+    def test_forbidden_dependency_blocks_real_commit(self):
+        source = self.repo / "backend/app/shared/invalid_import.py"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("from app.features.system.repositories.postgres import ping_database\n")
+        self.git("add", "backend/app/shared/invalid_import.py")
+        result = self.git("commit", "-m", "feat: invalid dependency", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ARCH004", result.stderr)

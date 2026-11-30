@@ -1,6 +1,6 @@
 import psycopg
 
-from app.core.config_models import DatabaseSettings
+from app.infrastructure.config.models import DatabaseSettings
 
 from app.features.system.repositories.postgres import ping_database
 from app.infrastructure.database import transaction
