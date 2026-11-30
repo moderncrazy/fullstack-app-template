@@ -126,3 +126,21 @@ export function renderExample(data: ConfigObject): string {
   for (const item of describe(data).values()) result += item.name+'='+exampleValue(item)+'\n'
   return result
 }
+
+
+export function validationEnvironment(data: ConfigObject, supplied: unknown): Record<string,string> {
+  const required = new Set<string>()
+  for (const [name, item] of describe(data)) {
+    if (item.defaultText === undefined) required.add(name)
+  }
+  if (!isRecord(supplied) || Object.keys(supplied).length !== required.size ||
+      Object.keys(supplied).some(function unexpected(name) { return !required.has(name) })) {
+    throw new Error('configuration validation fixture must match required variables: '+[...required].sort().join(', '))
+  }
+  const result: Record<string,string> = Object.create(null)
+  for (const [name,value] of Object.entries(supplied)) {
+    if (typeof value !== 'string' || !value.trim()) throw new Error('invalid configuration validation fixture: '+name)
+    result[name] = value
+  }
+  return result
+}

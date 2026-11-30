@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve, isAbsolute } from 'node:path'
 import { parse } from 'yaml'
-import { isRecord, resolveDeclarations, renderExample } from './declarations.server.ts'
+import { isRecord, resolveDeclarations, renderExample, validationEnvironment } from './declarations.server.ts'
 import { settingsSchema, type PublicSettings, type ServerSettings } from './settings.schema.ts'
 
 const APP_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
@@ -45,6 +45,10 @@ function readConfiguration(file: string): Record<string, unknown> {
 
 export function generateEnvironmentExample(configFile = resolve(APP_ROOT,'config/application.yaml')): string {
   return renderExample(readConfiguration(configFile))
+}
+
+export function configurationValidationEnvironment(supplied: unknown): Record<string,string> {
+  return validationEnvironment(readConfiguration(resolve(APP_ROOT,'config/application.yaml')), supplied)
 }
 
 export function loadServerSettings(options: {

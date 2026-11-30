@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from app.core.config import APP_ROOT, ConfigurationError, Settings
-from app.core.config_declarations import render_example
+from app.core.config_declarations import render_example, validation_environment
 
 
 TEST_ENV = {"DATABASE_URL": "postgresql://127.0.0.1:1/no_database", "TELEMETRY_ENABLED": "false"}
@@ -105,3 +105,14 @@ def test_duplicate_yaml_key_rejected(tmp_path) -> None:
     path.write_text(source.replace("  workers: 1", "  workers: 1\n  workers: 1"))
     with pytest.raises(ConfigurationError, match="duplicate YAML"):
         Settings.load(config_file=path, environ={})
+
+
+def test_validation_fixtures_are_only_for_required_declarations() -> None:
+    data = {"required": "${REQUIRED}", "optional": "${OPTIONAL:1}", "fixed": 7}
+    assert validation_environment(data, {"REQUIRED": "test-value"}) == {"REQUIRED": "test-value"}
+    with pytest.raises(ConfigurationError):
+        validation_environment(data, {})
+    with pytest.raises(ConfigurationError):
+        validation_environment(data, {"REQUIRED": "test-value", "OPTIONAL": "2"})
+    with pytest.raises(ConfigurationError):
+        validation_environment(data, {"REQUIRED": ""})

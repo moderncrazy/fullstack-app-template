@@ -154,3 +154,15 @@ def render_example(data: dict) -> str:
     for item in describe(data).values():
         result += f"{item.name}={example_value(item)}\n"
     return result
+
+
+def validation_environment(data: dict, supplied: object) -> dict[str, str]:
+    required = {name for name, item in describe(data).items() if item.default_text is None}
+    if not isinstance(supplied, dict) or supplied.keys() != required:
+        raise ConfigurationError("configuration validation fixture must match required variables: " + ", ".join(sorted(required)))
+    result = {}
+    for name, value in supplied.items():
+        if not isinstance(value, str) or not value.strip():
+            raise ConfigurationError(f"invalid configuration validation fixture: {name}")
+        result[name] = value
+    return result

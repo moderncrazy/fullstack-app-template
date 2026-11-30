@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { loadServerSettings, publicSettings } from '../src/infrastructure/config/settings.server.ts'
-import { renderExample } from '../src/infrastructure/config/declarations.server.ts'
+import { renderExample, validationEnvironment } from '../src/infrastructure/config/declarations.server.ts'
 
 const ENV = { BACKEND_URL: 'http://private.example:8000', TELEMETRY_ENABLED: 'false' }
 
@@ -101,4 +101,13 @@ test('duplicate YAML keys are rejected', (context) => {
   const source = readFileSync(new URL('../config/application.yaml',import.meta.url),'utf8')
   writeFileSync(configFile,source.replace('  filename: app.log','  filename: app.log\n  filename: app.log'))
   assert.throws(function duplicate() { loadServerSettings({ configFile,env:{} }) }, /cannot read application YAML/)
+})
+
+
+test('validation fixtures only supply required declarations', () => {
+  const data = { required:'${REQUIRED}',optional:'${OPTIONAL:1}',fixed:7 }
+  assert.equal(validationEnvironment(data,{ REQUIRED:'test-value' }).REQUIRED,'test-value')
+  assert.throws(function missing() { validationEnvironment(data,{}) })
+  assert.throws(function extra() { validationEnvironment(data,{ REQUIRED:'test-value',OPTIONAL:'2' }) })
+  assert.throws(function empty() { validationEnvironment(data,{ REQUIRED:'' }) })
 })
