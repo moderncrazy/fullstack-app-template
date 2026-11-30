@@ -23,6 +23,8 @@ COMMANDS = {
     "api": ["backend/.venv/bin/python", "scripts/checks/contracts.py", "api"],
     "schema": ["backend/.venv/bin/python", "scripts/checks/contracts.py", "schema"],
     "types-generated": ["sh", "scripts/checks/generated.sh"],
+    "typescript-rules": ["node", "scripts/checks/typescript_rules.mjs"],
+    "typescript-dependencies": ["node", "scripts/checks/ts_dependencies.mjs"],
     "frontend-types": ["npm", "--prefix", "frontend", "run", "check"],
     "backend-tests": [".venv/bin/python", "-m", "pytest", "-q"],
     "frontend-tests": ["npm", "--prefix", "frontend", "test"],
@@ -30,7 +32,7 @@ COMMANDS = {
 STATIC = tuple(task for task in COMMANDS if task not in ("backend-tests", "frontend-tests"))
 TESTS = ("backend-tests", "frontend-tests")
 BACKEND = {"python-rules", "python-dependencies", "python-types", "config-python", "config-backend", "api", "schema", "backend-tests"}
-FRONTEND = {"api", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
+FRONTEND = {"api", "typescript-rules", "typescript-dependencies", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
 
 
 def selected(paths: list[str]) -> set[str]:
@@ -86,7 +88,7 @@ def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
             (snapshot / "backend/.venv").symlink_to(current, target_is_directory=True)
         else:
             subprocess.run(["uv", "sync", "--locked"], cwd=snapshot / "backend", check=True)
-    if tasks & {"types-generated", "frontend-types", "config-frontend", "config-typescript", "frontend-tests"}:
+    if tasks & {"types-generated", "frontend-types", "config-frontend", "config-typescript", "typescript-rules", "typescript-dependencies", "frontend-tests"}:
         target = snapshot / "frontend/node_modules"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: frontend/node_modules")
