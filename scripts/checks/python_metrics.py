@@ -74,8 +74,8 @@ def nesting_depth(node, depth=0):
     maximum = current
     for child in ast.iter_child_nodes(node):
         child_depth = current
-        if isinstance(node, ast.If) and child in node.orelse and isinstance(child, ast.If):
-            # An elif has the same depth; a nested if after else is conservative here.
+        if isinstance(node, ast.If) and child in node.orelse and isinstance(child, ast.If) and child.col_offset == node.col_offset:
+            # An elif has the same indentation as its if; an if inside else is nested.
             child_depth = depth
         maximum = max(maximum, nesting_depth(child, child_depth))
     return maximum

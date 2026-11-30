@@ -197,7 +197,7 @@ def inheritance_errors(modules):
         if not feature:
             continue
         business_parents = [parent for parent in parents if parent.startswith("app.features.") and parent in graph]
-        if len(business_parents) > 1 and not any(parent.endswith(("Exception", "Error")) for parent in parents):
+        if len(business_parents) > 1 and not parents & {"Exception", "BaseException", "builtins.Exception", "builtins.BaseException"}:
             yield module.path, line, "PY012: deep business inheritance is forbidden"
 
 

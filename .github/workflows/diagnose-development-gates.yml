@@ -1,0 +1,41 @@
+name: Diagnose development gates (temporary)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/diagnose-development-gates.yml'
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: '0.12.2'
+      - run: make init
+      - name: Run independent diagnostics without short circuit
+        shell: bash
+        run: |
+          result=0
+          diagnostic() {
+            echo "DIAGNOSTIC: $*"
+            "$@" || result=1
+          }
+          diagnostic python scripts/checks/python_rules.py
+          diagnostic python scripts/checks/python_dependencies.py
+          diagnostic bash -c 'cd backend && .venv/bin/python -m mypy'
+          diagnostic node scripts/checks/typescript_rules.mjs
+          diagnostic node scripts/checks/ts_dependencies.mjs
+          diagnostic backend/.venv/bin/python scripts/checks/chains.py
+          diagnostic npm --prefix frontend run check
+          diagnostic python -m unittest discover -s tests/checks -v
+          diagnostic bash -c 'cd backend && .venv/bin/python -m pytest -q'
+          diagnostic npm --prefix frontend test
+          exit "$result"

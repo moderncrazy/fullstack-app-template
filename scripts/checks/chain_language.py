@@ -45,6 +45,13 @@ def validate_reference(kind, value, symbols, routes):
     return ""
 
 
+def close_branches(stack, depth, errors):
+    while len(stack) >= depth:
+        previous = stack.pop()
+        if previous[0] == "branch" and not previous[1]:
+            errors.append("CHAIN002: branch has no observable result")
+
+
 def validate_tree(lines, symbols, routes):
     errors = []
     stack = []
@@ -58,10 +65,7 @@ def validate_tree(lines, symbols, routes):
         if depth > len(stack) + 1:
             errors.append("CHAIN002: indentation skipped a level")
             continue
-        while len(stack) >= depth:
-            previous = stack.pop()
-            if previous[0] == "branch" and not previous[1]:
-                errors.append("CHAIN002: branch has no observable result")
+        close_branches(stack, depth, errors)
         if stack and stack[-1][0] in {"boundary", "result"}:
             errors.append("CHAIN002: boundary/result cannot contain children")
         if kind == "result":
@@ -72,9 +76,7 @@ def validate_tree(lines, symbols, routes):
         message = validate_reference(kind, value, symbols, routes)
         if message:
             errors.append(message)
-    for kind, has_result in stack:
-        if kind == "branch" and not has_result:
-            errors.append("CHAIN002: branch has no observable result")
+    close_branches(stack, 1, errors)
     if not result_count:
         errors.append("CHAIN002: missing observable result")
     return errors
