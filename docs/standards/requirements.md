@@ -103,9 +103,16 @@ backend/.venv/bin/python -m scripts.wiki.cli search 订单
 backend/.venv/bin/python -m scripts.wiki.cli get FEAT-ORDER-001
 backend/.venv/bin/python -m scripts.wiki.cli references FEAT-ORDER-001
 backend/.venv/bin/python -m scripts.wiki.cli backlinks RULE-ORDER-001
+backend/.venv/bin/python -m scripts.wiki.cli impact RULE-ORDER-001
 backend/.venv/bin/python -m scripts.checks.wiki
 ~~~
 
 search 默认仅检索 active 页面，输出 ID、类型、模块、标题、状态和路径，不输出全部正文；通过 --status 显式切换状态。get 按精确 ID 返回一个页面正文。references/backlinks 从现有 Wiki 文本按需提取正反向知识引用，不维护副本。以上命令中的 ID 为格式示例，不是模板内的真实业务知识。
 
 基础检查 WIKI001–WIKI009 校验目录、Front Matter、类型/模块/状态、ID、必填章节、AC、active 索引、相对知识链接及 AC 引用。历史引用语义、技术契约引用、跨版本 ID、代码模块显式映射及维护 Skill 的执行规则留待确认后扩展；未完成部分不得宣称已经具备强制门禁。Wiki 文档变更触发 wiki 和 chains 校验。
+
+## REQ-08 Wiki 内部影响分析（已确认）
+
+impact 从目标 ID 沿显式业务引用分别计算直接/间接依赖与直接/间接被依赖，输出知识摘要、最短距离、确定性路径 via；有环时去重且不返回自身。via 正向表示引用路径，反向表示从目标追溯依赖者的路径，不代表实际调用链。导航索引单独列出，不沿根目录或 Module 的功能/流程/规则索引传播影响。默认只包含 active 节点（显式目标可为 draft/deprecated），--status all 查看所有状态；排除的节点不作为中间路径。不存在的 ID 报错。无额外数据存储，关系实时提取。
+
+知识变更、拆分、合并、废弃前执行影响分析，to-spec 与 Review 可按需复核。关联清单仅为候选范围，是否修改由 Agent 根据业务语义及负责人确认的需求决定。当前不返回 API、数据库、代码、测试的推测关联；这些维度在事项04/05/06 完成显式引用规范后扩展。不得将缺少显式引用解释为不存在影响。

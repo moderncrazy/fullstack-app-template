@@ -4,6 +4,7 @@ import json
 import sys
 from pathlib import Path
 
+from scripts.wiki.impact import analyze
 from scripts.wiki.model import index_ids, load_pages, summary
 from scripts.wiki.references import backlinks, references
 
@@ -27,6 +28,8 @@ def query_page(args, pages, ids, root):
         raise ValueError("unknown knowledge ID: " + args.value)
     if args.command == "get":
         return {**summary(page), "body": page.body}
+    if args.command == "impact":
+        return analyze(page, pages, ids, root, args.status)
     if args.command == "references":
         return [summary(item) for item in references(page, pages, ids, root)]
     return [summary(item) for item in backlinks(page, pages, ids, root)]
@@ -38,6 +41,9 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("get", "references", "backlinks"):
         commands.add_parser(name).add_argument("value")
+    impact = commands.add_parser("impact")
+    impact.add_argument("value")
+    impact.add_argument("--status", choices=("active", "all"), default="active")
     find = commands.add_parser("search")
     find.add_argument("value")
     find.add_argument("--status", choices=("active", "draft", "deprecated", "all"), default="active")
