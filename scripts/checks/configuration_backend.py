@@ -17,6 +17,7 @@ def main() -> None:
     if example_path.read_text(encoding="utf-8") != expected:
         raise ConfigurationError("CFG010: backend .env.example differs; run make config-generate")
     Settings.load(environ={})
+    Settings.load(environ={}, dotenv_path=example_path)
     print("Backend example configuration is valid")
 
 

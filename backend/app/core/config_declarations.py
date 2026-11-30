@@ -1,9 +1,9 @@
 import json
+import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 PLACEHOLDER = re.compile(r"^\$\{([A-Z][A-Z0-9_]*)(?::(.*))?\}$")
 PATH_KEY = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
 PREFIX = "CFG__"
@@ -19,7 +19,10 @@ def reject_constant(value: str) -> None:
 
 
 def parse_json(raw: str) -> object:
-    return json.loads(raw, parse_constant=reject_constant)
+    result = json.loads(raw, parse_constant=reject_constant)
+    if isinstance(result, float) and not math.isfinite(result):
+        raise ValueError("non-finite number")
+    return result
 
 
 @dataclass(frozen=True)
@@ -48,7 +51,7 @@ def declaration(value: object) -> Declaration | None:
         raise ConfigurationError("invalid configuration placeholder default") from None
     if isinstance(default, (dict, list)):
         raise ConfigurationError("placeholder default must be a JSON scalar")
-    if isinstance(default, str) and (not default.strip() or "\n" in default or "\r" in default):
+    if isinstance(default, str) and (not default.strip() or "\n" in default or "\r" in default or "${" in default):
         raise ConfigurationError("placeholder string default must be nonempty and single-line")
     return Declaration(name, default, raw)
 
@@ -105,8 +108,6 @@ def convert(raw: str, default: object, required: bool) -> object:
 def resolve(data: dict, local: Mapping[str, str], system: Mapping[str, str]) -> None:
     named = describe(data)
     paths = {temporary_name(path) for _, _, path, _ in leaves(data)}
-    if paths & named.keys():
-        raise ConfigurationError("configuration variable collides with temporary path")
     for key in local:
         if key not in named and key not in paths and key != "CONFIG_FILE":
             raise ConfigurationError(f"unknown local configuration variable: {key}")

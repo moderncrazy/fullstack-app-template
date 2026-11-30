@@ -89,3 +89,19 @@ def test_generated_examples_only_list_declarations() -> None:
         render_example({"value": "${VALUE:bad}"})
     with pytest.raises(ConfigurationError):
         render_example({"one": "${SAME:1}", "two": "${SAME:2}"})
+
+def test_dotenv_duplicate_and_quoted_values(tmp_path) -> None:
+    dotenv = tmp_path / ".env"
+    dotenv.write_text('LOG_DIRECTORY="./path with space"\n')
+    assert Settings.load(environ={}, dotenv_path=dotenv).logging.directory == "./path with space"
+    dotenv.write_text("APP_PORT=8100\nAPP_PORT=8200\n")
+    with pytest.raises(ConfigurationError, match="duplicate .env assignment"):
+        Settings.load(environ={}, dotenv_path=dotenv)
+
+
+def test_duplicate_yaml_key_rejected(tmp_path) -> None:
+    path = tmp_path / "application.yaml"
+    source = (APP_ROOT / "config/application.yaml").read_text()
+    path.write_text(source.replace("  workers: 1", "  workers: 1\n  workers: 1"))
+    with pytest.raises(ConfigurationError, match="duplicate YAML"):
+        Settings.load(config_file=path, environ={})

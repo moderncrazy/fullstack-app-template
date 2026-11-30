@@ -9,5 +9,6 @@ if (process.argv.includes('--generate')) {
 } else {
   if (readFileSync(path,'utf8') !== expected) throw new Error('CFG010: frontend .env.example differs; run make config-generate')
   loadServerSettings({ env: {} })
+  loadServerSettings({ env: {}, dotenvPath: path })
   console.log('Frontend example configuration is valid')
 }

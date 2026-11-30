@@ -83,3 +83,22 @@ test('generated examples include declarations only and reject malformed or dupli
   assert.throws(function invalid() { renderExample({ value:'${VALUE:bad}' }) })
   assert.throws(function duplicate() { renderExample({ one:'${SAME:1}',two:'${SAME:2}' }) })
 })
+
+test('dotenv duplicate assignments and quoted text', (context) => {
+  const root = mkdtempSync(join(tmpdir(),'frontend-config-'))
+  context.after(function cleanup() { rmSync(root,{ recursive:true, force:true }) })
+  const dotenvPath = join(root,'.env')
+  writeFileSync(dotenvPath,'LOG_DIRECTORY="./path with space"\n')
+  assert.equal(loadServerSettings({ dotenvPath,env:{} }).logging.directory,'./path with space')
+  writeFileSync(dotenvPath,'APP_PORT=3100\nAPP_PORT=3200\n')
+  assert.throws(function duplicate() { loadServerSettings({ dotenvPath,env:{} }) }, /duplicate .env assignment/)
+})
+
+test('duplicate YAML keys are rejected', (context) => {
+  const root = mkdtempSync(join(tmpdir(),'frontend-config-'))
+  context.after(function cleanup() { rmSync(root,{ recursive:true, force:true }) })
+  const configFile = join(root,'application.yaml')
+  const source = readFileSync(new URL('../config/application.yaml',import.meta.url),'utf8')
+  writeFileSync(configFile,source.replace('  filename: app.log','  filename: app.log\n  filename: app.log'))
+  assert.throws(function duplicate() { loadServerSettings({ configFile,env:{} }) }, /cannot read application YAML/)
+})

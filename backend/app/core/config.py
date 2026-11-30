@@ -12,6 +12,19 @@ from app.core.config_declarations import ConfigurationError, resolve
 from app.core.config_models import AppSettings, ConfigModel, DatabaseSettings, LoggingSettings, TelemetrySettings
 
 APP_ROOT = Path(__file__).resolve().parents[2]
+
+
+class UniqueSafeLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        keys = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if key in keys:
+                raise ConfigurationError("duplicate YAML configuration key")
+            keys.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
 def read_dotenv(path: Path) -> dict[str, str]:
     if not path.exists():
         return {}
@@ -24,7 +37,18 @@ def read_dotenv(path: Path) -> dict[str, str]:
             if not separator or not re.fullmatch(r"[A-Z_][A-Z0-9_]*", key.strip()):
                 raise ConfigurationError(f"invalid .env assignment at line {number}")
             value = value.strip()
-            if len(value) >= 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+            if key.strip() in result:
+                raise ConfigurationError(f"duplicate .env assignment at line {number}")
+            if value.startswith('"'):
+                try:
+                    value = json.loads(value)
+                except ValueError:
+                    raise ConfigurationError(f"invalid quoted .env value at line {number}") from None
+                if not isinstance(value, str):
+                    raise ConfigurationError(f"invalid quoted .env value at line {number}")
+            elif value.startswith("'"):
+                if len(value) < 2 or not value.endswith("'"):
+                    raise ConfigurationError(f"invalid quoted .env value at line {number}")
                 value = value[1:-1]
             result[key.strip()] = value
     except (OSError, UnicodeError):
@@ -34,8 +58,8 @@ def read_dotenv(path: Path) -> dict[str, str]:
 
 def read_yaml(path: Path) -> dict:
     try:
-        result = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError, UnicodeError):
+        result = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueSafeLoader)
+    except (OSError, yaml.YAMLError, UnicodeError, TypeError):
         raise ConfigurationError("cannot read application YAML") from None
     if not isinstance(result, dict):
         raise ConfigurationError("application YAML must be a mapping")

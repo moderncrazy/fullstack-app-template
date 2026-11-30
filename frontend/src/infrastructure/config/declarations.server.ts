@@ -26,7 +26,7 @@ function declaration(value: unknown): Declaration | undefined {
   try { defaultValue = parseJson(raw) }
   catch { throw new Error('invalid configuration placeholder default') }
   if (Array.isArray(defaultValue) || isRecord(defaultValue)) throw new Error('placeholder default must be a JSON scalar')
-  if (typeof defaultValue === 'string' && (!defaultValue.trim() || /[\r\n]/.test(defaultValue))) {
+  if (typeof defaultValue === 'string' && (!defaultValue.trim() || /[\r\n]/.test(defaultValue) || defaultValue.includes('${'))) {
     throw new Error('placeholder string default must be nonempty and single-line')
   }
   return { name, defaultValue, defaultText: raw }
