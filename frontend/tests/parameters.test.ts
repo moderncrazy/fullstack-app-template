@@ -28,3 +28,12 @@ test('oversized JSON does not enter the log or prevent delivery', async () => {
   assert.equal(await captured.request.text(), body)
   assert.deepEqual(captured.parameters(), { _body: '[OMITTED: size limit]' })
 })
+
+test('telemetry payload is not duplicated into application request logs', async () => {
+  const request = new Request('http://example.invalid/faro', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"trace":"payload"}',
+  })
+  const capture = captureBody(request, {})
+  assert.deepEqual(await capture.request.json(), { trace: 'payload' })
+  assert.deepEqual(capture.parameters(), { _body: '[OMITTED: telemetry]' })
+})

@@ -25,7 +25,7 @@ def inspect(path: Path) -> list[str]:
         errors.append("DOC001: missing document heading")
     if path.parts[0:2] == ("development", "tasks") and path.parent.name not in LEGACY_TASKS:
         for headings in TASK_SECTIONS.get(path.name, ()):
-            if not any(re.search(rf"(?m)^## {heading}(?:\\s|$|与|及)", prose) for heading in headings):
+            if not any(re.search(rf"(?m)^## {heading}(?:\s|$|与|及)", prose) for heading in headings):
                 errors.append(f"DOC002: missing section {headings[0]}")
     for target in LINK.findall(prose):
         if re.match(r"^[a-zA-Z][\w+.-]*:", target) or target.startswith(("#", "//")):

@@ -63,6 +63,10 @@ export function captureBody(request: Request, query: unknown): Capture {
   if (request.method === 'GET' || request.method === 'DELETE') {
     return { request, parameters: function parameters() { return query } }
   }
+  if (new URL(request.url).pathname === '/faro') {
+    // Telemetry payloads are separately processed by Faro, not copied into request logs.
+    return { request, parameters: function parameters() { return { _body: '[OMITTED: telemetry]' } } }
+  }
   const mediaType = request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase()
   if (!['POST', 'PUT'].includes(request.method) || mediaType !== 'application/json' || !request.body) {
     return { request, parameters: function parameters() { return {} } }

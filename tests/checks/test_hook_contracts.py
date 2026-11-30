@@ -17,7 +17,7 @@ class ApplicationHooks(unittest.TestCase):
                                         "logs", "__pycache__", ".pytest_cache", "test-results")
         for name in (".githooks", "scripts", "backend", "frontend", "docs", "development"):
             shutil.copytree(ROOT / name, self.repo / name, ignore=ignore)
-        for name in ("README.md", "AGENTS.md", ".gitignore"):
+        for name in ("README.md", "AGENTS.md", ".gitignore", ".gitlab-ci.yml"):
             shutil.copyfile(ROOT / name, self.repo / name)
         self.git("init", "-q")
         self.git("config", "user.name", "Scaffold Verification")
