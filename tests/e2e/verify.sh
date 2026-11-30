@@ -49,3 +49,44 @@ if compose exec -T backend cat /app/logs/app.log | grep -q example-secret; then
     echo 'Sensitive query value present in backend logs' >&2
     exit 1
 fi
+curl -fsS --max-time 5 "$FRONTEND_ORIGIN/?token=example-secret" >/dev/null
+if compose exec -T frontend cat /app/logs/app.log | grep -q example-secret; then
+    echo 'Sensitive query value present in frontend logs' >&2
+    exit 1
+fi
+for service in backend frontend; do
+    logged=$(compose exec -T "$service" tail -n 1 /app/logs/app.log)
+    compose logs --no-log-prefix "$service" | grep -Fxq "$logged"
+done
+
+compose exec -T frontend node --input-type=module <<'JS'
+import { utimesSync, writeFileSync } from 'node:fs'
+const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000)
+const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000)
+utimesSync('logs/app.log', yesterday, yesterday)
+writeFileSync('logs/app-expired.zip', '')
+utimesSync('logs/app-expired.zip', eightDaysAgo, eightDaysAgo)
+JS
+curl -fsS --max-time 5 "$FRONTEND_ORIGIN/" >/dev/null
+compose exec -T frontend node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync, truncateSync } from 'node:fs'
+import { unzipSync } from 'fflate'
+const archives = readdirSync('logs').filter((name) => name.endsWith('.zip'))
+assert.equal(archives.length, 1)
+assert.notEqual(archives[0], 'app-expired.zip')
+assert.ok(unzipSync(readFileSync(`logs/${archives[0]}`))['app.log'].byteLength > 0)
+truncateSync('logs/app.log', 20_000_000)
+JS
+curl -fsS --max-time 5 "$FRONTEND_ORIGIN/" >/dev/null
+compose exec -T frontend node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { unzipSync } from 'fflate'
+const archives = readdirSync('logs').filter((name) => name.endsWith('.zip'))
+assert.equal(archives.length, 2)
+assert.ok(archives.some((name) =>
+  unzipSync(readFileSync(`logs/${name}`))['app.log'].byteLength === 20_000_000))
+assert.equal(JSON.parse(readFileSync('logs/app.log', 'utf8')).status_code, 200)
+JS
+echo 'Verified images, database recovery, browser, trace, dual logging and log rotation'

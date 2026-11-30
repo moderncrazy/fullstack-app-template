@@ -4,6 +4,20 @@
 
 在仓库根目录执行 `make up`，等待 PostgreSQL 健康检查通过，然后访问 http://localhost:3000。可用 `FRONTEND_PORT` 和 `BACKEND_PORT` 调整主机端口，默认仅绑定本机回环地址。执行 `make down` 停止服务，数据库数据保留在 Compose 卷中。Compose 的数据库账号只用于本地示例。
 
+## 宿主机开发
+
+执行 `make init` 后，可在两个终端分别运行：
+
+```sh
+cd backend && uv run uvicorn app.main:create_app --factory --no-access-log
+```
+
+```sh
+cd frontend && npm run dev
+```
+
+后端开发服务默认监听 8000。通过 `DATABASE_URL` 连接已初始化的 PostgreSQL，使用 `BACKEND_URL` 指定前端代理的后端地址。Vite 会显示前端开发地址。
+
 ## 独立镜像
 
 ```sh
@@ -29,4 +43,4 @@ make browser
 make verify
 ```
 
-Linux runner 如缺少 Chromium 系统依赖，可执行 `npm --prefix frontend exec -- playwright install --with-deps chromium`。验收使用独立 Compose 项目和临时数据卷，结束后清理。Podman 可通过 `make verify COMPOSE='podman compose'` 使用。GitLab runner 配齐相同的 Node、Python、uv、Chromium 和容器工具后，可复用这些 Make 目标。
+Linux runner 如缺少 Chromium 系统依赖，可执行 `npm --prefix frontend exec -- playwright install --with-deps chromium`。验收使用独立 Compose 项目和临时数据卷，结束后清理。Podman 可通过 `DOCKER_BUILDKIT=0 make verify COMPOSE='podman compose'` 使用。GitLab runner 配齐相同的 Node、Python、uv、Chromium 和容器工具后，可复用这些 Make 目标。

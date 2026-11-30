@@ -26,7 +26,7 @@ test('status page reports real readiness, a request ID and a trace header', asyn
   expect(response.status()).toBe(status)
   await expect(page.getByRole('heading', { name: state })).toBeVisible()
   const traceparent = await (await proxyRequest).headerValue('traceparent')
-  expect(traceparent).toMatch(/^00-[a-f0-9]{32}-[a-f0-9]{16}-0[01]$/)
+  expect(traceparent).toMatch(/^00-[a-f0-9]{32}-[a-f0-9]{16}-01$/)
 
   if (isReady && process.env.TRACE_EVIDENCE_ORIGIN && traceparent) {
     const [, traceId, browserId] = traceparent.split('-')
@@ -40,7 +40,11 @@ test('status page reports real readiness, a request ID and a trace header', asyn
       const backend = spans.find((span) => span.parent === http?.id && span.service === 'backend')
       const db = spans.find((span) => span.parent === backend?.id && span.scope.includes('psycopg'))
       return { browser: Boolean(browser), frontend: Boolean(frontend), http: Boolean(http),
-        backend: Boolean(backend), db: Boolean(db) }
-    }, { timeout: 20_000 }).toEqual({ browser: true, frontend: true, http: true, backend: true, db: true })
+        backend: Boolean(backend), db: Boolean(db), services: [...new Set(spans.map((span) => span.service))].sort() }
+    }, { timeout: 20_000 }).toEqual({
+      browser: true, frontend: true, http: true, backend: true, db: true,
+      services: ['backend', 'frontend-browser', 'frontend-server'],
+    })
+    console.log(`Verified browser, frontend server, FastAPI and psycopg trace ${traceId}`)
   }
 })
