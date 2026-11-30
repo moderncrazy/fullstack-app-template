@@ -1,6 +1,5 @@
 #!/bin/sh
 set -eu
-export ALLOY_CONFIG=./tests/e2e/alloy.alloy
 export FRONTEND_PORT=0 BACKEND_PORT=0
 export TELEMETRY_ENABLED=true
 project=fullstack-verify-$$
@@ -18,6 +17,8 @@ cleanup() {
     exit "$result"
 }
 trap cleanup EXIT
+ALLOY_CONFIG=./docs/deployment/alloy.alloy compose run --rm --no-deps alloy     validate --stability.level=experimental /etc/alloy/config.alloy
+export ALLOY_CONFIG=./tests/e2e/alloy.alloy
 compose up --build -d
 backend="http://$(compose port backend 8000)"
 export FRONTEND_ORIGIN="http://$(compose port frontend 3000)"
