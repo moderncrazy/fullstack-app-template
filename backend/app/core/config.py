@@ -135,5 +135,7 @@ class Settings(ConfigModel):
         try:
             return cls.model_validate(data)
         except ValidationError as exc:
-            fields = [".".join(str(part) for part in issue["loc"]) for issue in exc.errors(include_input=False)]
+            fields = []
+            for issue in exc.errors(include_input=False):
+                fields.append(".".join(str(part) for part in issue["loc"]))
             raise ConfigurationError("invalid configuration: " + ", ".join(fields)) from None

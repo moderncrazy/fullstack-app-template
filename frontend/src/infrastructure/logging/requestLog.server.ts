@@ -106,8 +106,8 @@ export function logEvent(event: string, message: string, fields: Record<string, 
   const config = getServerSettings().logging
   if (LEVELS.indexOf(level) < LEVELS.indexOf(config.level)) return Promise.resolve()
   const line = JSON.stringify({
-    timestamp: now.toISOString(), level, service: 'frontend-server',
-    environment: process.env.APP_ENV || 'development', event, message, ...fields,
+    timestamp: now.toISOString(), level, service: getServerSettings().app.name,
+    environment: getServerSettings().app.environment, event, message, ...fields,
   })+'\n'
   if (config.stdout_enabled) process.stdout.write(line)
   return enqueue(line)

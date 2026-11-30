@@ -93,3 +93,18 @@ class ApplicationHooks(unittest.TestCase):
         result = self.git("commit", "-m", "feat: require dependencies", check=False, extra_env=environment)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("fixture: dependency preparation failed", result.stderr)
+
+    def test_local_dotenv_cannot_be_committed(self):
+        (self.repo / "backend/.env").write_text("DATABASE_URL=private-fixture\n")
+        self.git("add", "-f", "backend/.env")
+        result = self.git("commit", "-m", "chore: commit local configuration", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("CFG009", result.stderr)
+
+    def test_invalid_yaml_is_rejected_by_hook(self):
+        path = self.repo / "backend/config/application.yaml"
+        path.write_text(path.read_text().replace("port: 8000", "port: invalid"))
+        self.git("add", "backend/config/application.yaml")
+        result = self.git("commit", "-m", "fix: change configuration", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("invalid configuration", result.stderr)

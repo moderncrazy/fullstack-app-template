@@ -97,6 +97,9 @@ def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
 
 def staged() -> None:
     paths = [os.fsdecode(path) for path in git("diff", "--cached", "--no-renames", "--name-only", "-z").split(b"\0") if path]
+    for path in paths:
+        if Path(path).name == ".env":
+            raise RuntimeError("CFG009: do not commit local .env files")
     tasks = selected(paths)
     if not tasks:
         return
