@@ -31,9 +31,9 @@ docker build -f backend/Dockerfile -t fullstack-backend .
 
 ## 日志与追踪
 
-应用输出 JSON Lines 到 stdout 和各自的 `logs/app.log`。达到 20 MB 或跨 UTC 日时压缩旧文件并清理七天前的 ZIP。URL 与 params 中的查询参数值统一脱敏，服务端错误响应仅返回公开字段。
+应用输出 JSON Lines 到 stdout 和各自的 `logs/app.log`。达到 20 MB 或跨 UTC 日时压缩旧文件并清理七天前的 ZIP。GET/DELETE 记录 query，POST/PUT 记录 JSON body（最多 64 KiB；超限、未消费或无效 JSON 仅记省略原因）。普通值保留；默认敏感键及 LOG_SENSITIVE_FIELDS（逗号分隔）配置的字段递归脱敏，保留键和结构。URL 同步脱敏。日志 IO/压缩从事件循环移出，定期执行 UTC 日轮转和七天清理，归档年龄沿用原日志年龄。Compose 对两端 stdout 采用 local 日志驱动，20 MB、5 个归档。服务端错误响应仅返回公开字段。
 
-追踪默认开启。浏览器通过同源 `/faro` 路径将数据送到 Faro 接收端，前端服务端从 `FARO_COLLECTOR_URL` 获取接收地址。两端服务从 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` 获取 OTLP HTTP 地址。默认 Compose 将数据送入 [Alloy](alloy.alloy)。部署到实际环境时由运维设置采集端及保留策略。将两端的 `TELEMETRY_ENABLED` 设为 `false` 可关闭追踪。
+追踪默认开启。浏览器默认采集异常、性能、会话及追踪（不采集控制台日志），通过同源 `/faro` 路径将数据送到 Faro 接收端，前端服务端从 `FARO_COLLECTOR_URL` 获取接收地址。两端服务从 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` 获取 OTLP HTTP 地址。默认 Compose 将数据送入 [Alloy](alloy.alloy)。部署到实际环境时由运维设置采集端及保留策略。将两端的 `TELEMETRY_ENABLED` 设为 `false` 可关闭追踪。
 
 ## 验收
 

@@ -1,8 +1,20 @@
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
+from typing import TypeVar
 from starlette.exceptions import HTTPException
+
+
+class RequestBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+ResponseModel = TypeVar("ResponseModel", bound=BaseModel)
+
+
+def success_response(model: type[ResponseModel], data: BaseModel, message: str = "成功") -> ResponseModel:
+    return model.model_validate({"code": 0, "data": data, "error": None, "message": message})
 
 
 class FieldError(BaseModel):

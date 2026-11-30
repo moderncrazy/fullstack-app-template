@@ -1,7 +1,7 @@
 # 数据库设计规范
 
 ## DB-01 唯一结构定义
-项目根目录 docs/design/database/schema.sql 为唯一 PostgreSQL 目标结构定义，统一单文件。物理结构用 SQL DDL 表达；表、字段的含义、单位和状态用 COMMENT ON 描述。最终表字段集中于 CREATE TABLE，不以迁移历史代替目标结构。数据库实际变更由人工执行，不引入 Migration 机制，应用启动不得执行 DDL。
+项目根目录 docs/design/database/schema.sql 为唯一 PostgreSQL 目标结构定义，统一单文件。物理结构用 SQL DDL 表达；表、字段的含义、单位和状态用 COMMENT ON 描述。最终表字段集中于 CREATE TABLE，不以迁移历史代替目标结构。禁止增删/重命名表字段的 ALTER、表 DROP/RENAME、CTAS、隐式继承/LIKE 及动态 DDL 绕过显式字段定义。允许不改变字段集合的约束声明。数据库实际变更由人工执行，不引入 Migration 机制，应用启动不得执行 DDL。
 
 ## DB-02 命名与字段
 表和字段小写 snake_case，表名复数；主键 id，外键如 order_id，索引/约束名体现归属。

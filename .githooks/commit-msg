@@ -1,3 +1,5 @@
 #!/bin/sh
 set -eu
-exec python3 "$(git rev-parse --show-toplevel)/scripts/checks/run.py" message "$1"
+cd "$(git rev-parse --show-toplevel)"
+dispatcher=$(git show :scripts/checks/run.py)
+exec python3 -c "$dispatcher" message "$1"

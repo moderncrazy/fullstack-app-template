@@ -43,7 +43,8 @@ def selected(paths: list[str]) -> set[str]:
             tasks.update(BACKEND | FRONTEND)
         elif path.startswith("docs/design/database/"):
             tasks.update(BACKEND)
-        elif not path.startswith("docs/"):
+        else:
+            # Unknown paths fail safe by running every registered check.
             tasks.update(COMMANDS)
     return tasks
 
@@ -55,8 +56,7 @@ def run(tasks: set[str], root: Path, documents: list[str] | None = None) -> None
         cwd = root
         if task == "backend-tests":
             cwd = root / "backend"
-        if task == "docs" and documents:
-            command = command + documents
+        # Always scan document links globally, including incoming links to deleted pages.
         print(f"[checks] {task}", flush=True)
         subprocess.run(command, cwd=cwd, check=True)
 
@@ -72,12 +72,18 @@ def matches(snapshot: Path, paths: list[str]) -> bool:
 
 def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
     if tasks & {"api", "schema", "backend-tests"}:
+        target = snapshot / "backend/.venv"
+        if target.exists() or target.is_symlink():
+            raise RuntimeError("GIT002: dependency directories must not be committed: backend/.venv")
         current = ROOT / "backend/.venv"
         if current.is_dir() and matches(snapshot, ["backend/uv.lock", "backend/pyproject.toml", "backend/.python-version"]):
             (snapshot / "backend/.venv").symlink_to(current, target_is_directory=True)
         else:
             subprocess.run(["uv", "sync", "--locked"], cwd=snapshot / "backend", check=True)
     if tasks & {"types-generated", "frontend-types", "frontend-tests"}:
+        target = snapshot / "frontend/node_modules"
+        if target.exists() or target.is_symlink():
+            raise RuntimeError("GIT002: dependency directories must not be committed: frontend/node_modules")
         current = ROOT / "frontend/node_modules"
         if current.is_dir() and matches(snapshot, ["frontend/package-lock.json", "frontend/package.json"]):
             (snapshot / "frontend/node_modules").symlink_to(current, target_is_directory=True)
@@ -102,6 +108,8 @@ def staged() -> None:
             [PYTHON, "scripts/checks/run.py", "snapshot", ",".join(sorted(tasks)), *documents],
             cwd=snapshot, check=True,
         )
+        if tree != git("write-tree").decode().strip():
+            raise RuntimeError("Git index changed during validation")
 
 
 def commit_message(path: Path) -> int:

@@ -48,11 +48,11 @@ frontend/src/
 
 ## FE-03 实现
 分支使用显式 if，禁止三元表达式；允许 map/filter/reduce、常规 &&/||。用户交互使用具名入口，按 [通用开发规范](development.md) 写完整 @flow，跨 HTTP 用 METHOD /path 引用契约。业务方法及并发控制使用 @logic/@concurrency。
-前端请求及响应类型从项目唯一 docs/design/api/openapi.yaml 生成，禁止手工维护第二套接口定义；前端按 HTTP 状态及 code/error/message 处理结果。
+前端业务 API 调用通过公共 HTTP 传输能力，业务代理及响应适配归所属模块；JSON API 异常使用统一四字段响应。前端请求及响应类型从项目唯一 docs/design/api/openapi.yaml 生成，禁止手工维护第二套接口定义；前端按 HTTP 状态及 code/error/message 处理结果。
 页面按职责拆分组件和 Hook，不强制每个组件配套 Hook。文件及函数规模、测试准入沿用通用规范。
 
 ## FE-04 观测及验收
-浏览器 Grafana Faro、服务端 OpenTelemetry 默认开启，接续 traceparent。服务端日志采用通用规范。首版状态页应展示加载、就绪、失败及可用的 X-Request-ID，演示完整前后端链路。
+浏览器 Grafana Faro（异常、性能、会话和 tracing，关闭控制台采集）、服务端 OpenTelemetry 默认开启，接续 traceparent。服务端日志采用通用规范。首版状态页应展示加载、就绪、失败及可用的 X-Request-ID，演示完整前后端链路。
 状态页、生成类型一致性和 TypeScript strict 已接入统一验收。
 
 ## FE-05 命名、类型与控制流

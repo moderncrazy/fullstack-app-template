@@ -1,15 +1,19 @@
 import { context, propagation, SpanKind, trace } from '@opentelemetry/api'
-import type { components } from '../generated/api'
+import { requestHttp } from '../../../infrastructure/http/client'
+import { apiError } from '../../../infrastructure/http/responses'
 
 const tracer = trace.getTracer('frontend-server')
 
 /**
  * @flow
- *   step frontend.infrastructure.statusProxy.server.proxyReadiness
- *     boundary GET /ready
+ *   boundary OpenTelemetry startActiveSpan
+ *   step frontend.features.system.api.statusProxy.server.forward
+ *     step frontend.infrastructure.http.client.requestHttp
+ *       boundary GET /ready
  *   branch response_received
  *     result HTTP 200, 503 or backend error
  *   branch upstream_unavailable
+ *     step frontend.infrastructure.http.responses.apiError
  *     result HTTP 502
  */
 export async function proxyReadiness(): Promise<Response> {
@@ -18,17 +22,14 @@ export async function proxyReadiness(): Promise<Response> {
     propagation.inject(context.active(), headers)
     try {
       const base = process.env.BACKEND_URL || 'http://127.0.0.1:8000'
-      const result = await fetch(new URL('/ready', base), { headers, signal: AbortSignal.timeout(4000) })
+      const result = await requestHttp(new URL('/ready', base), { headers }, 4000)
       span.setAttribute('http.response.status_code', result.status)
       const forwarded = new Headers({ 'cache-control': 'no-store', 'content-type': 'application/json' })
       const requestId = result.headers.get('x-request-id')
       if (requestId) forwarded.set('x-request-id', requestId)
       return new Response(await result.arrayBuffer(), { status: result.status, headers: forwarded })
     } catch {
-      const error: components['schemas']['ErrorResponse'] = {
-        code: 50201, data: null, error: { type: 'UPSTREAM_UNAVAILABLE' }, message: '无法连接后端服务',
-      }
-      return Response.json(error, { status: 502, headers: { 'cache-control': 'no-store' } })
+      return apiError(502, 50201, 'UPSTREAM_UNAVAILABLE', '无法连接后端服务')
     } finally {
       span.end()
     }

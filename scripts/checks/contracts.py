@@ -34,10 +34,39 @@ def table_name(schema: str | None, name: str) -> str:
     return f"{schema}.{name}"
 
 
+STRUCTURAL_ALTER = (
+    "AT_AddColumn", "AT_DropColumn", "AT_AddInherit", "AT_DropInherit",
+    "AT_AttachPartition", "AT_DetachPartition", "AT_AddOf", "AT_DropOf",
+)
+
+
+def check_final_ddl(statement: object, path: Path) -> None:
+    if isinstance(statement, sql.CreateTableAsStmt) and statement.objtype.name == "OBJECT_TABLE":
+        raise ValueError(f"DB004: {path}: CREATE TABLE must explicitly list final fields")
+    if isinstance(statement, sql.RenameStmt) and statement.renameType.name in {"OBJECT_TABLE", "OBJECT_COLUMN"}:
+        raise ValueError(f"DB004: {path}: declare final table and column names in CREATE TABLE")
+    if isinstance(statement, sql.DropStmt) and statement.removeType.name == "OBJECT_TABLE":
+        raise ValueError(f"DB004: {path}: DROP TABLE is not a final structure definition")
+    if isinstance(statement, sql.AlterObjectSchemaStmt) and statement.objectType.name == "OBJECT_TABLE":
+        raise ValueError(f"DB004: {path}: declare the final schema in CREATE TABLE")
+    if isinstance(statement, sql.AlterTableStmt):
+        for command in statement.cmds:
+            if command.subtype.name.startswith(STRUCTURAL_ALTER):
+                raise ValueError(f"DB004: {path}: declare the final field set in CREATE TABLE")
+    if isinstance(statement, (sql.DoStmt, sql.ExecuteStmt)):
+        raise ValueError(f"DB004: {path}: dynamic DDL cannot define the final structure")
+    if isinstance(statement, sql.CreateStmt):
+        if statement.inhRelations or statement.ofTypename or statement.partbound:
+            raise ValueError(f"DB004: {path}: inherited or implicit table fields are not supported")
+        if any(isinstance(item, sql.TableLikeClause) for item in statement.tableElts or ()):
+            raise ValueError(f"DB004: {path}: LIKE does not explicitly list final table fields")
+
+
 def schema_tables(path: Path) -> dict[str, Counter]:
     tables: dict[str, Counter] = {}
     for parsed in parse_sql(path.read_text()):
         statement = parsed.stmt
+        check_final_ddl(statement, path)
         if not isinstance(statement, sql.CreateStmt):
             continue
         name = table_name(statement.relation.schemaname, statement.relation.relname)
@@ -68,7 +97,7 @@ def dao_tables(directory: Path) -> dict[str, Counter]:
                         names.append(node.value)
             if not names:
                 continue
-            if len(names) != 1 or not isinstance(names[0], ast.Constant) or not isinstance(names[0].value, str):
+            if len(names) != 1 or not isinstance(names[0], ast.Constant) or not isinstance(names[0].value, str) or not names[0].value:
                 raise ValueError(f"DB002: {path}:{cls.lineno}: expected one literal __tablename__")
             name = names[0].value.removeprefix("public.")
             if name in tables:
