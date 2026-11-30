@@ -12,6 +12,7 @@ PYTHON = sys.executable
 
 COMMANDS = {
     "docs": [PYTHON, "scripts/checks/documents.py"],
+    "wiki": ["backend/.venv/bin/python", "-m", "scripts.checks.wiki"],
     "python-rules": [PYTHON, "scripts/checks/python_rules.py"],
     "python-dependencies": [PYTHON, "scripts/checks/python_dependencies.py"],
     "python-types": [".venv/bin/python", "-m", "mypy"],
@@ -42,7 +43,7 @@ def selected(paths: list[str]) -> set[str]:
         if path.endswith(".md"):
             tasks.add("docs")
             if path.startswith("docs/requirements/"):
-                tasks.add("chains")
+                tasks.update({"wiki", "chains"})
             continue
         if path.startswith("backend/"):
             tasks.update(BACKEND)
@@ -82,7 +83,7 @@ def matches(snapshot: Path, paths: list[str]) -> bool:
 
 
 def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
-    if tasks & {"api", "schema", "config-backend", "backend-tests", "python-types", "chains"}:
+    if tasks & {"api", "schema", "config-backend", "backend-tests", "python-types", "chains", "wiki", "checker-tests"}:
         target = snapshot / "backend/.venv"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: backend/.venv")

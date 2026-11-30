@@ -145,3 +145,14 @@ class ApplicationHooks(unittest.TestCase):
         result = self.git("commit", "-m", "feat: invalid dependency", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("ARCH004", result.stderr)
+
+
+    def test_wiki_gate_rejects_invalid_staged_page(self):
+        page = self.repo / "docs/requirements/modules/order/features/cancel.md"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text("# 取消订单\n", encoding="utf-8")
+        self.git("add", "docs/requirements/modules/order/features/cancel.md")
+        page.write_text("---\nid: FEAT-ORDER-001\ntype: feature\ntitle: 取消订单\nstatus: draft\nmodule: order\n---\n# 取消订单\n", encoding="utf-8")
+        result = self.git("commit", "-m", "docs: invalid staged wiki page", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("WIKI002", result.stderr)

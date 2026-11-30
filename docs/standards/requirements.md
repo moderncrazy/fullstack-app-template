@@ -88,8 +88,24 @@ Then：拒绝取消，状态保持不变。
 增量维护优先；全量语义审查默认仅提出建议，不直接修改业务知识。无需额外数据库或服务。
 上述维护细节待确认，不应借此改变已确定的 grilling/to-spec/tdd 流程。
 
-## REQ-06 校验目标（尚未实现）
+## REQ-06 校验目标（基础门禁实施中）
 已确认原则：确定性结构检查由 CI 执行，语义检查由 Agent Review 执行。
 目标硬门禁：目录、Front Matter 必填项、ID 唯一、类型/模块/状态、模块索引、有效知识被索引、Markdown 链接及 ID 一致、必填章节、AC 唯一、Spec 基线引用、OpenAPI operationId 和表/字段引用、active 不依赖 deprecated 作为现行规则。
 建议 scripts/checks/wiki.py 负责门禁，scripts/wiki/ 提供 get、references、backlinks、impact 等只读查询；wiki-search、wiki-update、wiki-review Skill 作为后续执行机制，待确认与实现。
 语义评审检查知识重复、冲突、归属、验收质量、摘要准确性及影响遗漏；业务冲突由人确认。条件必填是否适用不得靠关键词硬判断。
+
+## REQ-07 基础查询工具
+
+页面创建参考 [Wiki 页面模板](wiki-templates.md)。在根目录完成 make init 后，运行以下只读命令：
+
+~~~sh
+backend/.venv/bin/python -m scripts.wiki.cli search 订单
+backend/.venv/bin/python -m scripts.wiki.cli get FEAT-ORDER-001
+backend/.venv/bin/python -m scripts.wiki.cli references FEAT-ORDER-001
+backend/.venv/bin/python -m scripts.wiki.cli backlinks RULE-ORDER-001
+backend/.venv/bin/python -m scripts.checks.wiki
+~~~
+
+search 默认仅检索 active 页面，输出 ID、类型、模块、标题、状态和路径，不输出全部正文；通过 --status 显式切换状态。get 按精确 ID 返回一个页面正文。references/backlinks 从现有 Wiki 文本按需提取正反向知识引用，不维护副本。以上命令中的 ID 为格式示例，不是模板内的真实业务知识。
+
+基础检查 WIKI001–WIKI009 校验目录、Front Matter、类型/模块/状态、ID、必填章节、AC、active 索引、相对知识链接及 AC 引用。历史引用语义、技术契约引用、跨版本 ID、代码模块显式映射及维护 Skill 的执行规则留待确认后扩展；未完成部分不得宣称已经具备强制门禁。Wiki 文档变更触发 wiki 和 chains 校验。
