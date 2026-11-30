@@ -7,3 +7,5 @@
 5. 同进程跨模块只调用公开业务方法，禁止自调用 HTTP；跨模块写入由数据所有者实施，允许只读 JOIN。
 6. 不得通过修改已确认需求、弱化断言、关闭门禁来掩盖实现错误。检查器尚未实现时，应明确记录不能自动验证的范围。
 
+
+7. 禁止 Python Protocol 继承。提交前执行 `python -m unittest discover -s tests/checks -v` 与 `python scripts/checks/python_rules.py`；按通用规范 DEV-12 确认其余门禁实施状态。

@@ -1,0 +1,9 @@
+stages:
+  - verify
+
+python_static_rules:
+  stage: verify
+  image: python:3.12-slim
+  script:
+    - python -m unittest discover -s tests/checks -v
+    - python scripts/checks/python_rules.py
