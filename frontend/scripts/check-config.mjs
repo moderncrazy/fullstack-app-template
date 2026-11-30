@@ -1,5 +1,13 @@
 import { fileURLToPath } from 'node:url'
-import { loadServerSettings } from '../src/infrastructure/config/settings.server.ts'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { generateEnvironmentExample, loadServerSettings } from '../src/infrastructure/config/settings.server.ts'
 
-loadServerSettings({ env: {}, dotenvPath: fileURLToPath(new URL('../.env.example', import.meta.url)) })
-console.log('Frontend example configuration is valid')
+const path = fileURLToPath(new URL('../.env.example', import.meta.url))
+const expected = generateEnvironmentExample()
+if (process.argv.includes('--generate')) {
+  writeFileSync(path, expected, 'utf8')
+} else {
+  if (readFileSync(path,'utf8') !== expected) throw new Error('CFG010: frontend .env.example differs; run make config-generate')
+  loadServerSettings({ env: {} })
+  console.log('Frontend example configuration is valid')
+}

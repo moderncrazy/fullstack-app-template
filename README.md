@@ -17,7 +17,7 @@ make up
 
 ## 运行配置
 
-初始化会在根目录、frontend、backend 复制缺失的 .env.example 到 .env，不覆盖现有文件。应用配置位于各自 config/application.yaml，进程环境变量可覆盖，详细规则见 [配置管理](docs/standards/configuration.md)。
+初始化会在根目录、frontend、backend 复制缺失的 .env.example 到 .env，不覆盖现有文件。应用配置位于各自 config/application.yaml，YAML 占位符声明常规环境配置，应用 .env.example 由 make config-generate 自动生成。系统环境变量优先于应用 .env，详细规则见 [配置管理](docs/standards/configuration.md)。
 
 ## 文档
 

@@ -20,7 +20,7 @@ cd frontend && npm run dev
 
 ## 统一配置
 
-make init 初始化缺失的三份 .env。根目录 .env 仅为 Compose 插值；前后端各有 config/application.yaml 与独立 .env。系统环境变量优先于应用 .env 和 YAML。必填连接信息缺失、配置非法将阻断启动。详见 [配置管理规范](../standards/configuration.md)。
+make init 初始化缺失的三份 .env。根目录 .env 仅为 Compose 插值；前后端各有 config/application.yaml 与独立 .env。YAML 是全量配置入口，只有占位符声明为常规环境配置。系统环境变量优先于应用 .env，再回退 YAML 默认值。必填配置缺失或非法将阻断启动；应用 .env.example 由 make config-generate 生成并经 make check 校验。详见 [配置管理规范](../standards/configuration.md)。
 
 本地宿主机连接 PostgreSQL 可通过 Compose 暴露的回环端口 POSTGRES_PORT（默认 5432）；Collector 需要独立配置可达端点。容器内部监听端口由 APP_PORT 决定，Compose 可分别配置 BACKEND_INTERNAL_PORT/FRONTEND_INTERNAL_PORT，外部端口由 BACKEND_PORT/FRONTEND_PORT 决定。Compose 通过 BACKEND_ENV_FILE、FRONTEND_ENV_FILE（默认各应用 .env）提供其余运行策略；根目录 .env 中的编排连接覆盖应用文件中的本机连接地址。Compose 默认派生服务地址及本地示例 DSN，可用 DATABASE_URL、BACKEND_URL、OTEL_EXPORTER_OTLP_TRACES_ENDPOINT、FARO_COLLECTOR_URL 显式覆盖。带特殊字符的数据库密码应提供已 URL 编码的 DSN。生产部署必须注入真实凭据，APP_ENV=production。
 
@@ -37,7 +37,7 @@ docker build -f backend/Dockerfile -t fullstack-backend .
 
 ## 日志与追踪
 
-应用输出 JSON Lines 到 stdout 和各自的 `logs/app.log`。达到 20 MB 或跨 UTC 日时压缩旧文件并清理七天前的 ZIP。GET/DELETE 记录 query，POST/PUT 记录 JSON body（最多 64 KiB；超限、未消费或无效 JSON 仅记省略原因）。普通值保留；默认敏感键及 LOG_SENSITIVE_FIELDS（逗号分隔）配置的字段递归脱敏，保留键和结构。URL 同步脱敏。日志 IO/压缩从事件循环移出，定期执行 UTC 日轮转和七天清理，归档年龄沿用原日志年龄。Compose 对两端 stdout 采用 local 日志驱动，20 MB、5 个归档。服务端错误响应仅返回公开字段。
+应用输出 JSON Lines 到 stdout 和各自的 `logs/app.log`。达到 20 MB 或跨 UTC 日时压缩旧文件并清理七天前的 ZIP。GET/DELETE 记录 query，POST/PUT 记录 JSON body（最多 64 KiB；超限、未消费或无效 JSON 仅记省略原因）。普通值保留；YAML 中 logging.sensitive_fields 配置的字段递归脱敏，保留键和结构。URL 同步脱敏。日志 IO/压缩从事件循环移出，定期执行 UTC 日轮转和七天清理，归档年龄沿用原日志年龄。Compose 对两端 stdout 采用 local 日志驱动，20 MB、5 个归档。服务端错误响应仅返回公开字段。
 
 追踪默认开启。浏览器默认采集异常、性能、会话及追踪（不采集控制台日志），通过同源 `/faro` 路径将数据送到 Faro 接收端，前端服务端从 `FARO_COLLECTOR_URL` 获取接收地址。两端服务从 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` 获取 OTLP HTTP 地址。默认 Compose 将数据送入 [Alloy](alloy.alloy)。部署到实际环境时由运维设置采集端及保留策略。将两端的 `TELEMETRY_ENABLED` 设为 `false` 可关闭追踪。
 

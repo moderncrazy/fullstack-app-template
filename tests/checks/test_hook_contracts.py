@@ -103,8 +103,16 @@ class ApplicationHooks(unittest.TestCase):
 
     def test_invalid_yaml_is_rejected_by_hook(self):
         path = self.repo / "backend/config/application.yaml"
-        path.write_text(path.read_text().replace("port: 8000", "port: invalid"))
+        path.write_text(path.read_text().replace("APP_PORT:8000", "APP_PORT:invalid"))
         self.git("add", "backend/config/application.yaml")
         result = self.git("commit", "-m", "fix: change configuration", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("invalid configuration", result.stderr)
+
+    def test_generated_example_drift_is_rejected_by_hook(self):
+        path = self.repo / "backend/.env.example"
+        path.write_text(path.read_text() + "LOG_RETENTION_DAYS=30\n")
+        self.git("add", "backend/.env.example")
+        result = self.git("commit", "-m", "fix: modify environment example", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("CFG010", result.stderr)
