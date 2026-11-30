@@ -5,7 +5,10 @@ Monorepo，按以下目标目录组织；仅按实际需要创建文件，不生
 ```text
 AGENTS.md
 README.md
-.gitlab-ci.yml
+.githooks/
+.github/workflows/
+Makefile
+compose.yaml
 docs/
   standards/
   requirements/
@@ -80,7 +83,7 @@ step 为可唯一定位的全限定自有方法名；各成功、失败分支展
 ## DEV-07 运行与交付
 服务端 JSON Lines 双写 stdout 和各自 ./logs/app.log；应用按 20 MB 或跨 UTC 日轮转 ZIP，保留 7 天。每文件单一写入者管理轮转。每个 HTTP 请求完成时统一记录一次 method、url、params、status_code、duration_ms、request_id、trace_id、span_id；基础字段 timestamp(UTC)、level、service、environment、event、message。敏感字段保留键和结构，值替换为 [REDACTED]，URL 同样脱敏。内部异常堆栈只写服务端安全日志。
 浏览器 Faro、服务端 OpenTelemetry 默认开启，W3C traceparent 串联浏览器、TanStack Start、FastAPI、PostgreSQL。采集故障不得导致业务请求失败。前后端各一个多阶段 Dockerfile，锁文件安装依赖，运行阶段仅包含运行产物，非 root 运行。
-根目录统一 CI；应用路径变更触发相应检查，公共契约或跨端变更联动检查。前后端独立构建与发布，破坏性契约变更需明确兼容及部署顺序。GitLab CI 为已有目标；GitHub Actions 接入未确认。
+根目录通过 GitHub Actions 运行 `make verify`。Makefile、检查器和验收脚本保持平台无关，GitLab runner 可调用相同命令。前后端独立构建与发布，破坏性契约变更需明确兼容及部署顺序。
 
 ## DEV-08 质量门禁
 下列是目标门禁，未列为已实现的检查不得宣称已通过。已实现范围及命令见 DEV-12。
@@ -133,5 +136,11 @@ Factory 仅用于真实多种构建方式，Strategy 用于真实多种业务实
 | PY005 | 裸 except |
 | PY006 | 可静态识别的 eval/exec |
 | PY007 | Python 文件物理行数 250/400 |
-命令：`python -m unittest discover -s tests/checks -v`、`python scripts/checks/python_rules.py`。GitLab CI 复用这两条命令。扫描 backend/app、backend/tests、scripts、tests 下手写 Python；目前无生成文件例外。AST 使用文件级导入别名解析，不做完整作用域、跨文件再导出或动态运行时解析；这些覆盖及深层继承仍需后续检查与评审。
-待实现：前端 AST/类型门禁、Python 强类型与命名、函数有效行数/复杂度/嵌套、跨模块/跨层依赖图、chain/flow 和 requirement 引用、Schema/DAO/OpenAPI/Wiki、测试引用及其他可判定规则。事务 SQL、异常语义、业务抽象合理性、重复逻辑等不得宣称单靠 AST 完整校验。应用尚未迁入；GitHub Actions 与分支保护未配置。
+统一入口为 `make check`、`make test`、`make verify`。已实现 Python 规则及其回归测试、TypeScript strict、文档标题/相对引用、OpenAPI 运行时结构及生成类型比对、Schema/DAO 表字段映射、正式单元测试、真实 PG 与镜像和浏览器验收。Python AST 使用文件级导入别名解析。
+待实现的专项门禁包括前端 AST、Python 强类型与命名、函数有效行数/复杂度/嵌套、跨模块/跨层依赖图、chain/flow/requirement 引用、完整 Wiki 结构及测试引用。语义评审继续核对事务 SQL、异常语义和业务规则。
+
+## DEV-13 Git Hooks
+
+`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档检查，代码和契约运行受影响的规则与正式单元测试，混合提交任务取并集。commit-msg 检查 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行完整工程验收。
+
+先独立提交 spec.md，再提交实际设计契约、代码和测试，最后记录 verification.md。Hooks 的调度依据是提交内容。

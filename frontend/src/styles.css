@@ -1,0 +1,12 @@
+:root { font-family: system-ui, sans-serif; color: #172e2b; background: #f4f7f5; }
+body { margin: 0; }
+main { max-width: 38rem; margin: 12vh auto; padding: 0 1.5rem; }
+h1 { font-size: clamp(2rem, 6vw, 3.25rem); }
+section { background: white; border: 1px solid #d5e0dc; border-left: 5px solid #657873; border-radius: .75rem; padding: 1.25rem; }
+section[data-state=ready] { border-left-color: #168058; }
+section[data-state=failed] { border-left-color: #b14238; }
+h2, p { margin: 0; }
+p { margin-top: .65rem; }
+.request-id { color: #526660; overflow-wrap: anywhere; }
+button { margin-top: 1rem; border: 0; border-radius: .4rem; padding: .7rem 1rem; background: #1b594b; color: white; font: inherit; cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }

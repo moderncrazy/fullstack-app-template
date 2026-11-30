@@ -1,0 +1,164 @@
+openapi: 3.1.0
+info:
+  title: Fullstack Backend
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      summary: Health
+      description: 检查进程存活
+      operationId: health
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            X-Request-ID:
+              description: 请求标识
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+        '500':
+          description: Internal Server Error
+          headers:
+            X-Request-ID:
+              description: 请求标识
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /ready:
+    get:
+      summary: Ready
+      description: 检查 PostgreSQL 就绪状态
+      operationId: ready
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            X-Request-ID:
+              description: 请求标识
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+        '500':
+          description: Internal Server Error
+          headers:
+            X-Request-ID:
+              description: 请求标识
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          headers:
+            X-Request-ID:
+              description: 请求标识
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    ErrorDetail:
+      properties:
+        type:
+          type: string
+          title: Type
+        fields:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/FieldError'
+            type: array
+          - type: 'null'
+          title: Fields
+      type: object
+      required:
+      - type
+      title: ErrorDetail
+    ErrorResponse:
+      properties:
+        code:
+          type: integer
+          title: Code
+        data:
+          type: 'null'
+          title: Data
+        error:
+          $ref: '#/components/schemas/ErrorDetail'
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - code
+      - data
+      - error
+      - message
+      title: ErrorResponse
+    FieldError:
+      properties:
+        location:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        code:
+          type: string
+          title: Code
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - location
+      - code
+      - message
+      title: FieldError
+    StatusData:
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - ready
+          title: Status
+      type: object
+      required:
+      - status
+      title: StatusData
+    StatusResponse:
+      properties:
+        code:
+          type: integer
+          const: 0
+          title: Code
+        data:
+          $ref: '#/components/schemas/StatusData'
+        error:
+          type: 'null'
+          title: Error
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - code
+      - data
+      - error
+      - message
+      title: StatusResponse

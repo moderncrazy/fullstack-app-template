@@ -1,3 +1,46 @@
-# 部署文档
+# 运行与部署
 
-前后端各自构建镜像、运行和部署。本目录预留实际项目的启动、配置及部署说明。当前模板尚未迁入可运行应用，不提供未经验证的启动命令。
+## 本地容器
+
+在仓库根目录执行 `make up`，等待 PostgreSQL 健康检查通过，然后访问 http://localhost:3000。可用 `FRONTEND_PORT` 和 `BACKEND_PORT` 调整主机端口，默认仅绑定本机回环地址。执行 `make down` 停止服务，数据库数据保留在 Compose 卷中。Compose 的数据库账号只用于本地示例。
+
+## 宿主机开发
+
+执行 `make init` 后，可在两个终端分别运行：
+
+```sh
+cd backend && uv run uvicorn app.main:create_app --factory --no-access-log
+```
+
+```sh
+cd frontend && npm run dev
+```
+
+后端开发服务默认监听 8000。通过 `DATABASE_URL` 连接已初始化的 PostgreSQL，使用 `BACKEND_URL` 指定前端代理的后端地址。Vite 会显示前端开发地址。
+
+## 独立镜像
+
+```sh
+docker build -f frontend/Dockerfile -t fullstack-frontend .
+docker build -f backend/Dockerfile -t fullstack-backend .
+```
+
+前端容器监听 3000，设置 `BACKEND_URL` 为仅供服务端访问的后端地址。后端容器监听 8000，通过 `DATABASE_URL` 注入实际凭据和连接参数。为每个实例配置有写权限的 `/app/logs` 目录，分别挂载并由单一进程写入。后端可用 `/health` 探测存活、用 `/ready` 探测数据库就绪。
+
+部署时由运维对新库应用 [schema.sql](../design/database/schema.sql)。Compose 仅在首次初始化空数据卷时执行此文件。已有环境的 DDL 由运维评审并执行。
+
+## 日志与追踪
+
+应用输出 JSON Lines 到 stdout 和各自的 `logs/app.log`。达到 20 MB 或跨 UTC 日时压缩旧文件并清理七天前的 ZIP。URL 与 params 中的查询参数值统一脱敏，服务端错误响应仅返回公开字段。
+
+追踪默认开启。浏览器通过同源 `/faro` 路径将数据送到 Faro 接收端，前端服务端从 `FARO_COLLECTOR_URL` 获取接收地址。两端服务从 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` 获取 OTLP HTTP 地址。默认 Compose 将数据送入 [Alloy](alloy.alloy)。部署到实际环境时由运维设置采集端及保留策略。将两端的 `TELEMETRY_ENABLED` 设为 `false` 可关闭追踪。
+
+## 验收
+
+```sh
+make init
+make browser
+make verify
+```
+
+Linux runner 如缺少 Chromium 系统依赖，可执行 `npm --prefix frontend exec -- playwright install --with-deps chromium`。验收使用独立 Compose 项目和临时数据卷，结束后清理。Podman 可通过 `DOCKER_BUILDKIT=0 make verify COMPOSE='podman compose'` 使用。GitLab runner 配齐相同的 Node、Python、uv、Chromium 和容器工具后，可复用这些 Make 目标。

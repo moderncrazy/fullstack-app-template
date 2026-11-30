@@ -1,0 +1,10 @@
+services:
+  trace-evidence:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    volumes:
+      - ./tests/e2e/trace_evidence.py:/app/trace_evidence.py:ro
+    command: ["/app/.venv/bin/python", "/app/trace_evidence.py"]
+    ports:
+      - "127.0.0.1::4319"

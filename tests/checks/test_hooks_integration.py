@@ -1,0 +1,59 @@
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class GitHooksIntegration(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.repo = Path(scratch.name)
+        for folder in (".githooks", "scripts/checks"):
+            shutil.copytree(ROOT / folder, self.repo / folder, ignore=shutil.ignore_patterns("__pycache__"))
+        self.git("init", "-q")
+        self.git("config", "user.name", "Scaffold Verification")
+        self.git("config", "user.email", "verification@example.invalid")
+        self.git("add", ".")
+        self.git("commit", "-qm", "chore: prepare hook fixture")
+        self.git("config", "core.hooksPath", ".githooks")
+        self.spec = self.repo / "development/tasks/fixture/spec.md"
+        self.spec.parent.mkdir(parents=True)
+        self.valid_spec = "# 示例\n## 问题\n测试\n## 实现决策\n测试\n## 测试决策\n测试\n## 范围外\n测试\n"
+
+    def git(self, *args, check=True):
+        return subprocess.run(
+            ["git", *args], cwd=self.repo, text=True, capture_output=True, check=check,
+            env={key: value for key, value in os.environ.items() if not key.startswith("GIT_")},
+        )
+
+    def test_doc_commit_checks_staged_content_only(self):
+        self.spec.write_text(self.valid_spec)
+        self.git("add", ".")
+        self.spec.write_text("unstaged invalid text")
+        result = self.git("commit", "-m", "docs: add fixture specification")
+        self.assertIn("[checks] docs", result.stderr)
+        self.assertNotIn("[checks] python-rules", result.stderr)
+        self.assertEqual(self.git("show", f"HEAD:{self.spec.relative_to(self.repo)}").stdout, self.valid_spec)
+
+        self.git("add", ".")
+        self.spec.write_text(self.valid_spec)
+        result = self.git("commit", "-m", "docs: reject staged invalid text", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("DOC001", result.stderr)
+
+    def test_message_and_pre_push(self):
+        self.spec.write_text(self.valid_spec)
+        self.git("add", ".")
+        result = self.git("commit", "-m", "bad message", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("GIT001", result.stderr)
+        self.assertFalse((self.repo / ".githooks/pre-push").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

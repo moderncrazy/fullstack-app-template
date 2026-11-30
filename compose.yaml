@@ -1,0 +1,46 @@
+services:
+  db:
+    image: docker.io/library/postgres:17-alpine
+    environment:
+      POSTGRES_USER: template
+      POSTGRES_PASSWORD: template
+      POSTGRES_DB: template
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docs/design/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "template", "-d", "template"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+  alloy:
+    image: docker.io/grafana/alloy:v1.16.1
+    command: ["run", "--stability.level=experimental", "/etc/alloy/config.alloy"]
+    volumes:
+      - ${ALLOY_CONFIG:-./docs/deployment/alloy.alloy}:/etc/alloy/config.alloy:ro
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://template:template@db:5432/template
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://alloy:4318/v1/traces
+      TELEMETRY_ENABLED: ${TELEMETRY_ENABLED:-true}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      BACKEND_URL: http://backend:8000
+      FARO_COLLECTOR_URL: http://alloy:12347/collect
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://alloy:4318/v1/traces
+      TELEMETRY_ENABLED: ${TELEMETRY_ENABLED:-true}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+volumes:
+  pgdata:

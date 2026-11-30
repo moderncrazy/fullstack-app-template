@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+dispatcher=$(git show :scripts/checks/run.py)
+exec python3 -c "$dispatcher" staged
