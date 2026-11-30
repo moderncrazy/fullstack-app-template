@@ -14,9 +14,10 @@ class ExampleBody(RequestBody):
 
 
 def test_request_logging_preserves_non_sensitive_values_and_rejects_unknown_fields(monkeypatch, tmp_path) -> None:
+    fields = Settings.load(environ={}).logging.sensitive_fields
     settings = Settings.load(environ={
         "DATABASE_URL": "postgresql://127.0.0.1:1/no_database", "TELEMETRY_ENABLED": "false",
-        "LOG_SENSITIVE_FIELDS": "account_number", "LOG_DIRECTORY": str(tmp_path / "logs"),
+        "CFG__LOGGING__SENSITIVE_FIELDS": json.dumps([*fields, "account_number"]), "LOG_DIRECTORY": str(tmp_path / "logs"),
     })
     app = create_app(settings)
 

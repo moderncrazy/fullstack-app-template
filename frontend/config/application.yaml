@@ -1,17 +1,17 @@
 app:
   name: fullstack-frontend
-  environment: development
-  host: 0.0.0.0
-  port: 3000
+  environment: ${APP_ENV:"development"}
+  host: ${APP_HOST:"0.0.0.0"}
+  port: ${APP_PORT:3000}
 server:
   backend:
-    base_url: ${BACKEND_URL}
+    base_url: ${BACKEND_URL:"http://127.0.0.1:8000"}
     timeout_ms: 4000
 http:
   timeout_ms: 4000
 logging:
-  level: INFO
-  directory: ./logs
+  level: ${LOG_LEVEL:"INFO"}
+  directory: ${LOG_DIRECTORY:"./logs"}
   filename: app.log
   stdout_enabled: true
   file_enabled: true
@@ -37,19 +37,19 @@ logging:
     - email
     - phone
 telemetry:
-  enabled: true
+  enabled: ${TELEMETRY_ENABLED:true}
   server:
     service_name: frontend-server
-    endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT}
+    endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:"http://127.0.0.1:4318/v1/traces"}
     timeout_ms: 2000
-    sampling_rate: 1.0
+    sampling_rate: ${OTEL_TRACE_SAMPLING_RATE:1.0}
   browser:
     service_name: frontend-browser
     capture_errors: true
     capture_performance: true
     capture_console: false
-    session_sampling_rate: 1.0
+    session_sampling_rate: ${FARO_SESSION_SAMPLING_RATE:1.0}
   faro:
-    collector_url: ${FARO_COLLECTOR_URL}
+    collector_url: ${FARO_COLLECTOR_URL:"http://127.0.0.1:12347/collect"}
     timeout_ms: 2000
     max_payload_bytes: 256000
