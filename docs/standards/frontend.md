@@ -53,7 +53,7 @@ frontend/src/
 
 ## FE-04 观测及验收
 浏览器 Grafana Faro（异常、性能、会话和 tracing，关闭控制台采集）、服务端 OpenTelemetry 默认开启，接续 traceparent。服务端日志采用通用规范。首版状态页应展示加载、就绪、失败及可用的 X-Request-ID，演示完整前后端链路。
-状态页、生成类型一致性和 TypeScript strict 已接入统一验收。
+状态页、生成类型一致性、TypeScript strict、AST 规则、依赖图及入口标记检查已接入统一验收，具体边界见 DEV-12。
 
 ## FE-05 命名、类型与控制流
 模块目录 kebab-case；普通文件、方法、变量 camelCase；组件及组件文件、类型 PascalCase；常量 UPPER_SNAKE_CASE；Hook use 前缀；测试按可观察行为命名。布尔变量 is/has 等语义前缀。TypeScript strict 必须开启，禁止 any 绕过校验、无依据类型断言；外部 unknown 先收窄校验。生成 API 类型为权威契约，模块 View Model 按实际展示需求定义，不强制重复封装。

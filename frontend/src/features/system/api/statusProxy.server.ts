@@ -9,6 +9,7 @@ const tracer = trace.getTracer('frontend-server')
  * @flow
  *   boundary OpenTelemetry startActiveSpan
  *   step frontend.features.system.api.statusProxy.server.forward
+ *     step frontend.infrastructure.config.settings.server.getServerSettings
  *     step frontend.infrastructure.http.client.requestHttp
  *       boundary GET /ready
  *   branch response_received

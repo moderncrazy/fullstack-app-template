@@ -16,7 +16,7 @@ export function StatusPage() {
    *     step frontend.infrastructure.telemetry.faro.initialize
    *       step frontend.infrastructure.config.settings.public.getPublicSettings
    *         step frontend.infrastructure.config.settings.public.fetchPublicSettings
-   *         boundary GET /api/telemetry
+   *           boundary GET /api/telemetry
    *       boundary Faro initialize (optional, failure degrades)
    *   branch cancelled
    *     result ignore superseded refresh
@@ -38,6 +38,9 @@ export function StatusPage() {
    *       result 不可用
    *   branch cancelled_after_request
    *     result ignore superseded response
+   *   branch current_request
+   *     boundary React setState
+   *     result render service status and request ID
    */
   async function refresh() {
     active.current?.abort()

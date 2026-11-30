@@ -15,6 +15,7 @@ backend/app/
     domain/
     clients/
   infrastructure/
+    config/
     database/
     cache/
     http/
@@ -23,7 +24,7 @@ backend/app/
     exceptions/
   shared/
 ```
-main 与 core 负责应用装配、配置、生命周期。模块内按实际职责创建文件；api/create_order.py、services/create_order.py、repositories/order_writes.py、domain/order_status.py 等，不先平铺成超长文件。
+main 与 core 负责应用装配、配置加载、生命周期；通用配置类型位于 infrastructure/config，避免基础设施反向依赖装配层。模块内按实际职责创建文件；api/create_order.py、services/create_order.py、repositories/order_writes.py、domain/order_status.py 等，不先平铺成超长文件。
 
 ## BE-02 分层职责与允许依赖
 | 层 | 职责 | 允许依赖 |

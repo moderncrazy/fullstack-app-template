@@ -46,39 +46,99 @@ async function forwardFaro(request: Request): Promise<Response> {
 export default createServerEntry({
   /**
    * @flow
+   *   step frontend.infrastructure.config.settings.server.getServerSettings
+   *   step frontend.infrastructure.logging.requestLog.server.startLogMaintenance
+   *     step frontend.infrastructure.logging.requestLog.server.maintainLogs
+   *       step frontend.infrastructure.logging.requestLog.server.enqueue
+   *         step frontend.infrastructure.logging.requestLog.server.maintainAndWrite
+   *           step frontend.infrastructure.logging.requestLog.server.rotate
+   *             step frontend.infrastructure.config.settings.server.getServerSettings
+   *           step frontend.infrastructure.logging.requestLog.server.prune
+   *         step frontend.infrastructure.logging.requestLog.server.reportFailure
+   *     boundary Node timer schedules periodic maintenance
    *   step frontend.infrastructure.logging.parameters.server.redactUrl
+   *     step frontend.infrastructure.logging.parameters.server.isSensitive
+   *       step frontend.infrastructure.logging.parameters.server.normalize
+   *       step frontend.infrastructure.logging.parameters.server.matches
+   *         step frontend.infrastructure.logging.parameters.server.normalize
    *   step frontend.infrastructure.logging.parameters.server.captureBody
+   *     boundary Request and TransformStream
    *   boundary OpenTelemetry server span
-   *   branch status_GET
-   *     step frontend.features.system.api.statusProxy.server.proxyReadiness
-   *       step frontend.features.system.api.statusProxy.server.forward
+   *   step frontend.server.respond
+   *     branch status_GET
+   *       step frontend.features.system.api.statusProxy.server.proxyReadiness
+   *         step frontend.features.system.api.statusProxy.server.forward
+   *           step frontend.infrastructure.config.settings.server.getServerSettings
+   *           step frontend.infrastructure.http.client.requestHttp
+   *             boundary GET /ready
+   *           branch response_received
+   *             result HTTP 200, 503 or backend error
+   *           branch upstream_failure
+   *             step frontend.infrastructure.http.responses.apiError
+   *             result HTTP 502
+   *     branch telemetry_GET
+   *       step frontend.infrastructure.config.settings.server.publicSettings
+   *       result telemetry configuration
+   *     branch faro_POST
+   *       step frontend.server.forwardFaro
+   *         step frontend.infrastructure.config.settings.server.getServerSettings
+   *         step frontend.server.telemetryEnabled
+   *           step frontend.infrastructure.config.settings.server.getServerSettings
+   *         branch disabled
+   *           result HTTP 204
+   *         branch missing_body
+   *           result HTTP 400
+   *         branch oversized
+   *           result HTTP 413
    *         step frontend.infrastructure.http.client.requestHttp
-   *           boundary GET /ready
-   *         branch upstream_failure
-   *           step frontend.infrastructure.http.responses.apiError
-   *           result HTTP 502
-   *   branch telemetry_GET
-   *     step frontend.server.telemetryEnabled
-   *     result telemetry configuration
-   *   branch faro_POST
-   *     step frontend.server.forwardFaro
-   *       step frontend.server.telemetryEnabled
-   *       step frontend.infrastructure.http.client.requestHttp
-   *         boundary Faro collector
-   *     result telemetry HTTP status
-   *   branch page_request
-   *     boundary TanStack Start request handler
-   *     result SSR or route HTTP response
-   *   branch unexpected_error
-   *     step frontend.infrastructure.logging.requestLog.server.safeStack
-   *     step frontend.infrastructure.http.responses.unexpectedErrorResponse
-   *       step frontend.infrastructure.http.responses.apiError
-   *     result HTTP 500 (JSON API) or SSR failure
-   *   step frontend.infrastructure.logging.requestLog.server.logEvent
-   *     step frontend.infrastructure.logging.requestLog.server.enqueue
-   *       step frontend.infrastructure.logging.requestLog.server.rotate
-   *         step frontend.infrastructure.logging.requestLog.server.compress
-   *       step frontend.infrastructure.logging.requestLog.server.prune
+   *           boundary Faro collector
+   *         branch upstream_result
+   *           result HTTP 204 or 503
+   *     branch page_request
+   *       boundary TanStack Start request handler
+   *       result SSR or route HTTP response
+   *     branch unexpected_error
+   *       step frontend.infrastructure.logging.requestLog.server.safeStack
+   *       step frontend.infrastructure.logging.requestLog.server.logEvent
+   *         step frontend.infrastructure.logging.requestLog.server.enqueue
+   *       step frontend.infrastructure.http.responses.unexpectedErrorResponse
+   *         step frontend.infrastructure.http.responses.apiError
+   *       result HTTP 500 (JSON API) or SSR failure
+   *     branch query_parameters
+   *       step frontend.infrastructure.logging.parameters.server.queryParameters
+   *       result redacted query
+   *     branch telemetry_parameters
+   *       step frontend.infrastructure.logging.parameters.server.telemetryParameters
+   *       result omitted telemetry payload
+   *     branch empty_parameters
+   *       step frontend.infrastructure.logging.parameters.server.emptyParameters
+   *       result empty parameters
+   *     branch observed_body
+   *       step frontend.infrastructure.logging.parameters.server.capturedParameters
+   *         step frontend.infrastructure.logging.parameters.server.redact
+   *           step frontend.infrastructure.logging.parameters.server.redactItem
+   *           step frontend.infrastructure.logging.parameters.server.isSensitive
+   *             step frontend.infrastructure.logging.parameters.server.normalize
+   *       result redacted body or omission reason
+   *     step frontend.infrastructure.logging.requestLog.server.logEvent
+   *       step frontend.infrastructure.config.settings.server.getServerSettings
+   *       step frontend.infrastructure.logging.requestLog.server.enqueue
+   *         step frontend.infrastructure.logging.requestLog.server.maintainAndWrite
+   *           step frontend.infrastructure.config.settings.server.getServerSettings
+   *           step frontend.infrastructure.logging.requestLog.server.rotate
+   *             step frontend.infrastructure.config.settings.server.getServerSettings
+   *             step frontend.infrastructure.logging.requestLog.server.isMissing
+   *             step frontend.infrastructure.logging.requestLog.server.compress
+   *               step frontend.infrastructure.logging.requestLog.server.archive
+   *                 boundary ZIP compression
+   *                 step frontend.infrastructure.logging.requestLog.server.completed
+   *             step frontend.infrastructure.logging.requestLog.server.ignoreMissing
+   *               step frontend.infrastructure.logging.requestLog.server.isMissing
+   *           step frontend.infrastructure.logging.requestLog.server.prune
+   *             step frontend.infrastructure.config.settings.server.getServerSettings
+   *           boundary filesystem append
+   *         step frontend.infrastructure.logging.requestLog.server.reportFailure
+   *           step frontend.infrastructure.config.settings.server.getServerSettings
    *   result HTTP response and request ID
    */
   async fetch(request, options) {

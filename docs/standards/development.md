@@ -55,7 +55,7 @@ shared：无具体业务语义的纯工具、类型及通用 UI 能力；原则�
 ## DEV-04 规模及拆分
 手写源码、测试及检查器按物理行统计，超过 250 行预警、超过 400 行阻断；生成文件按明确路径清单排除。
 函数有效代码行数（不计空行、注释、docstring/JSDoc）超过 50 预警、超过 100 阻断；圈复杂度超过 10 预警、超过 15 阻断；控制流嵌套超过 3 层预警、超过 4 层阻断。
-按业务用例、计算规则、资源访问、页面区域、交互职责或测试行为拆分；禁止 part1/part2 式机械切割。拆分后保持公开契约并同步调用链。具体 AST 计数口径需在检查器实现时固定并测试。
+按业务用例、计算规则、资源访问、页面区域、交互职责或测试行为拆分；禁止 part1/part2 式机械切割。拆分后保持公开契约并同步调用链。具体 AST 计数口径与实现范围见 DEV-12。
 
 ## DEV-05 开发与验证
 Matt Pocock grilling → to-spec → tdd。先解决业务未决，确认规格、验收行为和完整计划链路并独立提交；再逐项从公开入口跑目标红灯、最小实现、跑绿。
@@ -81,7 +81,7 @@ step 为可唯一定位的全限定自有方法名；各成功、失败分支展
 先设计链路再实现，修改时同步代码中的标记。静态检查入口覆盖、语法、唯一引用及路由；评审核对真实调用、分支和业务语义。
 
 ## DEV-07 运行与交付
-服务端 JSON Lines 双写 stdout 和各自 ./logs/app.log；应用按 20 MB 或跨 UTC 日轮转 ZIP，保留 7 天。每文件单一写入者管理轮转。每个 HTTP 请求完成时统一记录一次 method、url、params、status_code、duration_ms、request_id、trace_id、span_id；基础字段 timestamp(UTC)、level、service、environment、event、message。GET/DELETE 记录 query，POST/PUT 记录 JSON body（上限 64 KiB，不改变业务消费，超限/未消费/无效 JSON 记录省略原因）。普通值保留；默认敏感字段和 LOG_SENSITIVE_FIELDS 配置的字段递归保留键和结构、值替换为 [REDACTED]，URL 同样脱敏。定期执行 UTC 日轮转和七天清理，归档年龄沿用原日志年龄；文件 IO 和压缩不得阻塞事件循环。内部异常堆栈只写服务端安全日志。
+服务端 JSON Lines 双写 stdout 和各自 ./logs/app.log；应用按 20 MB 或跨 UTC 日轮转 ZIP，保留 7 天。每文件单一写入者管理轮转。每个 HTTP 请求完成时统一记录一次 method、url、params、status_code、duration_ms、request_id、trace_id、span_id；基础字段 timestamp(UTC)、level、service、environment、event、message。GET/DELETE 记录 query，POST/PUT 记录 JSON body（上限 64 KiB，不改变业务消费，超限/未消费/无效 JSON 记录省略原因）。普通值保留；默认敏感字段和 YAML `logging.sensitive_fields` 配置的字段递归保留键和结构、值替换为 [REDACTED]，URL 同样脱敏。定期执行 UTC 日轮转和七天清理，归档年龄沿用原日志年龄；文件 IO 和压缩不得阻塞事件循环。内部异常堆栈只写服务端安全日志。
 浏览器 Faro、服务端 OpenTelemetry 默认开启，W3C traceparent 串联浏览器、TanStack Start、FastAPI、PostgreSQL。采集故障不得导致业务请求失败。前后端各一个多阶段 Dockerfile，锁文件安装依赖，运行阶段仅包含运行产物，非 root 运行。
 根目录通过 GitHub Actions 运行 `make verify`。Makefile、检查器和验收脚本保持平台无关，GitLab runner 可调用相同命令。前后端独立构建与发布，破坏性契约变更需明确兼容及部署顺序。
 
@@ -126,22 +126,27 @@ Factory 仅用于真实多种构建方式，Strategy 用于真实多种业务实
 
 ## DEV-12 确定性门禁实施状态
 所有可稳定判定的强制规则应实现为 CI 检查，本地与 CI 复用同一命令，违规输出规则 ID、文件及位置。禁止靠降低阈值、绕过规则或修改需求掩盖实现错误。语义规则仍由 Agent Review 核对。
-当前初步实现（Python AST，不依赖应用）：
+
 | 规则 | 检查 |
 |---|---|
-| PY001 | 禁止 typing/typing_extensions.Protocol 基类（含可解析导入别名、简单赋值别名、泛型形式） |
-| PY002 | 业务模块多重继承 |
-| PY003 | lambda、三元 |
-| PY004 | 嵌套或多 for 推导式/生成器 |
-| PY005 | 裸 except |
-| PY006 | 可静态识别的 eval/exec |
-| PY007 | Python 文件物理行数 250/400 |
-统一入口为 `make check`、`make test`、`make verify`。已实现 Python 规则及其回归测试、TypeScript strict、文档标题/相对引用、OpenAPI 运行时结构及生成类型比对、Schema/DAO 表字段映射、正式单元测试、真实 PG 与镜像和浏览器验收。Python AST 使用文件级导入别名解析。
-待实现的专项门禁包括前端 AST、Python 强类型与命名、函数有效行数/复杂度/嵌套、跨模块/跨层依赖图、chain/flow/requirement 引用、完整 Wiki 结构及测试引用。语义评审继续核对事务 SQL、异常语义和业务规则。
+| PY001–PY002、PY012 | 静态可追踪 Protocol 直接/间接继承、业务多重及深层继承 |
+| PY003–PY006 | lambda、三元、嵌套/多 for 推导式、裸 except、eval/exec |
+| PY007、SIZE001 | Python/TypeScript 手写文件物理行数 |
+| SIZE002–SIZE004 | 函数有效代码行、圈复杂度及控制流嵌套 |
+| PY008–PY011 | 应用类型标注与 Any、独立短路副作用、空异常处理、命名形态 |
+| TS001–TS007 | 三元、any、不安全断言（含直接 unknown/any 转换）、独立短路副作用、命名形态、具名 JSX 事件入口、动态执行 |
+| ARCH001–ARCH005、ARCH101–ARCH105 | 两端目录、公开入口、跨模块/跨层/公共层依赖及静态循环 |
+| CHAIN001–CHAIN005 | 必需入口标记、缩进与结果、唯一自有方法引用、HTTP 路由引用、业务知识引用及并发契约字段 |
+
+Python 应用运行 mypy strict；手写 Any 由 AST 拦截，不误判 Pydantic 生成的框架签名。OpenTelemetry 两个无类型存根的 instrumentation 模块使用限定的 missing-imports 配置。TypeScript 使用 strict 编译检查和 AST/编译器类型、符号解析。Python 文件级导入、别名和静态继承图及 TS 编译器模块解析均纳入检查；跨模块 Python Service 通过具名公开导出引用，不得使用内部实现。动态导入、反射、运行时注册及间接分派仍须评审。
+函数有效行统计排除空行、注释、docstring/JSDoc、独立嵌套函数；圈复杂度按条件、循环、异常分支等静态控制节点与逻辑分支计数；嵌套按控制结构深度统计，阈值按 DEV-04。生成文件明确排除 frontend/src/routeTree.gen.ts、frontend/src/shared/api/generated.ts；不扫描依赖安装目录或构建产物。预警不等于阻断。
+@chain/@flow 按静态可识别 HTTP/公开 Service/事件与代理入口检查，已声明的 @logic/@concurrency 检查结构与引用；不能通过 AST 证明所有真实调用与业务分支完整、业务方法是否应标记、并发策略正确性、异常处理语义，仍按 DEV-06 评审。
+统一入口为 `make check`、`make test`、`make verify`。配置、文档链接、OpenAPI 运行时结构与生成类型、Schema/DAO 映射、正式单元测试、真实 PG/容器及浏览器验收继续执行。
+完整 Wiki 结构/模块映射（事项03）、API/数据库专项规则（事项04/05）、测试引用与质量专项门禁（事项06）仍待各事项完成；不将本阶段静态检查视为全部业务语义已验证。
 
 ## DEV-13 Git Hooks
 
-`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档结构及全局链接检查，代码和契约运行受影响的规则与正式单元测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行完整工程验收。
+`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档结构及全局链接检查，Wiki 文档变更额外校验链路知识引用，代码和契约运行受影响的规则与正式单元测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行完整工程验收。
 
 先独立提交 spec.md，再提交实际设计契约、代码和测试，最后记录 verification.md。Hooks 的调度依据是提交内容。
 
