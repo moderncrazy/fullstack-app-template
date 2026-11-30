@@ -46,3 +46,25 @@ test('frontend dependency graph rejects cross-module internals and cycles',funct
   assert.ok(output.includes('ARCH103'))
   assert.ok(output.includes('ARCH105'))
 })
+
+test('compiler rejects unknown assertion and accepts a narrowed value',function assertions(context) {
+  const root=mkdtempSync(join(tmpdir(),'frontend-assertion-'))
+  context.after(function cleanup() { rmSync(root,{recursive:true,force:true}) })
+  const path=join(root,'example.ts')
+  writeFileSync(path,'function unsafe(value: unknown) { return value as string }\nfunction safe(value: unknown) { if(typeof value === "string") return value; throw Error("invalid") }')
+  const helper=new URL('../../scripts/checks/ts_sources.mjs',import.meta.url).href
+  const output=evaluate('ts_type_assertions.mjs','import {ts} from '+JSON.stringify(helper)+'; const path='+JSON.stringify(path)+'; const program=ts.createProgram([path],{strict:true}); console.log(JSON.stringify([...check.assertionDiagnostics(program.getSourceFile(path),program.getTypeChecker())].map(x=>x.line)))')
+  assert.deepEqual(output,[1])
+})
+
+test('compiler resolves an imported JSX handler and indexes file route methods',function entrypoints(context) {
+  const root=mkdtempSync(join(tmpdir(),'frontend-entry-'))
+  context.after(function cleanup() { rmSync(root,{recursive:true,force:true}) })
+  const entry=join(root,'entry.tsx')
+  const handler=join(root,'handlers.ts')
+  writeFileSync(handler,'export function submit() {}')
+  writeFileSync(entry,'import {submit as save} from "./handlers"; const page=<button onClick={save}/>; const route=createFileRoute("/api/items")({server:{handlers:{GET:save}}});')
+  const helper=new URL('../../scripts/checks/ts_sources.mjs',import.meta.url).href
+  const output=evaluate('ts_chain_index.mjs','import {ts} from '+JSON.stringify(helper)+'; const path='+JSON.stringify(entry)+'; const program=ts.createProgram([path],{jsx:ts.JsxEmit.Preserve}); const source=program.getSourceFile(path); console.log(JSON.stringify([[...check.entryDeclarations([source],program.getTypeChecker())].map(x=>x.name.text),check.routesFrom(source)]))')
+  assert.deepEqual(output,[['submit'],[['GET','/api/items']]])
+})

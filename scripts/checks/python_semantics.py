@@ -82,5 +82,7 @@ def inspect_semantics(tree, aliases, qualified, business=False, application=Fals
         line = getattr(node, "lineno", 0)
         yield from ((line, message) for message in control_diagnostics(node))
         if business or application:
+            if isinstance(node, (ast.Name, ast.Attribute)) and qualified(node, aliases) in ANY:
+                yield line, "PY008: explicit Any is forbidden in handwritten application code"
             yield from ((line, message) for message in naming_diagnostics(node))
             yield from ((line, message) for message in type_diagnostics(node, aliases, qualified, business))

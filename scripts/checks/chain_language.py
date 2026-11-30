@@ -40,6 +40,8 @@ def validate_reference(kind, value, symbols, routes):
             return "CHAIN003: step must resolve uniquely: " + value
     if kind == "boundary":
         match = HTTP.fullmatch(value)
+        if not match and re.match(r"^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b", value, re.I):
+            return "CHAIN004: HTTP boundary must use METHOD /path: " + value
         if match and tuple(match.groups()) not in routes:
             return "CHAIN004: unknown HTTP boundary: " + value
     return ""

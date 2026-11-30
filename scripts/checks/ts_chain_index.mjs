@@ -1,4 +1,5 @@
-import { relative } from 'node:path'
+import { relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { ts, ROOT, walk, functionName, functionNode, lineOf } from './ts_sources.mjs'
 import { appProgram, appProgramSources, callableDeclaration } from './ts_program.mjs'
 
@@ -37,7 +38,7 @@ function isHttpHandlerProperty(node) {
   return ts.isPropertyAssignment(owner) && owner.name.getText()==='handlers'
 }
 
-function entryDeclarations(sources,checker) {
+export function entryDeclarations(sources,checker) {
   const entries=new Set()
   for(const source of sources) {
     for(const node of walk(source)) {
@@ -80,9 +81,34 @@ function literalComparison(node) {
   return null
 }
 
-function routesFrom(source) {
+function objectProperty(node,name) {
+  if(!node || !ts.isObjectLiteralExpression(node)) return undefined
+  for(const property of node.properties) {
+    if(ts.isPropertyAssignment(property) && property.name.getText().replaceAll(/['"]/g,'')===name) return property.initializer
+  }
+  return undefined
+}
+
+function fileRouteHandlers(node) {
+  if(!ts.isCallExpression(node) || !ts.isCallExpression(node.expression)) return []
+  const factory=node.expression
+  if(factory.expression.getText()!=='createFileRoute' || !factory.arguments[0] || !ts.isStringLiteral(factory.arguments[0])) return []
+  const server=objectProperty(node.arguments[0],'server')
+  const handlers=objectProperty(server,'handlers')
+  if(!handlers || !ts.isObjectLiteralExpression(handlers)) return []
+  const result=[]
+  for(const property of handlers.properties) {
+    if(!property.name) continue
+    const method=property.name.getText().replaceAll(/['"]/g,'')
+    if(['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'].includes(method)) result.push([method,factory.arguments[0].text])
+  }
+  return result
+}
+
+export function routesFrom(source) {
   const routes=[]
   for(const node of walk(source)) {
+    routes.push(...fileRouteHandlers(node))
     if(!ts.isIfStatement(node)) continue
     const values=new Map()
     for(const child of walk(node.expression)) {
@@ -111,13 +137,15 @@ function recordsFrom(source,entries) {
   return records
 }
 
-const records=[]
-const routes=[]
-const program=appProgram()
-const sources=appProgramSources(program)
-const entries=entryDeclarations(sources,program.getTypeChecker())
-for(const source of sources) {
-  records.push(...recordsFrom(source,entries))
-  routes.push(...routesFrom(source))
+if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+  const records=[]
+  const routes=[]
+  const program=appProgram()
+  const sources=appProgramSources(program)
+  const entries=entryDeclarations(sources,program.getTypeChecker())
+  for(const source of sources) {
+    records.push(...recordsFrom(source,entries))
+    routes.push(...routesFrom(source))
+  }
+  console.log(JSON.stringify({records,routes}))
 }
-console.log(JSON.stringify({records,routes}))
