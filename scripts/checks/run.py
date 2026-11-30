@@ -95,11 +95,20 @@ def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
             subprocess.run(["npm", "ci"], cwd=snapshot / "frontend", check=True)
 
 
-def staged() -> None:
-    paths = [os.fsdecode(path) for path in git("diff", "--cached", "--no-renames", "--name-only", "-z").split(b"\0") if path]
-    for path in paths:
-        if Path(path).name == ".env":
+def reject_tracked_dotenv() -> None:
+    if not (ROOT / ".git").exists():
+        return
+    for raw in git("ls-files", "-z").split(b"\0"):
+        if not raw:
+            continue
+        name = Path(os.fsdecode(raw)).name
+        if name == ".env" or (name.startswith(".env.") and name != ".env.example"):
             raise RuntimeError("CFG009: do not commit local .env files")
+
+
+def staged() -> None:
+    reject_tracked_dotenv()
+    paths = [os.fsdecode(path) for path in git("diff", "--cached", "--no-renames", "--name-only", "-z").split(b"\0") if path]
     tasks = selected(paths)
     if not tasks:
         return
@@ -140,6 +149,7 @@ if __name__ == "__main__":
         elif mode == "message":
             sys.exit(commit_message(Path(sys.argv[2])))
         elif mode == "check":
+            reject_tracked_dotenv()
             run(set(STATIC), ROOT)
         elif mode == "test":
             run(set(TESTS), ROOT)

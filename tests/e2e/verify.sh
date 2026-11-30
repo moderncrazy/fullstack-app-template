@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 export FRONTEND_PORT=0 BACKEND_PORT=0 POSTGRES_PORT=0
+export BACKEND_ENV_FILE=./backend/.env.example FRONTEND_ENV_FILE=./frontend/.env.example
 export FRONTEND_INTERNAL_PORT=3100 BACKEND_INTERNAL_PORT=8100
 export POSTGRES_USER=template POSTGRES_PASSWORD=template POSTGRES_DB=template
 export DATABASE_URL=postgresql://template:template@db:5432/template
@@ -40,7 +41,7 @@ wait_for "$backend/ready"
 wait_for "$FRONTEND_ORIGIN/"
 # Runtime allowlist: browser receives no internal addresses or logging/database configuration.
 curl -fsS "$FRONTEND_ORIGIN/api/telemetry" | python3 -c 'import json,sys; value=json.load(sys.stdin); assert set(value)=={"http_timeout_ms","telemetry_enabled","browser"}; assert "backend" not in json.dumps(value["browser"]); assert "collector_url" not in json.dumps(value)'
-compose exec -T frontend sh -c '! grep -R -F "http://backend:8100" /app/.output/public'
+compose exec -T frontend sh -c 'test -d /app/.output/public && ! grep -R -F "http://backend:8100" /app/.output/public'
 test "$(compose exec -T backend id -u)" -ne 0
 test "$(compose exec -T frontend id -u)" -ne 0
 test "$(compose exec -T db psql -U template -d template -Atc     "select count(*) from information_schema.columns where table_name = 'service_metadata'")" = 2

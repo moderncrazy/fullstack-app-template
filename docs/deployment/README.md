@@ -22,7 +22,7 @@ cd frontend && npm run dev
 
 make init 初始化缺失的三份 .env。根目录 .env 仅为 Compose 插值；前后端各有 config/application.yaml 与独立 .env。系统环境变量优先于应用 .env 和 YAML。必填连接信息缺失、配置非法将阻断启动。详见 [配置管理规范](../standards/configuration.md)。
 
-本地宿主机连接 PostgreSQL 可通过 Compose 暴露的回环端口 POSTGRES_PORT（默认 5432）；Collector 需要独立配置可达端点。容器内部监听端口由 APP_PORT 决定，Compose 可分别配置 BACKEND_INTERNAL_PORT/FRONTEND_INTERNAL_PORT，外部端口由 BACKEND_PORT/FRONTEND_PORT 决定。Compose 默认派生服务地址及本地示例 DSN，可用 DATABASE_URL、BACKEND_URL、OTEL_EXPORTER_OTLP_TRACES_ENDPOINT、FARO_COLLECTOR_URL 显式覆盖。带特殊字符的数据库密码应提供已 URL 编码的 DSN。生产部署必须注入真实凭据，APP_ENV=production。
+本地宿主机连接 PostgreSQL 可通过 Compose 暴露的回环端口 POSTGRES_PORT（默认 5432）；Collector 需要独立配置可达端点。容器内部监听端口由 APP_PORT 决定，Compose 可分别配置 BACKEND_INTERNAL_PORT/FRONTEND_INTERNAL_PORT，外部端口由 BACKEND_PORT/FRONTEND_PORT 决定。Compose 通过 BACKEND_ENV_FILE、FRONTEND_ENV_FILE（默认各应用 .env）提供其余运行策略；根目录 .env 中的编排连接覆盖应用文件中的本机连接地址。Compose 默认派生服务地址及本地示例 DSN，可用 DATABASE_URL、BACKEND_URL、OTEL_EXPORTER_OTLP_TRACES_ENDPOINT、FARO_COLLECTOR_URL 显式覆盖。带特殊字符的数据库密码应提供已 URL 编码的 DSN。生产部署必须注入真实凭据，APP_ENV=production。
 
 ## 独立镜像
 

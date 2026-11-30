@@ -21,6 +21,9 @@ services:
     volumes:
       - ${ALLOY_CONFIG:-./docs/deployment/alloy.alloy}:/etc/alloy/config.alloy:ro
   backend:
+    env_file:
+      - path: ${BACKEND_ENV_FILE:-./backend/.env}
+        required: false
     logging:
       driver: local
       options:
@@ -41,6 +44,9 @@ services:
       db:
         condition: service_healthy
   frontend:
+    env_file:
+      - path: ${FRONTEND_ENV_FILE:-./frontend/.env}
+        required: false
     logging:
       driver: local
       options:
