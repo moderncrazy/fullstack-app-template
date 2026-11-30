@@ -1,6 +1,7 @@
 COMPOSE ?= docker compose
 .PHONY: init deps browser check test build verify up down
 init: deps
+	sh scripts/setup/init-config.sh
 	git config --local core.hooksPath .githooks
 deps:
 	cd backend && uv sync --locked

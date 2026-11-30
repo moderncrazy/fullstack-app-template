@@ -3,11 +3,20 @@ import os
 from datetime import UTC, datetime, timedelta
 from zipfile import ZipFile
 
-from app.infrastructure.logging.request_log import JsonLines, MAX_LOG_BYTES
+from app.core.config import Settings
+from app.infrastructure.logging.request_log import JsonLines
+
+
+def make_log(directory) -> JsonLines:
+    settings = Settings.load(environ={
+        "DATABASE_URL": "postgresql://127.0.0.1:1/no_database", "TELEMETRY_ENABLED": "false",
+        "LOG_DIRECTORY": str(directory),
+    })
+    return JsonLines(settings.app.name, settings.app.environment, settings.logging)
 
 
 def test_log_rotation_at_utc_day_boundary_and_size_limit(tmp_path, capsys) -> None:
-    log = JsonLines("test", tmp_path)
+    log = make_log(tmp_path)
     log.write("test_entry", "first")
     previous_day = (datetime.now(UTC) - timedelta(days=1)).timestamp()
     os.utime(log.path, (previous_day, previous_day))
@@ -25,7 +34,7 @@ def test_log_rotation_at_utc_day_boundary_and_size_limit(tmp_path, capsys) -> No
     assert json.loads(log.path.read_text())["message"] == "second"
 
     with log.path.open("ab") as output:
-        output.truncate(MAX_LOG_BYTES)
+        output.truncate(log.settings.max_file_size_bytes)
     log.write("test_entry", "third")
     assert len(list(tmp_path.glob("app-*.zip"))) == 2
     assert json.loads(log.path.read_text())["message"] == "third"
@@ -34,7 +43,7 @@ def test_log_rotation_at_utc_day_boundary_and_size_limit(tmp_path, capsys) -> No
     ]
 
 def test_idle_maintenance_uses_original_age(tmp_path) -> None:
-    log = JsonLines("test", tmp_path)
+    log = make_log(tmp_path)
     log.write("test_entry", "old")
     old = (datetime.now(UTC) - timedelta(days=8)).timestamp()
     os.utime(log.path, (old, old))

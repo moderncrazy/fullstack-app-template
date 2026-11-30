@@ -13,9 +13,10 @@ from app.infrastructure.responses import ApiError, application_error, http_error
 from app.infrastructure.telemetry import configure_tracing
 
 
-def create_app() -> FastAPI:
-    settings = Settings.from_environment()
-    logger = JsonLines(settings.environment)
+def create_app(settings: Settings | None = None) -> FastAPI:
+    if settings is None:
+        settings = Settings.load()
+    logger = JsonLines(settings.app.name, settings.app.environment, settings.logging)
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:

@@ -6,7 +6,7 @@ test('readiness retains the request ID when the response cannot be decoded', asy
   context.mock.method(globalThis, 'fetch', async () => new Response('bad JSON', {
     status: 502, headers: { 'X-Request-ID': 'test-request' },
   }))
-  const state = await readReadiness(new AbortController().signal)
+  const state = await readReadiness(new AbortController().signal, 4000)
   assert.deepEqual(state, {
     state: 'failed', requestId: 'test-request', message: '状态服务返回了无法识别的响应',
   })
@@ -16,6 +16,6 @@ test('readiness displays the service failure response', async (context) => {
   context.mock.method(globalThis, 'fetch', async () => Response.json({
     code: 50301, data: null, error: { type: 'DATABASE_UNAVAILABLE' }, message: '数据库未就绪',
   }, { status: 503, headers: { 'X-Request-ID': 'db-request' } }))
-  const state = await readReadiness(new AbortController().signal)
+  const state = await readReadiness(new AbortController().signal, 4000)
   assert.deepEqual(state, { state: 'failed', requestId: 'db-request', message: '数据库未就绪' })
 })

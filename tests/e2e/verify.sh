@@ -1,11 +1,17 @@
 #!/bin/sh
 set -eu
-export FRONTEND_PORT=0 BACKEND_PORT=0
+export FRONTEND_PORT=0 BACKEND_PORT=0 POSTGRES_PORT=0
+export BACKEND_ENV_FILE=./backend/.env.example FRONTEND_ENV_FILE=./frontend/.env.example
+export FRONTEND_INTERNAL_PORT=3100 BACKEND_INTERNAL_PORT=8100
+export POSTGRES_USER=template POSTGRES_PASSWORD=template POSTGRES_DB=template
+export DATABASE_URL=postgresql://template:template@db:5432/template
+export BACKEND_URL=http://backend:8100 FARO_COLLECTOR_URL=http://alloy:12347/collect
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://alloy:4318/v1/traces
 export TELEMETRY_ENABLED=true
 project=fullstack-verify-$$
 compose() {
     # COMPOSE can select "docker compose" or "podman compose".
-    ${COMPOSE:-docker compose} -p "$project" -f compose.yaml -f tests/e2e/compose.yaml "$@"
+    ${COMPOSE:-docker compose} --env-file .env.example -p "$project" -f compose.yaml -f tests/e2e/compose.yaml "$@"
 }
 cleanup() {
     result=$?
@@ -20,8 +26,8 @@ trap cleanup EXIT
 ALLOY_CONFIG=./docs/deployment/alloy.alloy compose run --rm --no-deps alloy     validate --stability.level=experimental /etc/alloy/config.alloy
 export ALLOY_CONFIG=./tests/e2e/alloy.alloy
 compose up --build -d
-backend="http://$(compose port backend 8000)"
-export FRONTEND_ORIGIN="http://$(compose port frontend 3000)"
+backend="http://$(compose port backend 8100)"
+export FRONTEND_ORIGIN="http://$(compose port frontend 3100)"
 export TRACE_EVIDENCE_ORIGIN="http://$(compose port trace-evidence 4319)"
 wait_for() {
     url=$1
@@ -33,6 +39,9 @@ wait_for() {
 }
 wait_for "$backend/ready"
 wait_for "$FRONTEND_ORIGIN/"
+# Runtime allowlist: browser receives no internal addresses or logging/database configuration.
+curl -fsS "$FRONTEND_ORIGIN/api/telemetry" | python3 -c 'import json,sys; value=json.load(sys.stdin); assert set(value)=={"http_timeout_ms","telemetry_enabled","browser"}; assert "backend" not in json.dumps(value["browser"]); assert "collector_url" not in json.dumps(value)'
+compose exec -T frontend sh -c 'test -d /app/.output/public && ! grep -R -F "http://backend:8100" /app/.output/public'
 test "$(compose exec -T backend id -u)" -ne 0
 test "$(compose exec -T frontend id -u)" -ne 0
 test "$(compose exec -T db psql -U template -d template -Atc     "select count(*) from information_schema.columns where table_name = 'service_metadata'")" = 2

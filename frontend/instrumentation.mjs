@@ -1,14 +1,19 @@
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
 import { NodeSDK } from '@opentelemetry/sdk-node'
+import { ParentBasedSampler, TraceIdRatioBasedSampler } from '@opentelemetry/sdk-trace-base'
+import { configureProcess } from './src/infrastructure/config/settings.server.ts'
 
-if (process.env.TELEMETRY_ENABLED !== 'false') {
+const settings = configureProcess()
+if (settings.telemetry.enabled) {
+  const telemetry = settings.telemetry.server
   const sdk = new NodeSDK({
-    serviceName: 'frontend-server',
+    serviceName: telemetry.service_name,
+    sampler: new ParentBasedSampler({ root: new TraceIdRatioBasedSampler(telemetry.sampling_rate) }),
     traceExporter: new OTLPTraceExporter({
-      url: process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT || 'http://localhost:4318/v1/traces',
-      timeoutMillis: 2000,
+      url: telemetry.endpoint,
+      timeoutMillis: telemetry.timeout_ms,
     }),
   })
   sdk.start()
-  process.once('SIGTERM', () => { void sdk.shutdown() })
+  process.once('SIGTERM', function shutdown() { void sdk.shutdown() })
 }

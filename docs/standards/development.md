@@ -144,3 +144,7 @@ Factory 仅用于真实多种构建方式，Strategy 用于真实多种业务实
 `make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档结构及全局链接检查，代码和契约运行受影响的规则与正式单元测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行完整工程验收。
 
 先独立提交 spec.md，再提交实际设计契约、代码和测试，最后记录 verification.md。Hooks 的调度依据是提交内容。
+
+## DEV-14 配置管理
+
+统一配置文件、环境变量优先级、安全隔离及门禁遵循 [配置管理规范](configuration.md)。

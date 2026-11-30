@@ -7,10 +7,12 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
+ENV NODE_ENV=production
 COPY --from=build /app/.output ./.output
 COPY --from=build /app/node_modules ./node_modules
 COPY frontend/instrumentation.mjs ./
+COPY frontend/config ./config
+COPY frontend/src/infrastructure/config ./src/infrastructure/config
 RUN mkdir logs && chown node:node logs
 USER node
 EXPOSE 3000

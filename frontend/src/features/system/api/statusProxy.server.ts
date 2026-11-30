@@ -1,4 +1,5 @@
 import { context, propagation, SpanKind, trace } from '@opentelemetry/api'
+import { getServerSettings } from '../../../infrastructure/config/settings.server'
 import { requestHttp } from '../../../infrastructure/http/client'
 import { apiError } from '../../../infrastructure/http/responses'
 
@@ -21,8 +22,8 @@ export async function proxyReadiness(): Promise<Response> {
     const headers: Record<string, string> = {}
     propagation.inject(context.active(), headers)
     try {
-      const base = process.env.BACKEND_URL || 'http://127.0.0.1:8000'
-      const result = await requestHttp(new URL('/ready', base), { headers }, 4000)
+      const backend = getServerSettings().server.backend
+      const result = await requestHttp(new URL('/ready', backend.base_url), { headers }, backend.timeout_ms)
       span.setAttribute('http.response.status_code', result.status)
       const forwarded = new Headers({ 'cache-control': 'no-store', 'content-type': 'application/json' })
       const requestId = result.headers.get('x-request-id')

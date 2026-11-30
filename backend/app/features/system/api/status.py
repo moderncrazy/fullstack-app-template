@@ -40,7 +40,7 @@ def ready(request: Request) -> StatusResponse:
         result HTTP 503
     """
     try:
-        database_ready(request.app.state.settings.database_url)
+        database_ready(request.app.state.settings.database)
     except DatabaseUnavailable as exc:
         raise ApiError(503, 50301, "DATABASE_UNAVAILABLE", "数据库未就绪") from exc
     return success_response(StatusResponse, StatusData(status="ready"))

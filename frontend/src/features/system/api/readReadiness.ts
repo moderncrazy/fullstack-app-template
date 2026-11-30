@@ -23,9 +23,9 @@ function isError(value: unknown): value is ErrorResponse {
     typeof value.error.type === 'string'
 }
 
-export async function readReadiness(signal: AbortSignal): Promise<Readiness> {
+export async function readReadiness(signal: AbortSignal, timeoutMs: number): Promise<Readiness> {
   try {
-    const response = await requestHttp('/api/status', { signal, cache: 'no-store' })
+    const response = await requestHttp('/api/status', { signal, cache: 'no-store' }, timeoutMs)
     const requestId = response.headers.get('x-request-id')
     let body: unknown
     try {

@@ -11,7 +11,8 @@ WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 COPY --from=build /app/.venv ./.venv
 COPY backend/app ./app
+COPY backend/config ./config
 RUN mkdir logs && chown 10001:10001 logs
 USER 10001:10001
 EXPOSE 8000
-CMD ["/app/.venv/bin/python", "-m", "uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--workers", "1"]
+CMD ["/app/.venv/bin/python", "-m", "app.serve"]

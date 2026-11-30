@@ -8,3 +8,5 @@
 6. 不得通过修改已确认需求、弱化断言、关闭门禁来掩盖实现错误。检查器尚未实现时，应明确记录不能自动验证的范围。
 7. 执行 `make init` 安装原生 Hooks 和锁定依赖。pre-commit 校验暂存区快照，commit-msg 校验 Conventional Commits 格式。提交后以 `make verify` 和 GitHub Actions 核对完整验收结果。
 8. 禁止 Python Protocol 继承。运行 `make check` 和 `make test`；门禁覆盖及待实现范围见 DEV-12。
+
+9. 配置遵循 [配置管理规范](docs/standards/configuration.md)；新增运行配置必须更新 YAML、模型、环境变量映射及测试，禁止业务直接读取环境变量。

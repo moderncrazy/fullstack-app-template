@@ -4,9 +4,11 @@ from collections.abc import Iterator
 import psycopg
 from psycopg import Connection
 
+from app.core.config_models import DatabaseSettings
+
 
 @contextmanager
-def transaction(database_url: str) -> Iterator[Connection]:
-    with psycopg.connect(database_url, connect_timeout=2) as connection:
+def transaction(database: DatabaseSettings) -> Iterator[Connection]:
+    with psycopg.connect(database.url.get_secret_value(), connect_timeout=database.connect_timeout_seconds) as connection:
         with connection.transaction():
             yield connection

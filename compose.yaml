@@ -2,14 +2,16 @@ services:
   db:
     image: docker.io/library/postgres:17-alpine
     environment:
-      POSTGRES_USER: template
-      POSTGRES_PASSWORD: template
-      POSTGRES_DB: template
+      POSTGRES_USER: ${POSTGRES_USER:-template}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-template}
+      POSTGRES_DB: ${POSTGRES_DB:-template}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docs/design/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "template", "-d", "template"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
       interval: 2s
       timeout: 3s
       retries: 25
@@ -19,6 +21,9 @@ services:
     volumes:
       - ${ALLOY_CONFIG:-./docs/deployment/alloy.alloy}:/etc/alloy/config.alloy:ro
   backend:
+    env_file:
+      - path: ${BACKEND_ENV_FILE:-./backend/.env}
+        required: false
     logging:
       driver: local
       options:
@@ -28,16 +33,20 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     environment:
-      DATABASE_URL: postgresql://template:template@db:5432/template
-      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://alloy:4318/v1/traces
+      APP_PORT: ${BACKEND_INTERNAL_PORT:-8000}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-template}:${POSTGRES_PASSWORD:-template}@db:5432/${POSTGRES_DB:-template}}
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-http://alloy:4318/v1/traces}
       TELEMETRY_ENABLED: ${TELEMETRY_ENABLED:-true}
       LOG_SENSITIVE_FIELDS: ${LOG_SENSITIVE_FIELDS:-}
     ports:
-      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+      - "127.0.0.1:${BACKEND_PORT:-8000}:${BACKEND_INTERNAL_PORT:-8000}"
     depends_on:
       db:
         condition: service_healthy
   frontend:
+    env_file:
+      - path: ${FRONTEND_ENV_FILE:-./frontend/.env}
+        required: false
     logging:
       driver: local
       options:
@@ -47,12 +56,13 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
     environment:
-      BACKEND_URL: http://backend:8000
-      FARO_COLLECTOR_URL: http://alloy:12347/collect
-      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://alloy:4318/v1/traces
+      APP_PORT: ${FRONTEND_INTERNAL_PORT:-3000}
+      BACKEND_URL: ${BACKEND_URL:-http://backend:${BACKEND_INTERNAL_PORT:-8000}}
+      FARO_COLLECTOR_URL: ${FARO_COLLECTOR_URL:-http://alloy:12347/collect}
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-http://alloy:4318/v1/traces}
       TELEMETRY_ENABLED: ${TELEMETRY_ENABLED:-true}
       LOG_SENSITIVE_FIELDS: ${LOG_SENSITIVE_FIELDS:-}
     ports:
-      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:${FRONTEND_INTERNAL_PORT:-3000}"
 volumes:
   pgdata:

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { BOOTSTRAP_TIMEOUT_MS } from '../../../infrastructure/config/settings.public'
 import { initializeBrowserTracing } from '../../../infrastructure/telemetry/faro'
 import { readReadiness, type Readiness } from '../api/readReadiness'
 
@@ -13,7 +14,8 @@ export function StatusPage() {
    *   boundary AbortController.abort (superseded refresh)
    *   step frontend.infrastructure.telemetry.faro.initializeBrowserTracing
    *     step frontend.infrastructure.telemetry.faro.initialize
-   *       step frontend.infrastructure.http.client.requestHttp
+   *       step frontend.infrastructure.config.settings.public.getPublicSettings
+   *         step frontend.infrastructure.config.settings.public.fetchPublicSettings
    *         boundary GET /api/telemetry
    *       boundary Faro initialize (optional, failure degrades)
    *   branch cancelled
@@ -42,9 +44,9 @@ export function StatusPage() {
     const controller = new AbortController()
     active.current = controller
     setStatus({ state: 'loading' })
-    await initializeBrowserTracing()
+    const settings = await initializeBrowserTracing()
     if (controller.signal.aborted) return
-    const result = await readReadiness(controller.signal)
+    const result = await readReadiness(controller.signal, settings?.http_timeout_ms ?? BOOTSTRAP_TIMEOUT_MS)
     if (!controller.signal.aborted) setStatus(result)
   }
 

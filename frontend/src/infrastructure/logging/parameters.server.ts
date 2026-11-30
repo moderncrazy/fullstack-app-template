@@ -1,33 +1,25 @@
+import type { LoggingSettings } from '../config/settings.schema.ts'
+
 const REDACTED = '[REDACTED]'
-const MAX_BODY_BYTES = 64 * 1024
-const SENSITIVE = [
-  'password', 'passphrase', 'token', 'secret', 'apikey', 'authorization',
-  'cookie', 'credential', 'privatekey', 'sessionid', 'creditcard', 'passport',
-  'idcard', 'ssn', 'email', 'phone',
-]
 
 function normalize(key: string) {
   return key.toLowerCase().replaceAll(/[_-]/g, '')
 }
 
-function isSensitive(key: string) {
+function isSensitive(key: string, settings: LoggingSettings) {
   const name = normalize(key)
-  if (SENSITIVE.some(function matches(term) { return name.includes(term) })) return true
-  const additional = (process.env.LOG_SENSITIVE_FIELDS ?? '').split(',')
-  return additional.some(function matches(term) {
-    return Boolean(term.trim()) && normalize(term.trim()) === name
-  })
+  return settings.sensitive_fields.some(function matches(term) { return name.includes(normalize(term)) })
 }
 
-export function redact(value: unknown, protectedValue = false, depth = 0): unknown {
+export function redact(value: unknown, settings: LoggingSettings, protectedValue = false, depth = 0): unknown {
   if (depth > 64) return REDACTED
   if (Array.isArray(value)) {
-    return value.map(function redactItem(item) { return redact(item, protectedValue, depth + 1) })
+    return value.map(function redactItem(item) { return redact(item, settings, protectedValue, depth + 1) })
   }
   if (value !== null && typeof value === 'object') {
     const result: Record<string, unknown> = Object.create(null)
     for (const [key, item] of Object.entries(value)) {
-      result[key] = redact(item, protectedValue || isSensitive(key), depth + 1)
+      result[key] = redact(item, settings, protectedValue || isSensitive(key, settings), depth + 1)
     }
     return result
   }
@@ -35,12 +27,12 @@ export function redact(value: unknown, protectedValue = false, depth = 0): unkno
   return value
 }
 
-export function redactUrl(url: URL) {
+export function redactUrl(url: URL, settings: LoggingSettings) {
   const params: Record<string, string[]> = Object.create(null)
   const query = new URLSearchParams()
   for (const [key, original] of url.searchParams.entries()) {
     let value = original
-    if (isSensitive(key)) value = REDACTED
+    if (isSensitive(key, settings)) value = REDACTED
     const values = params[key] ?? []
     values.push(value)
     params[key] = values
@@ -59,7 +51,7 @@ export type Capture = {
   parameters: () => unknown
 }
 
-export function captureBody(request: Request, query: unknown): Capture {
+export function captureBody(request: Request, query: unknown, settings: LoggingSettings): Capture {
   if (request.method === 'GET' || request.method === 'DELETE') {
     return { request, parameters: function parameters() { return query } }
   }
@@ -78,7 +70,7 @@ export function captureBody(request: Request, query: unknown): Capture {
   const observer = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
       size += chunk.byteLength
-      if (size > MAX_BODY_BYTES) {
+      if (size > settings.max_request_body_bytes) {
         overflow = true
         chunks.length = 0
       } else if (!overflow) {
@@ -99,7 +91,7 @@ export function captureBody(request: Request, query: unknown): Capture {
     if (!complete) return { _body: '[OMITTED: not consumed]' }
     if (!size) return {}
     try {
-      return redact(JSON.parse(Buffer.concat(chunks).toString('utf8')))
+      return redact(JSON.parse(Buffer.concat(chunks).toString('utf8')), settings)
     } catch {
       return { _body: '[OMITTED: invalid JSON]' }
     }
