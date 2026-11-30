@@ -1,0 +1,12 @@
+.env
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+.output/
+.nitro/
+.tanstack/
+logs/
+test-results/
+playwright-report/
+.DS_Store

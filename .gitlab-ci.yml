@@ -1,9 +1,10 @@
+# Future GitLab runners may invoke the same platform-independent acceptance entry.
+# Configure the runner with Node.js 24, Python 3.12, uv, Chromium and Docker Compose.
 stages:
   - verify
 
-python_static_rules:
+verify:
   stage: verify
-  image: python:3.12-slim
   script:
-    - python -m unittest discover -s tests/checks -v
-    - python scripts/checks/python_rules.py
+    - make init
+    - make verify

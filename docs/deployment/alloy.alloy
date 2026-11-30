@@ -1,0 +1,22 @@
+faro.receiver "browser" {
+  server {
+    listen_address = "0.0.0.0"
+    listen_port = 12347
+  }
+  output {
+    traces = [otelcol.exporter.debug.local.input]
+  }
+}
+
+otelcol.receiver.otlp "services" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    traces = [otelcol.exporter.debug.local.input]
+  }
+}
+
+otelcol.exporter.debug "local" {
+  verbosity = "basic"
+}

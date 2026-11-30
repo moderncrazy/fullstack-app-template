@@ -1,0 +1,132 @@
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path.cwd()
+if '__file__' in globals():
+    ROOT = Path(__file__).resolve().parents[2]
+PYTHON = sys.executable
+
+COMMANDS = {
+    "docs": [PYTHON, "scripts/checks/documents.py"],
+    "python-rules": [PYTHON, "scripts/checks/python_rules.py"],
+    "checker-tests": [PYTHON, "-m", "unittest", "discover", "-s", "tests/checks", "-v"],
+    "api": ["backend/.venv/bin/python", "scripts/checks/contracts.py", "api"],
+    "schema": ["backend/.venv/bin/python", "scripts/checks/contracts.py", "schema"],
+    "types-generated": ["sh", "scripts/checks/generated.sh"],
+    "frontend-types": ["npm", "--prefix", "frontend", "run", "check"],
+    "backend-tests": [".venv/bin/python", "-m", "pytest", "-q"],
+    "frontend-tests": ["npm", "--prefix", "frontend", "test"],
+}
+STATIC = tuple(task for task in COMMANDS if task not in ("backend-tests", "frontend-tests"))
+TESTS = ("backend-tests", "frontend-tests")
+BACKEND = {"python-rules", "api", "schema", "backend-tests"}
+FRONTEND = {"api", "types-generated", "frontend-types", "frontend-tests"}
+
+
+def selected(paths: list[str]) -> set[str]:
+    tasks: set[str] = set()
+    for path in paths:
+        if path.endswith(".md"):
+            tasks.add("docs")
+            continue
+        if path.startswith("backend/"):
+            tasks.update(BACKEND)
+            if not path.startswith("backend/tests/"):
+                tasks.update({"types-generated", "frontend-types"})
+        elif path.startswith("frontend/"):
+            tasks.update(FRONTEND)
+        elif path.startswith("docs/design/api/"):
+            tasks.update(BACKEND | FRONTEND)
+        elif path.startswith("docs/design/database/"):
+            tasks.update(BACKEND)
+        elif not path.startswith("docs/"):
+            tasks.update(COMMANDS)
+    return tasks
+
+
+def run(tasks: set[str], root: Path, documents: list[str] | None = None) -> None:
+    for task, command in COMMANDS.items():
+        if task not in tasks:
+            continue
+        cwd = root
+        if task == "backend-tests":
+            cwd = root / "backend"
+        if task == "docs" and documents:
+            command = command + documents
+        print(f"[checks] {task}", flush=True)
+        subprocess.run(command, cwd=cwd, check=True)
+
+
+def git(*args: str) -> bytes:
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+
+
+def matches(snapshot: Path, paths: list[str]) -> bool:
+    return all((ROOT / name).is_file() and (snapshot / name).is_file()
+               and (ROOT / name).read_bytes() == (snapshot / name).read_bytes() for name in paths)
+
+
+def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
+    if tasks & {"api", "schema", "backend-tests"}:
+        current = ROOT / "backend/.venv"
+        if current.is_dir() and matches(snapshot, ["backend/uv.lock", "backend/pyproject.toml", "backend/.python-version"]):
+            (snapshot / "backend/.venv").symlink_to(current, target_is_directory=True)
+        else:
+            subprocess.run(["uv", "sync", "--locked"], cwd=snapshot / "backend", check=True)
+    if tasks & {"types-generated", "frontend-types", "frontend-tests"}:
+        current = ROOT / "frontend/node_modules"
+        if current.is_dir() and matches(snapshot, ["frontend/package-lock.json", "frontend/package.json"]):
+            (snapshot / "frontend/node_modules").symlink_to(current, target_is_directory=True)
+        else:
+            subprocess.run(["npm", "ci"], cwd=snapshot / "frontend", check=True)
+
+
+def staged() -> None:
+    paths = [os.fsdecode(path) for path in git("diff", "--cached", "--no-renames", "--name-only", "-z").split(b"\0") if path]
+    tasks = selected(paths)
+    if not tasks:
+        return
+    tree = git("write-tree").decode().strip()
+    with tempfile.TemporaryDirectory(prefix="fullstack-index-") as directory:
+        snapshot = Path(directory)
+        git("checkout-index", "--all", "--force", f"--prefix={snapshot}/")
+        if tree != git("write-tree").decode().strip():
+            raise RuntimeError("Git index changed while the proposed commit was being read")
+        prepare_dependencies(snapshot, tasks)
+        documents = [path for path in paths if path.endswith(".md")]
+        subprocess.run(
+            [PYTHON, "scripts/checks/run.py", "snapshot", ",".join(sorted(tasks)), *documents],
+            cwd=snapshot, check=True,
+        )
+
+
+def commit_message(path: Path) -> int:
+    message = path.read_text().splitlines()
+    if message and re.fullmatch(
+        r"(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: \S.*",
+        message[0],
+    ):
+        return 0
+    print("GIT001: use type(optional-scope): description", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    mode = sys.argv[1]
+    try:
+        if mode == "staged":
+            staged()
+        elif mode == "snapshot":
+            run(set(sys.argv[2].split(",")), ROOT, sys.argv[3:])
+        elif mode == "message":
+            sys.exit(commit_message(Path(sys.argv[2])))
+        elif mode == "check":
+            run(set(STATIC), ROOT)
+        elif mode == "test":
+            run(set(TESTS), ROOT)
+    except subprocess.CalledProcessError as exc:
+        sys.exit(exc.returncode)

@@ -2,10 +2,9 @@
 
 1. 先读取 [开发规范](docs/standards/development.md) 及当前任务涉及的专项规范：[需求](docs/standards/requirements.md)、[接口](docs/standards/api.md)、[数据库](docs/standards/database.md)、[前端](docs/standards/frontend.md)、[后端](docs/standards/backend.md)。
 2. 从 docs/requirements/index.md 定位业务模块，读取相关功能、规则、流程。业务未决或冲突通过 Matt Pocock grilling 向负责人澄清，不得猜测。
-3. 使用 to-spec 在 development/tasks/<日期>-<任务名>/spec.md 记录需求引用、验收项、计划调用链、契约变更、验证方案；先独立提交规格及相关设计，再实现。
+3. 使用 to-spec 在 development/tasks/<日期>-<任务名>/spec.md 记录需求引用、验收项、计划调用链、契约变更、验证方案；先单独提交 spec.md，再实施契约、设计及代码。
 4. 使用 tdd 从公开入口逐项验证：目标红灯、最小实现、绿灯。交付时同步检查需求、契约、调用链、代码和测试。实际命令、结果、未验证范围写入同目录 verification.md。
 5. 同进程跨模块只调用公开业务方法，禁止自调用 HTTP；跨模块写入由数据所有者实施，允许只读 JOIN。
 6. 不得通过修改已确认需求、弱化断言、关闭门禁来掩盖实现错误。检查器尚未实现时，应明确记录不能自动验证的范围。
-
-
-7. 禁止 Python Protocol 继承。提交前执行 `python -m unittest discover -s tests/checks -v` 与 `python scripts/checks/python_rules.py`；按通用规范 DEV-12 确认其余门禁实施状态。
+7. 执行 `make init` 安装原生 Hooks 和锁定依赖。pre-commit 校验暂存区快照，commit-msg 校验 Conventional Commits 格式。提交后以 `make verify` 和 GitHub Actions 核对完整验收结果。
+8. 禁止 Python Protocol 继承。运行 `make check` 和 `make test`；门禁覆盖及待实现范围见 DEV-12。

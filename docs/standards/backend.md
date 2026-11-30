@@ -56,7 +56,7 @@ __all__ = ["reserve_stock"]
 所有业务入口必须 @chain，所有业务规则及并发契约按通用规范标记。调用链包含跨模块公开方法及其内部自有方法，直到外部边界。公共异常在 HTTP 边界统一转换，内部错误详情不对外泄露。SQL 及 DAO 见 [数据库规范](database.md)，接口见 [接口规范](api.md)。
 
 ## BE-05 示例及验收
-脚手架应提供 GET /health（不依赖数据库）及 GET /ready（只读 SELECT 1，数据库不可用时 503）；均返回统一 JSON 契约，具备完整 @chain 和追踪。当前尚未迁入应用；已有初步 Python 门禁见通用规范 DEV-12。
+脚手架应提供 GET /health（不依赖数据库）及 GET /ready（只读 SELECT 1，数据库不可用时 503）；均返回统一 JSON 契约，具备完整 @chain 和追踪。两条健康接口由正式单元测试与真实 PostgreSQL 验收覆盖，门禁见 DEV-12。
 
 ## BE-06 Python 命名与类型
 目录、文件、函数、变量 snake_case，类和类型 PascalCase，常量 UPPER_SNAKE_CASE，布尔值 is_/has_ 等表达判断，测试 test_<可观察行为>。业务函数显式标注参数、返回类型（无返回用 None）；可空类型显式，外部未知值进入业务前完成解析。禁止 Any 绕过类型校验。
