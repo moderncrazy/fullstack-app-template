@@ -72,12 +72,18 @@ def matches(snapshot: Path, paths: list[str]) -> bool:
 
 def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
     if tasks & {"api", "schema", "backend-tests"}:
+        target = snapshot / "backend/.venv"
+        if target.exists() or target.is_symlink():
+            raise RuntimeError("GIT002: dependency directories must not be committed: backend/.venv")
         current = ROOT / "backend/.venv"
         if current.is_dir() and matches(snapshot, ["backend/uv.lock", "backend/pyproject.toml", "backend/.python-version"]):
             (snapshot / "backend/.venv").symlink_to(current, target_is_directory=True)
         else:
             subprocess.run(["uv", "sync", "--locked"], cwd=snapshot / "backend", check=True)
     if tasks & {"types-generated", "frontend-types", "frontend-tests"}:
+        target = snapshot / "frontend/node_modules"
+        if target.exists() or target.is_symlink():
+            raise RuntimeError("GIT002: dependency directories must not be committed: frontend/node_modules")
         current = ROOT / "frontend/node_modules"
         if current.is_dir() and matches(snapshot, ["frontend/package-lock.json", "frontend/package.json"]):
             (snapshot / "frontend/node_modules").symlink_to(current, target_is_directory=True)

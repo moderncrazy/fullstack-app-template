@@ -25,6 +25,7 @@ class ApplicationHooks(unittest.TestCase):
         self.git("add", ".")
         self.git("commit", "-qm", "chore: create fixture")
         self.git("config", "core.hooksPath", ".githooks")
+        (self.repo / ".git/info/exclude").write_text("/backend/.venv\n/frontend/node_modules\n")
         for name in ("backend/.venv", "frontend/node_modules"):
             source = ROOT / name
             self.assertTrue(source.is_dir(), f"Missing locked dependencies: {name}")
@@ -46,9 +47,10 @@ class ApplicationHooks(unittest.TestCase):
         source = self.repo / "backend/app/fixture.py"
         self.spec()
         source.write_text("def value() -> int:\n    return 1\n")
-        self.git("add", ".")
+        self.git("add", "development/tasks/fixture/spec.md", "backend/app/fixture.py")
         source.write_text("bad = lambda: 1\n")
-        result = self.git("commit", "-m", "feat: valid staged code")
+        result = self.git("commit", "-m", "feat: valid staged code", check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr.count("[checks] docs"), 1)
         self.assertEqual(result.stderr.count("[checks] api"), 1)
         self.assertIn("[checks] backend-tests", result.stderr)
@@ -61,7 +63,7 @@ class ApplicationHooks(unittest.TestCase):
     def test_yaml_only_drift_rejects_commit(self):
         contract = self.repo / "docs/design/api/openapi.yaml"
         contract.write_text(contract.read_text().replace("operationId: health", "operationId: differentHealth"))
-        self.git("add", ".")
+        self.git("add", "docs/design/api/openapi.yaml")
         result = self.git("commit", "-m", "docs: change API contract", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("API001", result.stderr)
@@ -69,7 +71,7 @@ class ApplicationHooks(unittest.TestCase):
     def test_schema_only_drift_rejects_commit(self):
         schema = self.repo / "docs/design/database/schema.sql"
         schema.write_text(schema.read_text().replace("created_at timestamptz", "extra text,\n    created_at timestamptz"))
-        self.git("add", ".")
+        self.git("add", "docs/design/database/schema.sql")
         result = self.git("commit", "-m", "docs: change schema", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("DB003", result.stderr)
