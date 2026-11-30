@@ -13,6 +13,7 @@ PYTHON = sys.executable
 COMMANDS = {
     "docs": [PYTHON, "scripts/checks/documents.py"],
     "python-rules": [PYTHON, "scripts/checks/python_rules.py"],
+    "python-types": [".venv/bin/python", "-m", "mypy"],
     "config-python": [PYTHON, "scripts/checks/configuration.py"],
     "config-backend": ["backend/.venv/bin/python", "scripts/checks/configuration_backend.py"],
     "config-frontend": ["node", "frontend/scripts/check-config.mjs"],
@@ -27,7 +28,7 @@ COMMANDS = {
 }
 STATIC = tuple(task for task in COMMANDS if task not in ("backend-tests", "frontend-tests"))
 TESTS = ("backend-tests", "frontend-tests")
-BACKEND = {"python-rules", "config-python", "config-backend", "api", "schema", "backend-tests"}
+BACKEND = {"python-rules", "python-types", "config-python", "config-backend", "api", "schema", "backend-tests"}
 FRONTEND = {"api", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
 
 
@@ -58,7 +59,7 @@ def run(tasks: set[str], root: Path, documents: list[str] | None = None) -> None
         if task not in tasks:
             continue
         cwd = root
-        if task == "backend-tests":
+        if task in {"backend-tests", "python-types"}:
             cwd = root / "backend"
         # Always scan document links globally, including incoming links to deleted pages.
         print(f"[checks] {task}", flush=True)
@@ -75,7 +76,7 @@ def matches(snapshot: Path, paths: list[str]) -> bool:
 
 
 def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
-    if tasks & {"api", "schema", "config-backend", "backend-tests"}:
+    if tasks & {"api", "schema", "config-backend", "backend-tests", "python-types"}:
         target = snapshot / "backend/.venv"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: backend/.venv")

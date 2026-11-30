@@ -4,6 +4,7 @@ import re
 from collections.abc import Mapping
 from pathlib import Path
 from urllib.parse import urlsplit
+from yaml.nodes import MappingNode
 
 import yaml
 from pydantic import ValidationError, model_validator
@@ -15,8 +16,8 @@ APP_ROOT = Path(__file__).resolve().parents[2]
 
 
 class UniqueSafeLoader(yaml.SafeLoader):
-    def construct_mapping(self, node, deep=False):
-        keys = set()
+    def construct_mapping(self, node: MappingNode, deep: bool = False) -> dict[object, object]:
+        keys: set[object] = set()
         for key_node, _ in node.value:
             key = self.construct_object(key_node, deep=deep)
             if key in keys:
@@ -41,11 +42,12 @@ def read_dotenv(path: Path) -> dict[str, str]:
                 raise ConfigurationError(f"duplicate .env assignment at line {number}")
             if value.startswith('"'):
                 try:
-                    value = json.loads(value)
+                    decoded: object = json.loads(value)
                 except ValueError:
                     raise ConfigurationError(f"invalid quoted .env value at line {number}") from None
-                if not isinstance(value, str):
+                if not isinstance(decoded, str):
                     raise ConfigurationError(f"invalid quoted .env value at line {number}")
+                value = decoded
             elif value.startswith("'"):
                 if len(value) < 2 or not value.endswith("'"):
                     raise ConfigurationError(f"invalid quoted .env value at line {number}")
@@ -56,14 +58,19 @@ def read_dotenv(path: Path) -> dict[str, str]:
     return result
 
 
-def read_yaml(path: Path) -> dict:
+def read_yaml(path: Path) -> dict[str, object]:
     try:
         result = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueSafeLoader)
     except (OSError, yaml.YAMLError, UnicodeError, TypeError):
         raise ConfigurationError("cannot read application YAML") from None
     if not isinstance(result, dict):
         raise ConfigurationError("application YAML must be a mapping")
-    return result
+    validated: dict[str, object] = {}
+    for key, value in result.items():
+        if not isinstance(key, str):
+            raise ConfigurationError("invalid configuration key")
+        validated[key] = value
+    return validated
 
 
 class Settings(ConfigModel):

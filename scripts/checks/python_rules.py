@@ -3,6 +3,13 @@ import ast
 from pathlib import Path
 import sys
 
+if __package__:
+    from .python_metrics import metric_diagnostics
+    from .python_semantics import inspect_semantics
+else:
+    from python_metrics import metric_diagnostics
+    from python_semantics import inspect_semantics
+
 PROTOCOLS = {"typing.Protocol", "typing_extensions.Protocol"}
 COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
 DYNAMIC_CALLS = {"eval", "exec", "builtins.eval", "builtins.exec"}
@@ -45,14 +52,23 @@ def collect_aliases(tree):
     return aliases
 
 
-def inspect_source(source, business=False):
+def inspect_source(source, business=False, application=False):
     tree = ast.parse(source)
     aliases = collect_aliases(tree)
     errors = []
+    protocol_classes = set()
+    changed = True
+    while changed:
+        changed = False
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef) and node.name not in protocol_classes:
+                if any(qualified(base, aliases) in (PROTOCOLS | protocol_classes) for base in node.bases):
+                    protocol_classes.add(node.name)
+                    changed = True
     for node in ast.walk(tree):
         line = getattr(node, "lineno", 0)
         if isinstance(node, ast.ClassDef):
-            if any(qualified(base, aliases) in PROTOCOLS for base in node.bases):
+            if node.name in protocol_classes:
                 errors.append((line, "PY001: Protocol inheritance is forbidden"))
             if business and len(node.bases) > 1:
                 errors.append((line, "PY002: multiple inheritance in business modules is forbidden"))
@@ -66,6 +82,7 @@ def inspect_source(source, business=False):
             errors.append((line, "PY005: bare except is forbidden"))
         if isinstance(node, ast.Call) and qualified(node.func, aliases) in DYNAMIC_CALLS:
             errors.append((line, "PY006: eval/exec is forbidden"))
+    errors.extend(inspect_semantics(tree, aliases, qualified, business, application))
     return sorted(errors)
 
 
@@ -89,7 +106,12 @@ def main():
         elif lines > 250:
             print(f"warning: {relative}: PY007: {lines} lines exceeds 250")
         try:
-            errors = inspect_source(source, business=relative.startswith("backend/app/features/"))
+            errors = inspect_source(source, business=relative.startswith("backend/app/features/"),
+                                    application=relative.startswith("backend/app/"))
+            for line, level, message in metric_diagnostics(source, ast.parse(source)):
+                print(f"{level}: {relative}:{line}: {message}", file=sys.stderr)
+                if level == "error":
+                    failed = True
         except SyntaxError as exc:
             print(f"{relative}: {exc}", file=sys.stderr)
             failed = True

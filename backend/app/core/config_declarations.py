@@ -1,7 +1,7 @@
 import json
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 
 PLACEHOLDER = re.compile(r"^\$\{([A-Z][A-Z0-9_]*)(?::(.*))?\}$")
@@ -56,7 +56,7 @@ def declaration(value: object) -> Declaration | None:
     return Declaration(name, default, raw)
 
 
-def assert_fixed_array(value: list) -> None:
+def assert_fixed_array(value: list[object]) -> None:
     for item in value:
         if isinstance(item, (dict, list)):
             raise ConfigurationError("configuration arrays must contain scalar values")
@@ -64,7 +64,7 @@ def assert_fixed_array(value: list) -> None:
             raise ConfigurationError("array elements cannot declare environment variables")
 
 
-def leaves(data: dict, path: tuple[str, ...] = ()):
+def leaves(data: dict[str, object], path: tuple[str, ...] = ()) -> Iterator[tuple[dict[str, object], str, tuple[str, ...], object]]:
     for key, value in data.items():
         if not isinstance(key, str) or not PATH_KEY.fullmatch(key):
             raise ConfigurationError("invalid configuration key")
@@ -77,8 +77,8 @@ def leaves(data: dict, path: tuple[str, ...] = ()):
             yield data, key, current, value
 
 
-def describe(data: dict) -> dict[str, Declaration]:
-    result = {}
+def describe(data: dict[str, object]) -> dict[str, Declaration]:
+    result: dict[str, Declaration] = {}
     for _, _, _, value in leaves(data):
         item = declaration(value)
         if item is None:
@@ -105,7 +105,7 @@ def convert(raw: str, default: object, required: bool) -> object:
     return parse_json(raw)
 
 
-def resolve(data: dict, local: Mapping[str, str], system: Mapping[str, str]) -> None:
+def resolve(data: dict[str, object], local: Mapping[str, str], system: Mapping[str, str]) -> None:
     named = describe(data)
     paths = {temporary_name(path) for _, _, path, _ in leaves(data)}
     for key in local:
@@ -130,6 +130,8 @@ def resolve(data: dict, local: Mapping[str, str], system: Mapping[str, str]) -> 
                 raw = source[alias]
         if raw is None:
             if required:
+                if item is None:
+                    raise ConfigurationError("invalid required configuration declaration")
                 raise ConfigurationError(f"missing configuration variable: {item.name}")
             parent[key] = default
             continue
@@ -149,20 +151,22 @@ def example_value(item: Declaration) -> str:
     return item.default_text
 
 
-def render_example(data: dict) -> str:
+def render_example(data: dict[str, object]) -> str:
     result = EXAMPLE_HEADER
     for item in describe(data).values():
         result += f"{item.name}={example_value(item)}\n"
     return result
 
 
-def validation_environment(data: dict, supplied: object) -> dict[str, str]:
+def validation_environment(data: dict[str, object], supplied: object) -> dict[str, str]:
     required = {name for name, item in describe(data).items() if item.default_text is None}
     if not isinstance(supplied, dict) or supplied.keys() != required:
         raise ConfigurationError("configuration validation fixture must match required variables: " + ", ".join(sorted(required)))
-    result = {}
+    result: dict[str, str] = {}
     for name, value in supplied.items():
         if not isinstance(value, str) or not value.strip():
             raise ConfigurationError(f"invalid configuration validation fixture: {name}")
+        if not isinstance(name, str):
+            raise ConfigurationError("invalid fixture variable name")
         result[name] = value
     return result

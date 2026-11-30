@@ -123,8 +123,8 @@ class RequestLogging:
         scope.setdefault("state", {})["request_id"] = request_id
         start = monotonic()
         span = trace.get_current_span().get_span_context()
-        trace_id = None
-        span_id = None
+        trace_id: str | None = None
+        span_id: str | None = None
         if span.is_valid:
             trace_id = f"{span.trace_id:032x}"
             span_id = f"{span.span_id:016x}"
@@ -161,7 +161,10 @@ class RequestLogging:
             response = error_response(500, 50000, "INTERNAL_ERROR", "服务内部错误")
             await response(scope, receive_body, send_with_id)
         finally:
-            route = getattr(scope.get("route"), "path", "/[unmatched]")
+            route_value: object = getattr(scope.get("route"), "path", "/[unmatched]")
+            route = "/[unmatched]"
+            if isinstance(route_value, str):
+                route = route_value
             query, query_params = query_fields(request.query_params.multi_items(), self.logger.settings)
             url = route
             if query:

@@ -12,6 +12,6 @@ class ServiceMetadataRow:
     created_at: datetime
 
 
-def ping_database(connection: Connection) -> bool:
+def ping_database(connection: Connection[tuple[object, ...]]) -> bool:
     row = connection.execute("SELECT %s::integer", (1,)).fetchone()
     return row == (1,)

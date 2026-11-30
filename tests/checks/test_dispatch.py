@@ -14,7 +14,7 @@ class DispatchTests(unittest.TestCase):
         ]
         self.assertEqual(selected(paths), {
             "docs", "api", "schema", "types-generated", "frontend-types",
-            "python-rules", "config-python", "config-backend", "config-frontend", "config-typescript",
+            "python-rules", "python-types", "config-python", "config-backend", "config-frontend", "config-typescript",
             "backend-tests", "frontend-tests",
         })
 
