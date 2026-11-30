@@ -19,6 +19,11 @@ services:
     volumes:
       - ${ALLOY_CONFIG:-./docs/deployment/alloy.alloy}:/etc/alloy/config.alloy:ro
   backend:
+    logging:
+      driver: local
+      options:
+        max-size: '20m'
+        max-file: '5'
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -32,6 +37,11 @@ services:
       db:
         condition: service_healthy
   frontend:
+    logging:
+      driver: local
+      options:
+        max-size: '20m'
+        max-file: '5'
     build:
       context: .
       dockerfile: frontend/Dockerfile

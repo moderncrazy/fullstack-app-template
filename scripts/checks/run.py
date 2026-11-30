@@ -43,7 +43,8 @@ def selected(paths: list[str]) -> set[str]:
             tasks.update(BACKEND | FRONTEND)
         elif path.startswith("docs/design/database/"):
             tasks.update(BACKEND)
-        elif not path.startswith("docs/"):
+        else:
+            # Unknown paths fail safe by running every registered check.
             tasks.update(COMMANDS)
     return tasks
 
@@ -55,8 +56,7 @@ def run(tasks: set[str], root: Path, documents: list[str] | None = None) -> None
         cwd = root
         if task == "backend-tests":
             cwd = root / "backend"
-        if task == "docs" and documents:
-            command = command + documents
+        # Always scan document links globally, including incoming links to deleted pages.
         print(f"[checks] {task}", flush=True)
         subprocess.run(command, cwd=cwd, check=True)
 
@@ -102,6 +102,8 @@ def staged() -> None:
             [PYTHON, "scripts/checks/run.py", "snapshot", ",".join(sorted(tasks)), *documents],
             cwd=snapshot, check=True,
         )
+        if tree != git("write-tree").decode().strip():
+            raise RuntimeError("Git index changed during validation")
 
 
 def commit_message(path: Path) -> int:

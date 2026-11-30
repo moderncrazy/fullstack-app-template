@@ -9,7 +9,7 @@
     "dev": "node --import ./instrumentation.mjs ./node_modules/vite/bin/vite.js --host 0.0.0.0",
     "build": "vite build",
     "start": "node --import ./instrumentation.mjs .output/server/index.mjs",
-    "generate:api": "openapi-typescript ../docs/design/api/openapi.yaml -o src/generated/api.ts",
+    "generate:api": "openapi-typescript ../docs/design/api/openapi.yaml -o src/shared/api/generated.ts",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:e2e": "playwright test"

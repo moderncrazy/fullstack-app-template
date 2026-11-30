@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { safeStack } from '../src/infrastructure/requestLog.server.ts'
+import { safeStack } from '../src/infrastructure/logging/requestLog.server.ts'
 
 test('server exception logging retains stack locations and discards multiline exception text', () => {
   const error = new Error('failure')

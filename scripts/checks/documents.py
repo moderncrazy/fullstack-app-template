@@ -8,9 +8,13 @@ TASK_SECTIONS = {
     "spec.md": (
         ("问题", "Problem Statement"), ("实现决策", "Implementation Decisions"),
         ("测试决策", "Testing Decisions"), ("范围外", "Out of Scope"),
+        ("验收标准", "Acceptance Criteria"),
     ),
-    "verification.md": (),
+    "verification.md": (("实际命令与结果", "验证结果", "Results"), ("未验证范围", "Limitations")),
 }
+
+# Immutable historical task documents predate these required headings.
+LEGACY_TASKS = {"2026-11-27-standards", "2026-11-30-code-standards"}
 
 
 def inspect(path: Path) -> list[str]:
@@ -19,9 +23,9 @@ def inspect(path: Path) -> list[str]:
     errors = []
     if not re.search(r"(?m)^# \S", prose):
         errors.append("DOC001: missing document heading")
-    if path.parts[0:2] == ("development", "tasks"):
+    if path.parts[0:2] == ("development", "tasks") and path.parent.name not in LEGACY_TASKS:
         for headings in TASK_SECTIONS.get(path.name, ()):
-            if not any(re.search(rf"(?m)^## {heading}", prose) for heading in headings):
+            if not any(re.search(rf"(?m)^## {heading}(?:\\s|$|与|及)", prose) for heading in headings):
                 errors.append(f"DOC002: missing section {headings[0]}")
     for target in LINK.findall(prose):
         if re.match(r"^[a-zA-Z][\w+.-]*:", target) or target.startswith(("#", "//")):
@@ -40,7 +44,7 @@ def main() -> int:
             for path in Path(directory).glob("*.md"):
                 names.append(str(path))
         for directory in ("docs", "development"):
-            names.extend(str(path) for path in Path(directory).glob("**/*.md") if path.parent != Path(directory))
+            names.extend(str(path) for path in Path(directory).glob("**/*.md"))
         names.extend(["README.md", "AGENTS.md"])
     failed = False
     for name in sorted(set(names)):

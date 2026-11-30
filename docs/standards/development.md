@@ -81,7 +81,7 @@ step 为可唯一定位的全限定自有方法名；各成功、失败分支展
 先设计链路再实现，修改时同步代码中的标记。静态检查入口覆盖、语法、唯一引用及路由；评审核对真实调用、分支和业务语义。
 
 ## DEV-07 运行与交付
-服务端 JSON Lines 双写 stdout 和各自 ./logs/app.log；应用按 20 MB 或跨 UTC 日轮转 ZIP，保留 7 天。每文件单一写入者管理轮转。每个 HTTP 请求完成时统一记录一次 method、url、params、status_code、duration_ms、request_id、trace_id、span_id；基础字段 timestamp(UTC)、level、service、environment、event、message。敏感字段保留键和结构，值替换为 [REDACTED]，URL 同样脱敏。内部异常堆栈只写服务端安全日志。
+服务端 JSON Lines 双写 stdout 和各自 ./logs/app.log；应用按 20 MB 或跨 UTC 日轮转 ZIP，保留 7 天。每文件单一写入者管理轮转。每个 HTTP 请求完成时统一记录一次 method、url、params、status_code、duration_ms、request_id、trace_id、span_id；基础字段 timestamp(UTC)、level、service、environment、event、message。GET/DELETE 记录 query，POST/PUT 记录 JSON body（上限 64 KiB，不改变业务消费，超限/未消费/无效 JSON 记录省略原因）。普通值保留；默认敏感字段和 LOG_SENSITIVE_FIELDS 配置的字段递归保留键和结构、值替换为 [REDACTED]，URL 同样脱敏。定期执行 UTC 日轮转和七天清理，归档年龄沿用原日志年龄；文件 IO 和压缩不得阻塞事件循环。内部异常堆栈只写服务端安全日志。
 浏览器 Faro、服务端 OpenTelemetry 默认开启，W3C traceparent 串联浏览器、TanStack Start、FastAPI、PostgreSQL。采集故障不得导致业务请求失败。前后端各一个多阶段 Dockerfile，锁文件安装依赖，运行阶段仅包含运行产物，非 root 运行。
 根目录通过 GitHub Actions 运行 `make verify`。Makefile、检查器和验收脚本保持平台无关，GitLab runner 可调用相同命令。前后端独立构建与发布，破坏性契约变更需明确兼容及部署顺序。
 
@@ -141,6 +141,6 @@ Factory 仅用于真实多种构建方式，Strategy 用于真实多种业务实
 
 ## DEV-13 Git Hooks
 
-`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档检查，代码和契约运行受影响的规则与正式单元测试，混合提交任务取并集。commit-msg 检查 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行完整工程验收。
+`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档结构及全局链接检查，代码和契约运行受影响的规则与正式单元测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行完整工程验收。
 
 先独立提交 spec.md，再提交实际设计契约、代码和测试，最后记录 verification.md。Hooks 的调度依据是提交内容。

@@ -16,3 +16,8 @@ class DispatchTests(unittest.TestCase):
             "docs", "api", "schema", "types-generated", "frontend-types",
             "python-rules", "backend-tests", "frontend-tests",
         })
+
+    def test_unknown_document_path_fails_safe(self):
+        tasks = selected(["docs/unknown/config.yaml"])
+        self.assertIn("api", tasks)
+        self.assertIn("checker-tests", tasks)

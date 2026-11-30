@@ -1,0 +1,75 @@
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class ApplicationHooks(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.repo = Path(scratch.name)
+        ignore = shutil.ignore_patterns(".venv", "node_modules", ".output", ".nitro", ".tanstack",
+                                        "logs", "__pycache__", ".pytest_cache", "test-results")
+        for name in (".githooks", "scripts", "backend", "frontend", "docs", "development"):
+            shutil.copytree(ROOT / name, self.repo / name, ignore=ignore)
+        for name in ("README.md", "AGENTS.md", ".gitignore"):
+            shutil.copyfile(ROOT / name, self.repo / name)
+        self.git("init", "-q")
+        self.git("config", "user.name", "Scaffold Verification")
+        self.git("config", "user.email", "verification@example.invalid")
+        self.git("add", ".")
+        self.git("commit", "-qm", "chore: create fixture")
+        self.git("config", "core.hooksPath", ".githooks")
+        for name in ("backend/.venv", "frontend/node_modules"):
+            source = ROOT / name
+            self.assertTrue(source.is_dir(), f"Missing locked dependencies: {name}")
+            (self.repo / name).symlink_to(source.resolve(), target_is_directory=True)
+
+    def git(self, *args, check=True):
+        return subprocess.run(
+            ["git", *args], cwd=self.repo, text=True, capture_output=True, check=check,
+            env={key: value for key, value in os.environ.items() if not key.startswith("GIT_")},
+        )
+
+    def spec(self):
+        path = self.repo / "development/tasks/fixture/spec.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# Test\n## Problem Statement\ntest\n## Implementation Decisions\ntest\n"
+                        "## Acceptance Criteria\ntest\n## Testing Decisions\ntest\n## Out of Scope\ntest\n")
+
+    def test_mixed_commit_checks_staged_code_not_worktree(self):
+        source = self.repo / "backend/app/fixture.py"
+        self.spec()
+        source.write_text("def value() -> int:\n    return 1\n")
+        self.git("add", ".")
+        source.write_text("bad = lambda: 1\n")
+        result = self.git("commit", "-m", "feat: valid staged code")
+        self.assertEqual(result.stderr.count("[checks] docs"), 1)
+        self.assertEqual(result.stderr.count("[checks] api"), 1)
+        self.assertIn("[checks] backend-tests", result.stderr)
+        self.git("add", "backend/app/fixture.py")
+        source.write_text("def value() -> int:\n    return 1\n")
+        result = self.git("commit", "-m", "feat: invalid staged code", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("PY003", result.stderr)
+
+    def test_yaml_only_drift_rejects_commit(self):
+        contract = self.repo / "docs/design/api/openapi.yaml"
+        contract.write_text(contract.read_text().replace("operationId: health", "operationId: differentHealth"))
+        self.git("add", ".")
+        result = self.git("commit", "-m", "docs: change API contract", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("API001", result.stderr)
+
+    def test_schema_only_drift_rejects_commit(self):
+        schema = self.repo / "docs/design/database/schema.sql"
+        schema.write_text(schema.read_text().replace("created_at timestamptz", "extra text,\n    created_at timestamptz"))
+        self.git("add", ".")
+        result = self.git("commit", "-m", "docs: change schema", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("DB003", result.stderr)

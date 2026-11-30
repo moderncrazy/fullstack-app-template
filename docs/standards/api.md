@@ -5,7 +5,7 @@
 每项接口声明 operationId，供 Wiki 和代码引用。具体命名、分页及兼容策略仍待细化。
 
 ## API-02 请求
-业务路径以 /api/v1 为前缀，固定路径，不在 path 中带参数。GET、DELETE 使用 query，POST、PUT 使用 JSON body。字段小写 snake_case；请求体使用 Pydantic 校验，未知字段拒绝。健康接口 GET /health、GET /ready 为固定路径例外。
+业务路径以 /api/v1 为前缀，固定路径，不在 path 中带参数。GET、DELETE 使用 query，POST、PUT 使用 JSON body。字段小写 snake_case；请求体继承统一 Pydantic RequestBody，未知字段拒绝；成功响应用统一构造能力。健康接口 GET /health、GET /ready 为固定路径例外。
 
 ## API-03 响应及全局异常
 JSON API 固定四字段：

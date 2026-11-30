@@ -2,7 +2,7 @@ from fastapi import APIRouter, Request
 
 from app.features.system.schemas.status import StatusData, StatusResponse
 from app.features.system.services.readiness import DatabaseUnavailable, database_ready
-from app.infrastructure.responses import ApiError, ErrorResponse, REQUEST_ID
+from app.infrastructure.responses import ApiError, ErrorResponse, REQUEST_ID, success_response
 
 router = APIRouter()
 COMMON_RESPONSES = {
@@ -14,9 +14,10 @@ COMMON_RESPONSES = {
 @router.get("/health", operation_id="health", description="检查进程存活", responses=COMMON_RESPONSES)
 def health() -> StatusResponse:
     """@chain
+      step app.infrastructure.responses.success_response
       result HTTP 200
     """
-    return StatusResponse(code=0, data=StatusData(status="ok"), error=None, message="成功")
+    return success_response(StatusResponse, StatusData(status="ok"))
 
 
 @router.get(
@@ -31,12 +32,15 @@ def ready(request: Request) -> StatusResponse:
         step app.features.system.repositories.postgres.ping_database
           boundary PostgreSQL SELECT 1
       branch database_available
+        step app.infrastructure.responses.success_response
         result HTTP 200
       branch database_unavailable
+        step app.infrastructure.responses.application_error
+          step app.infrastructure.responses.error_response
         result HTTP 503
     """
     try:
         database_ready(request.app.state.settings.database_url)
     except DatabaseUnavailable as exc:
         raise ApiError(503, 50301, "DATABASE_UNAVAILABLE", "数据库未就绪") from exc
-    return StatusResponse(code=0, data=StatusData(status="ready"), error=None, message="成功")
+    return success_response(StatusResponse, StatusData(status="ready"))

@@ -13,7 +13,7 @@ make up
 
 前端默认在 http://localhost:3000，后端默认在 http://localhost:8000。使用 `make down` 停止。使用 Podman 时执行 `make up COMPOSE='podman compose'`。
 
-`make check` 运行规范和契约检查，`make test` 运行正式单元测试。安装 Chromium 后，`make verify` 验证生产镜像、真实数据库、浏览器、追踪和 Hooks。CI 使用同一入口。
+`make init` 同时安装原生 Hooks；pre-commit 按暂存区内容执行适用门禁，commit-msg 校验提交消息；不使用 pre-push。`make check` 运行规范和契约检查，`make test` 运行正式单元测试。安装 Chromium 后，`make verify` 验证生产镜像、真实数据库、浏览器、追踪和 Hooks。CI 使用同一入口。
 
 ## 文档
 

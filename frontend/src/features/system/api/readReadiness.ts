@@ -1,4 +1,5 @@
-import type { components } from '../../generated/api'
+import type { components } from '../../../shared/api/generated'
+import { requestHttp } from '../../../infrastructure/http/client.ts'
 
 type ReadyResponse = components['schemas']['StatusResponse']
 type ErrorResponse = components['schemas']['ErrorResponse']
@@ -24,7 +25,7 @@ function isError(value: unknown): value is ErrorResponse {
 
 export async function readReadiness(signal: AbortSignal): Promise<Readiness> {
   try {
-    const response = await fetch('/api/status', { signal, cache: 'no-store' })
+    const response = await requestHttp('/api/status', { signal, cache: 'no-store' })
     const requestId = response.headers.get('x-request-id')
     let body: unknown
     try {

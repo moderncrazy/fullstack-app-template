@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readReadiness } from '../src/features/system/readiness.ts'
+import { readReadiness } from '../src/features/system/api/readReadiness.ts'
 
 test('readiness retains the request ID when the response cannot be decoded', async (context) => {
   context.mock.method(globalThis, 'fetch', async () => new Response('bad JSON', {

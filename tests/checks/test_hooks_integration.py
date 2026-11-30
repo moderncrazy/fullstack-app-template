@@ -23,7 +23,7 @@ class GitHooksIntegration(unittest.TestCase):
         self.git("config", "core.hooksPath", ".githooks")
         self.spec = self.repo / "development/tasks/fixture/spec.md"
         self.spec.parent.mkdir(parents=True)
-        self.valid_spec = "# 示例\n## 问题\n测试\n## 实现决策\n测试\n## 测试决策\n测试\n## 范围外\n测试\n"
+        self.valid_spec = "# 示例\n## 问题\n测试\n## 实现决策\n测试\n## 测试决策\n测试\n## 范围外\n测试\n## 验收标准\n测试\n"
 
     def git(self, *args, check=True):
         return subprocess.run(
@@ -53,6 +53,35 @@ class GitHooksIntegration(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("GIT001", result.stderr)
         self.assertFalse((self.repo / ".githooks/pre-push").exists())
+
+    def test_delete_referenced_document_is_rejected(self):
+        docs = self.repo / "docs"
+        docs.mkdir()
+        (docs / "index.md").write_text("# Index\n[Target](target.md)\n")
+        target = docs / "target.md"
+        target.write_text("# Target\n")
+        self.git("add", ".")
+        self.git("commit", "-m", "docs: add linked documents")
+        target.unlink()
+        self.git("add", "-A")
+        result = self.git("commit", "-m", "docs: delete target", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("DOC003", result.stderr)
+
+    def test_missing_acceptance_criteria_is_rejected(self):
+        self.spec.write_text(self.valid_spec.split("## 验收标准")[0])
+        self.git("add", ".")
+        result = self.git("commit", "-m", "docs: incomplete specification", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("DOC002", result.stderr)
+
+    def test_commit_message_uses_staged_dispatcher(self):
+        self.spec.write_text(self.valid_spec)
+        self.git("add", ".")
+        (self.repo / "scripts/checks/run.py").write_text("raise SystemExit(0)\n")
+        result = self.git("commit", "-m", "bad message", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("GIT001", result.stderr)
 
 
 if __name__ == "__main__":
