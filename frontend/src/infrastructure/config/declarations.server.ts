@@ -76,7 +76,7 @@ function convert(raw: string, defaultValue: unknown, required: boolean): unknown
   return parseJson(raw)
 }
 
-export function resolveDeclarations(data: ConfigObject, local: Environment, system: Environment) {
+function validateKeys(data: ConfigObject, local: Environment, system: Environment) {
   const named = describe(data)
   const paths = new Set<string>()
   for (const leaf of leaves(data)) paths.add(temporaryName(leaf.path))
@@ -88,27 +88,34 @@ export function resolveDeclarations(data: ConfigObject, local: Environment, syst
   for (const key of Object.keys(system)) {
     if (key.startsWith(PREFIX) && !paths.has(key)) throw new Error('unknown temporary configuration path: '+key)
   }
+}
+
+function resolvedValue(leaf: Leaf, local: Environment, system: Environment): unknown {
+  const item = declaration(leaf.value)
+  let defaultValue = leaf.value
+  let required = false
+  if (item) {
+    defaultValue = item.defaultValue
+    required = item.defaultText === undefined
+  }
+  let raw: string | undefined
+  const alias = temporaryName(leaf.path)
+  for (const source of [local,system]) {
+    if (item && source[item.name] !== undefined) raw = source[item.name]
+    if (source[alias] !== undefined) raw = source[alias]
+  }
+  if (raw === undefined) {
+    if (required) throw new Error('missing configuration variable: '+item?.name)
+    return defaultValue
+  }
+  try { return convert(raw, defaultValue, required) }
+  catch { throw new Error('invalid configuration field: '+leaf.path.join('.')) }
+}
+
+export function resolveDeclarations(data: ConfigObject, local: Environment, system: Environment) {
+  validateKeys(data,local,system)
   for (const leaf of leaves(data)) {
-    const item = declaration(leaf.value)
-    let defaultValue = leaf.value
-    let required = false
-    if (item) {
-      defaultValue = item.defaultValue
-      required = item.defaultText === undefined
-    }
-    let raw: string | undefined
-    for (const source of [local,system]) {
-      if (item && source[item.name] !== undefined) raw = source[item.name]
-      const alias = temporaryName(leaf.path)
-      if (source[alias] !== undefined) raw = source[alias]
-    }
-    if (raw === undefined) {
-      if (required) throw new Error('missing configuration variable: '+item?.name)
-      leaf.parent[leaf.key] = defaultValue
-      continue
-    }
-    try { leaf.parent[leaf.key] = convert(raw, defaultValue, required) }
-    catch { throw new Error('invalid configuration field: '+leaf.path.join('.')) }
+    leaf.parent[leaf.key] = resolvedValue(leaf,local,system)
   }
 }
 

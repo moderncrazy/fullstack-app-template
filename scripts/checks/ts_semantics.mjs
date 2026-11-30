@@ -32,22 +32,31 @@ function hiddenCall(node) {
 function inlineEvent(node) {
   if(!ts.isJsxAttribute(node) || !/^on[A-Z]/.test(node.name.getText())) return false
   if(!node.initializer || !ts.isJsxExpression(node.initializer) || !node.initializer.expression) return false
-  return functionNode(unwrap(node.initializer.expression))
+  const expression=unwrap(node.initializer.expression)
+  return functionNode(expression) || ts.isCallExpression(expression)
 }
 
-function naming(node,source) {
+function typeNameError(node) {
   if(ts.isClassDeclaration(node) || ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node) || ts.isEnumDeclaration(node)) {
     if(node.name && !PASCAL.test(node.name.text)) return 'TS005: type/class names must be PascalCase'
   }
-  if(functionNode(node)) {
-    const name=functionName(node,source)
-    if(name!=='<callback>' && !CAMEL.test(name) && !PASCAL.test(name)) return 'TS005: function name must be camelCase or PascalCase for components'
-  }
+  return ''
+}
+
+function variableNameError(node) {
   if(ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
     const name=node.name.text
     if(name!=='_' && !CAMEL.test(name) && !PASCAL.test(name) && !CONSTANT.test(name)) return 'TS005: invalid variable naming convention'
   }
   return ''
+}
+
+function naming(node,source) {
+  if(functionNode(node)) {
+    const name=functionName(node,source)
+    if(name!=='<callback>' && !CAMEL.test(name) && !PASCAL.test(name)) return 'TS005: function name must be camelCase or PascalCase for components'
+  }
+  return typeNameError(node) || variableNameError(node)
 }
 
 function* syntaxErrors(node) {

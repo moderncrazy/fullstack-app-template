@@ -55,17 +55,26 @@ function networkLayer(layer) {
   return layer==='domain' || layer==='components'
 }
 
+function technicalImportError(source,target) {
+  if(['shared','infrastructure'].includes(source.layer) && target.feature) return 'ARCH104: shared/infrastructure must not depend on business modules'
+  if(source.layer==='shared' && target.layer==='infrastructure') return 'ARCH104: shared must not depend on infrastructure'
+  if(source.layer==='routes' && target.feature && target.layer!=='public') return 'ARCH103: route must use public feature entry'
+  return ''
+}
+
+function businessImportError(source,target,targetPath) {
+  if(!source.feature) return ''
+  if(target.feature && source.feature!==target.feature && target.layer!=='public') return 'ARCH103: cross-module dependency must use public entry'
+  if(networkLayer(source.layer) && (target.layer==='api' || targetPath.startsWith('infrastructure/http/'))) return 'ARCH104: component/domain must not implement direct network access'
+  if(['domain','types','constants'].includes(source.layer) && target.feature===source.feature && ['pages','components','hooks','stores','api'].includes(target.layer)) return 'ARCH104: forbidden lower-to-upper dependency'
+  return ''
+}
+
 function forbiddenImport(sourcePath,targetPath) {
   const source=location(sourcePath)
   const target=location(targetPath)
-  if(['shared','infrastructure'].includes(source.layer) && target.feature) return 'ARCH104: shared/infrastructure must not depend on business modules'
-  if(source.layer==='shared' && target.layer==='infrastructure') return 'ARCH104: shared must not depend on infrastructure'
-  if(source.feature && target.feature && source.feature!==target.feature && target.layer!=='public') return 'ARCH103: cross-module dependency must use public entry'
-  if(source.layer==='routes' && target.feature && target.layer!=='public') return 'ARCH103: route must use public feature entry'
-  if(source.feature && networkLayer(source.layer) && (target.layer==='api' || targetPath.startsWith('infrastructure/http/'))) return 'ARCH104: component/domain must not implement direct network access'
-  if(source.feature && ['domain','types','constants'].includes(source.layer) && target.feature===source.feature && ['pages','components','hooks','stores','api'].includes(target.layer)) return 'ARCH104: forbidden lower-to-upper dependency'
   if(sourcePath.endsWith('/index.ts') && targetPath.includes('.server.')) return 'ARCH104: browser public entry must not export private server code'
-  return ''
+  return technicalImportError(source,target) || businessImportError(source,target,targetPath)
 }
 
 function directNetworkErrors(path,source) {

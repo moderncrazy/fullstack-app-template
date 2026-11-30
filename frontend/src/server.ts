@@ -68,6 +68,7 @@ export default createServerEntry({
    *     result telemetry HTTP status
    *   branch page_request
    *     boundary TanStack Start request handler
+   *     result SSR or route HTTP response
    *   branch unexpected_error
    *     step frontend.infrastructure.logging.requestLog.server.safeStack
    *     step frontend.infrastructure.http.responses.unexpectedErrorResponse
