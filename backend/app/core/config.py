@@ -10,7 +10,7 @@ import yaml
 from pydantic import ValidationError, model_validator
 
 from app.core.config_declarations import ConfigurationError, resolve
-from app.core.config_models import AppSettings, ConfigModel, DatabaseSettings, LoggingSettings, TelemetrySettings
+from app.infrastructure.config.models import AppSettings, ConfigModel, DatabaseSettings, LoggingSettings, TelemetrySettings
 
 APP_ROOT = Path(__file__).resolve().parents[2]
 

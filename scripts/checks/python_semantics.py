@@ -50,25 +50,37 @@ def function_name_ok(name):
     return bool(SNAKE.fullmatch(name) or re.fullmatch(r"__[a-z][a-z0-9_]*__", name))
 
 
+def control_diagnostics(node):
+    if isinstance(node, ast.Expr) and isinstance(node.value, ast.BoolOp):
+        if any(isinstance(child, ast.Call) for child in ast.walk(node.value)):
+            yield "PY009: do not hide side effects in short-circuit expressions"
+    if isinstance(node, ast.ExceptHandler):
+        if node.body and all(isinstance(child, ast.Pass) for child in node.body):
+            yield "PY010: exception swallowed without handling"
+
+
+def naming_diagnostics(node):
+    if isinstance(node, FUNCTIONS) and not function_name_ok(node.name):
+        yield "PY011: function names must be snake_case"
+    if isinstance(node, ast.ClassDef) and not PASCAL.fullmatch(node.name):
+        yield "PY011: class names must be PascalCase"
+    if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+        if node.id != "_" and not any(pattern.fullmatch(node.id) for pattern in (SNAKE, PASCAL, CONSTANT)):
+            yield "PY011: identifier must follow Python naming conventions"
+
+
+def type_diagnostics(node, aliases, qualified, business):
+    for label, annotation in annotations(node):
+        if business and annotation is None:
+            yield f"PY008: missing explicit type for {label}"
+        elif invalid_annotation(annotation, aliases, qualified):
+            yield f"PY008: use a concrete parameterized type for {label}"
+
+
 def inspect_semantics(tree, aliases, qualified, business=False, application=False):
     for node in ast.walk(tree):
-        if isinstance(node, ast.Expr) and isinstance(node.value, ast.BoolOp):
-            if any(isinstance(child, ast.Call) for child in ast.walk(node.value)):
-                yield node.lineno, "PY009: do not hide side effects in short-circuit expressions"
-        if isinstance(node, ast.ExceptHandler):
-            if node.body and all(isinstance(child, ast.Pass) for child in node.body):
-                yield node.lineno, "PY010: exception swallowed without handling"
-        if not (business or application):
-            continue
-        if isinstance(node, FUNCTIONS) and not function_name_ok(node.name):
-            yield node.lineno, "PY011: function names must be snake_case"
-        if isinstance(node, ast.ClassDef) and not PASCAL.fullmatch(node.name):
-            yield node.lineno, "PY011: class names must be PascalCase"
-        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
-            if node.id != "_" and not any(pattern.fullmatch(node.id) for pattern in (SNAKE, PASCAL, CONSTANT)):
-                yield node.lineno, "PY011: identifier must follow Python naming conventions"
-        for label, annotation in annotations(node):
-            if business and annotation is None:
-                yield node.lineno, f"PY008: missing explicit type for {label}"
-            elif invalid_annotation(annotation, aliases, qualified):
-                yield node.lineno, f"PY008: use a concrete parameterized type for {label}"
+        line = getattr(node, "lineno", 0)
+        yield from ((line, message) for message in control_diagnostics(node))
+        if business or application:
+            yield from ((line, message) for message in naming_diagnostics(node))
+            yield from ((line, message) for message in type_diagnostics(node, aliases, qualified, business))

@@ -13,6 +13,7 @@ PYTHON = sys.executable
 COMMANDS = {
     "docs": [PYTHON, "scripts/checks/documents.py"],
     "python-rules": [PYTHON, "scripts/checks/python_rules.py"],
+    "python-dependencies": [PYTHON, "scripts/checks/python_dependencies.py"],
     "python-types": [".venv/bin/python", "-m", "mypy"],
     "config-python": [PYTHON, "scripts/checks/configuration.py"],
     "config-backend": ["backend/.venv/bin/python", "scripts/checks/configuration_backend.py"],
@@ -28,7 +29,7 @@ COMMANDS = {
 }
 STATIC = tuple(task for task in COMMANDS if task not in ("backend-tests", "frontend-tests"))
 TESTS = ("backend-tests", "frontend-tests")
-BACKEND = {"python-rules", "python-types", "config-python", "config-backend", "api", "schema", "backend-tests"}
+BACKEND = {"python-rules", "python-dependencies", "python-types", "config-python", "config-backend", "api", "schema", "backend-tests"}
 FRONTEND = {"api", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
 
 

@@ -5,27 +5,39 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def python_violations(source: str) -> list[int]:
-    tree = ast.parse(source)
+ENV_NAMES = {"getenv", "environ", "environb", "getenvb", "putenv", "unsetenv"}
+
+
+def os_aliases(tree):
     aliases = {"os"}
-    imported = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name == "os":
                     aliases.add(alias.asname or alias.name)
-        if isinstance(node, ast.ImportFrom) and node.module == "os":
-            for alias in node.names:
-                if alias.name in {"getenv", "environ", "environb", "getenvb", "putenv", "unsetenv"}:
-                    imported.add(alias.asname or alias.name)
+    return aliases
+
+
+def env_import(node):
+    return isinstance(node, ast.ImportFrom) and node.module == "os" and any(
+        alias.name in ENV_NAMES for alias in node.names
+    )
+
+
+def env_attribute(node, aliases):
+    return (
+        isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
+        and node.value.id in aliases and node.attr in ENV_NAMES
+    )
+
+
+def python_violations(source: str) -> list[int]:
+    tree = ast.parse(source)
+    aliases = os_aliases(tree)
     lines = set()
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module == "os":
-            if any((alias.asname or alias.name) in imported for alias in node.names):
-                lines.add(node.lineno)
-        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
-            if node.value.id in aliases and node.attr in {"getenv", "environ", "environb", "getenvb", "putenv", "unsetenv"}:
-                lines.add(node.lineno)
+        if env_import(node) or env_attribute(node, aliases):
+            lines.add(node.lineno)
     return sorted(lines)
 
 

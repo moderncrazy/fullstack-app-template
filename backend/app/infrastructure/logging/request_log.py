@@ -15,7 +15,7 @@ from fastapi import Request
 from opentelemetry import trace
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.config_models import LoggingSettings
+from app.infrastructure.config.models import LoggingSettings
 from app.infrastructure.logging.parameters import BodyCapture, query_fields
 from app.infrastructure.responses import error_response
 

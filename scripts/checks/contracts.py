@@ -41,7 +41,7 @@ STRUCTURAL_ALTER = (
 )
 
 
-def check_final_ddl(statement: object, path: Path) -> None:
+def check_ddl_statement_kind(statement: object, path: Path) -> None:
     if isinstance(statement, sql.CreateTableAsStmt) and statement.objtype.name == "OBJECT_TABLE":
         raise ValueError(f"DB004: {path}: CREATE TABLE must explicitly list final fields")
     if isinstance(statement, sql.RenameStmt) and statement.renameType.name in {"OBJECT_TABLE", "OBJECT_COLUMN"}:
@@ -50,17 +50,25 @@ def check_final_ddl(statement: object, path: Path) -> None:
         raise ValueError(f"DB004: {path}: DROP TABLE is not a final structure definition")
     if isinstance(statement, sql.AlterObjectSchemaStmt) and statement.objectType.name == "OBJECT_TABLE":
         raise ValueError(f"DB004: {path}: declare the final schema in CREATE TABLE")
+    if isinstance(statement, (sql.DoStmt, sql.ExecuteStmt)):
+        raise ValueError(f"DB004: {path}: dynamic DDL cannot define the final structure")
+
+
+def check_create_table(statement: sql.CreateStmt, path: Path) -> None:
+    if statement.inhRelations or statement.ofTypename or statement.partbound:
+        raise ValueError(f"DB004: {path}: inherited or implicit table fields are not supported")
+    if any(isinstance(item, sql.TableLikeClause) for item in statement.tableElts or ()):
+        raise ValueError(f"DB004: {path}: LIKE does not explicitly list final table fields")
+
+
+def check_final_ddl(statement: object, path: Path) -> None:
+    check_ddl_statement_kind(statement, path)
     if isinstance(statement, sql.AlterTableStmt):
         for command in statement.cmds:
             if command.subtype.name.startswith(STRUCTURAL_ALTER):
                 raise ValueError(f"DB004: {path}: declare the final field set in CREATE TABLE")
-    if isinstance(statement, (sql.DoStmt, sql.ExecuteStmt)):
-        raise ValueError(f"DB004: {path}: dynamic DDL cannot define the final structure")
     if isinstance(statement, sql.CreateStmt):
-        if statement.inhRelations or statement.ofTypename or statement.partbound:
-            raise ValueError(f"DB004: {path}: inherited or implicit table fields are not supported")
-        if any(isinstance(item, sql.TableLikeClause) for item in statement.tableElts or ()):
-            raise ValueError(f"DB004: {path}: LIKE does not explicitly list final table fields")
+        check_create_table(statement, path)
 
 
 def schema_tables(path: Path) -> dict[str, Counter]:
@@ -79,28 +87,35 @@ def schema_tables(path: Path) -> dict[str, Counter]:
     return tables
 
 
+def dao_definition(cls: ast.ClassDef, path: Path) -> tuple[str, Counter] | None:
+    fields: Counter = Counter()
+    names = []
+    for node in cls.body:
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            if node.target.id == "__tablename__":
+                names.append(node.value)
+            else:
+                fields[node.target.id] += 1
+        if isinstance(node, ast.Assign):
+            if any(isinstance(target, ast.Name) and target.id == "__tablename__" for target in node.targets):
+                names.append(node.value)
+    if not names:
+        return None
+    if len(names) != 1 or not isinstance(names[0], ast.Constant) or not isinstance(names[0].value, str) or not names[0].value:
+        raise ValueError(f"DB002: {path}:{cls.lineno}: expected one literal __tablename__")
+    return names[0].value.removeprefix("public."), fields
+
+
 def dao_tables(directory: Path) -> dict[str, Counter]:
     tables: dict[str, Counter] = {}
     for path in directory.glob("*/repositories/**/*.py"):
         for cls in ast.walk(ast.parse(path.read_text())):
             if not isinstance(cls, ast.ClassDef):
                 continue
-            fields: Counter = Counter()
-            names = []
-            for node in cls.body:
-                if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-                    if node.target.id == "__tablename__":
-                        names.append(node.value)
-                    else:
-                        fields[node.target.id] += 1
-                if isinstance(node, ast.Assign):
-                    if any(isinstance(target, ast.Name) and target.id == "__tablename__" for target in node.targets):
-                        names.append(node.value)
-            if not names:
+            definition = dao_definition(cls, path)
+            if definition is None:
                 continue
-            if len(names) != 1 or not isinstance(names[0], ast.Constant) or not isinstance(names[0].value, str) or not names[0].value:
-                raise ValueError(f"DB002: {path}:{cls.lineno}: expected one literal __tablename__")
-            name = names[0].value.removeprefix("public.")
+            name, fields = definition
             if name in tables:
                 raise ValueError(f"DB002: {path}:{cls.lineno}: duplicate DAO {name}")
             tables[name] = fields

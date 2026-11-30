@@ -3,7 +3,7 @@ from urllib.parse import urlencode
 
 from starlette.types import Message
 
-from app.core.config_models import LoggingSettings
+from app.infrastructure.config.models import LoggingSettings
 
 REDACTED = "[REDACTED]"
 

@@ -105,7 +105,7 @@ def convert(raw: str, default: object, required: bool) -> object:
     return parse_json(raw)
 
 
-def resolve(data: dict[str, object], local: Mapping[str, str], system: Mapping[str, str]) -> None:
+def check_environment_keys(data: dict[str, object], local: Mapping[str, str], system: Mapping[str, str]) -> None:
     named = describe(data)
     paths = {temporary_name(path) for _, _, path, _ in leaves(data)}
     for key in local:
@@ -114,31 +114,36 @@ def resolve(data: dict[str, object], local: Mapping[str, str], system: Mapping[s
     for key in system:
         if key.startswith(PREFIX) and key not in paths:
             raise ConfigurationError(f"unknown temporary configuration path: {key}")
+
+
+def resolved_value(original: object, path: tuple[str, ...], local: Mapping[str, str], system: Mapping[str, str]) -> object:
+    item = declaration(original)
+    default = original
+    required = False
+    if item is not None:
+        default = item.default
+        required = item.default_text is None
+    raw = None
+    alias = temporary_name(path)
+    for source in (local, system):
+        if item is not None and item.name in source:
+            raw = source[item.name]
+        if alias in source:
+            raw = source[alias]
+    if raw is None:
+        if required and item is not None:
+            raise ConfigurationError(f"missing configuration variable: {item.name}")
+        return default
+    try:
+        return convert(raw, default, required)
+    except ValueError:
+        raise ConfigurationError("invalid configuration field: " + ".".join(path)) from None
+
+
+def resolve(data: dict[str, object], local: Mapping[str, str], system: Mapping[str, str]) -> None:
+    check_environment_keys(data, local, system)
     for parent, key, path, original in leaves(data):
-        item = declaration(original)
-        default = original
-        required = False
-        if item is not None:
-            default = item.default
-            required = item.default_text is None
-        raw = None
-        for source in (local, system):
-            if item is not None and item.name in source:
-                raw = source[item.name]
-            alias = temporary_name(path)
-            if alias in source:
-                raw = source[alias]
-        if raw is None:
-            if required:
-                if item is None:
-                    raise ConfigurationError("invalid required configuration declaration")
-                raise ConfigurationError(f"missing configuration variable: {item.name}")
-            parent[key] = default
-            continue
-        try:
-            parent[key] = convert(raw, default, required)
-        except ValueError:
-            raise ConfigurationError("invalid configuration field: " + ".".join(path)) from None
+        parent[key] = resolved_value(original, path, local, system)
 
 
 def example_value(item: Declaration) -> str:
