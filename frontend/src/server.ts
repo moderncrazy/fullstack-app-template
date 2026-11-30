@@ -1,7 +1,7 @@
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry'
 import { context, propagation, SpanKind, trace } from '@opentelemetry/api'
 import { randomUUID } from 'node:crypto'
-import { logEvent, redactUrl } from './infrastructure/requestLog.server'
+import { logEvent, redactUrl, safeStack } from './infrastructure/requestLog.server'
 import { proxyReadiness } from './infrastructure/statusProxy.server'
 
 const tracer = trace.getTracer('frontend-server')
@@ -62,9 +62,9 @@ export default createServerEntry({
           response = await handler.fetch(request, options)
         }
       } catch (error) {
-        let stack: string[] = []
-        if (error instanceof Error && error.stack) stack = error.stack.split('\n').slice(1)
-        logEvent('unhandled_exception', 'Unhandled request exception', { request_id: requestId, stack })
+        logEvent('unhandled_exception', 'Unhandled request exception', {
+          request_id: requestId, stack: safeStack(error),
+        })
         response = new Response('服务内部错误', { status: 500 })
       }
       const headers = new Headers(response.headers)

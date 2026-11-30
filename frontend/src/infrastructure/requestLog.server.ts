@@ -62,3 +62,13 @@ export function redactUrl(url: URL) {
   if (query.size > 0) path += `?${query}`
   return { url: path, params }
 }
+
+export function safeStack(error: unknown): string[] {
+  if (!(error instanceof Error) || !error.stack) return []
+  const locations: string[] = []
+  for (const frame of error.stack.split('\n').slice(1)) {
+    const match = /^\s+at .*[/\\]([\w.-]+\.[cm]?[jt]sx?):(\d+):(\d+)\)?$/.exec(frame)
+    if (match) locations.push(`${match[1]}:${match[2]}:${match[3]}`)
+  }
+  return locations
+}
