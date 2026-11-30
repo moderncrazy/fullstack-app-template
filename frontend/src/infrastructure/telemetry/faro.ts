@@ -1,6 +1,6 @@
 import { initializeFaro, SessionInstrumentation, ErrorsInstrumentation, PerformanceInstrumentation, ConsoleInstrumentation, ViewInstrumentation } from '@grafana/faro-web-sdk'
 import { TracingInstrumentation } from '@grafana/faro-web-tracing'
-import { getPublicSettings } from '../config/settings.client'
+import { getPublicSettings } from '../config/settings.public'
 import type { PublicSettings } from '../config/settings.schema'
 
 let initialization: Promise<PublicSettings | null> | undefined

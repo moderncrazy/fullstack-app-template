@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BOOTSTRAP_TIMEOUT_MS } from '../../../infrastructure/config/settings.client'
+import { BOOTSTRAP_TIMEOUT_MS } from '../../../infrastructure/config/settings.public'
 import { initializeBrowserTracing } from '../../../infrastructure/telemetry/faro'
 import { readReadiness, type Readiness } from '../api/readReadiness'
 
@@ -14,8 +14,8 @@ export function StatusPage() {
    *   boundary AbortController.abort (superseded refresh)
    *   step frontend.infrastructure.telemetry.faro.initializeBrowserTracing
    *     step frontend.infrastructure.telemetry.faro.initialize
-   *       step frontend.infrastructure.config.settings.client.getPublicSettings
-   *         step frontend.infrastructure.config.settings.client.fetchPublicSettings
+   *       step frontend.infrastructure.config.settings.public.getPublicSettings
+   *         step frontend.infrastructure.config.settings.public.fetchPublicSettings
    *         boundary GET /api/telemetry
    *       boundary Faro initialize (optional, failure degrades)
    *   branch cancelled
