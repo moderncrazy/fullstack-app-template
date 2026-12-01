@@ -35,7 +35,7 @@ export function* handwrittenSources(root=ROOT) {
       if (!GENERATED.has(relative(root,path))) yield parseSource(path)
     }
   }
-  for (const path of ['frontend/vite.config.ts','frontend/playwright.config.ts','frontend/instrumentation.mjs']) {
+  for (const path of ['frontend/vite.config.ts','frontend/playwright.config.ts','frontend/vitest.config.ts','frontend/instrumentation.mjs']) {
     const absolute = join(root,path)
     if (existsSync(absolute)) yield parseSource(absolute)
   }
