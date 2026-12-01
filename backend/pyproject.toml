@@ -12,6 +12,7 @@ dependencies = [
   "opentelemetry-exporter-otlp-proto-http>=1.32,<2",
   "opentelemetry-instrumentation-fastapi>=0.53b0,<1",
   "opentelemetry-instrumentation-psycopg>=0.53b0,<1",
+  "python-multipart>=0.0.20,<1",
 ]
 
 [dependency-groups]
@@ -21,6 +22,8 @@ dev = [
     "pglast>=7,<9",
     "mypy>=1.18,<2",
     "types-pyyaml>=6,<7",
+    "openapi-spec-validator>=0.7,<0.9",
+    "jsonschema>=4,<5",
 ]
 
 [tool.pytest.ini_options]
