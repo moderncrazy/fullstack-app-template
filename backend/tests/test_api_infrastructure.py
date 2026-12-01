@@ -1,5 +1,8 @@
 """Public API infrastructure target regressions; no production business routes."""
 from typing import Annotated
+from enum import Enum
+from uuid import UUID
+from datetime import date, time
 from decimal import Decimal
 from datetime import datetime, UTC
 
@@ -13,7 +16,8 @@ from app.main import create_app
 from app.infrastructure.schemas.requests import RequestBody, RequestQuery
 from app.infrastructure.schemas.responses import SuccessResponse, EmptySuccessResponse
 from app.infrastructure.schemas.pagination import PaginationQuery, Pagination, PaginatedData, CursorPaginationQuery
-from app.infrastructure.schemas.data_types import BigIntId, DecimalString, UtcDateTime
+from app.infrastructure.schemas.data_types import BigIntId, BigIntIdResponse, DecimalString, UtcDateTime, ApiDate, ApiTime, ApiUuid
+from pydantic import Field
 from app.infrastructure.errors.definitions import VALIDATION_ERROR, INTERNAL_ERROR, SERVICE_UNAVAILABLE
 from app.infrastructure.errors.exceptions import BusinessError
 
@@ -101,3 +105,38 @@ def test_public_errors_and_real_http(tmp_path):
                                    "message": SERVICE_UNAVAILABLE.message}
         assert response.headers["x-request-id"]
     assert INTERNAL_ERROR.code == 100009
+
+
+class FixtureStatus(str, Enum):
+    READY = "ready"
+    PENDING = "pending"
+
+
+class WireRequest(RequestBody):
+    on_date: ApiDate
+    at_time: ApiTime
+    reference: ApiUuid
+    status: Annotated[FixtureStatus, Field(strict=False)]
+
+
+class IdResponse(BaseModel):
+    object_id: BigIntIdResponse
+
+
+def test_wire_dates_uuid_enum_and_internal_response_id():
+    inputs = {"on_date": "2026-12-01", "at_time": "10:30:00",
+              "reference": "550e8400-e29b-41d4-a716-446655440000", "status": "ready"}
+    value = WireRequest.model_validate(inputs)
+    assert value.on_date == date(2026, 12, 1)
+    assert value.at_time == time(10, 30)
+    assert value.reference == UUID(inputs["reference"])
+    assert value.status == FixtureStatus.READY
+    assert value.model_dump(mode="json") == inputs
+    for field, invalid in [("on_date", 1764547200), ("at_time", 37800), ("reference", 123), ("status", "unknown")]:
+        with pytest.raises(ValidationError):
+            WireRequest.model_validate({**inputs, field: invalid})
+    response = IdResponse(object_id=9223372036854775807)
+    assert response.model_dump(mode="json") == {"object_id": "9223372036854775807"}
+    with pytest.raises(ValidationError):
+        IdResponse(object_id=9223372036854775808)
+    assert IdResponse.model_json_schema(mode="serialization")["properties"]["object_id"]["type"] == "string"
