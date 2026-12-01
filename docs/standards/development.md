@@ -142,7 +142,7 @@ Python 应用运行 mypy strict；手写 Any 由 AST 拦截，不误判 Pydantic
 函数有效行统计排除空行、注释、docstring/JSDoc、独立嵌套函数；圈复杂度按条件、循环、异常分支等静态控制节点与逻辑分支计数；嵌套按控制结构深度统计，阈值按 DEV-04。生成文件明确排除 frontend/src/routeTree.gen.ts、frontend/src/shared/api/generated.ts；不扫描依赖安装目录或构建产物。预警不等于阻断。
 @chain/@flow 按静态可识别 HTTP/公开 Service/事件与代理入口检查，已声明的 @logic/@concurrency 检查结构与引用；不能通过 AST 证明所有真实调用与业务分支完整、业务方法是否应标记、并发策略正确性、异常处理语义，仍按 DEV-06 评审。
 统一入口为 `make check`、`make test`、`make verify`。配置、文档链接、OpenAPI 运行时结构与生成类型、Schema/DAO 映射、正式单元测试、真实 PG/容器及浏览器验收继续执行。
-Wiki 确定性结构、索引、模块映射及引用门禁见 [需求规范](requirements.md) REQ-11；API/数据库专项规则（事项04/05）、测试引用与质量专项门禁（事项06）仍待各事项完成。不将静态检查视为全部业务语义已验证。
+Wiki 确定性结构、索引、模块映射及引用门禁见 [需求规范](requirements.md) REQ-11；API 确定性设计、实现、调用门禁及兼容性预警见 [API 规范](api.md)；数据库专项规则（事项05）、测试引用与质量专项门禁（事项06）仍待各事项完成。不将静态检查视为全部业务语义已验证。
 
 ## DEV-13 Git Hooks
 

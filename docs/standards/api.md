@@ -87,7 +87,7 @@ Wiki 以 operationId:order_cancel 引用现行接口，复用 WIKI013；不复�
 | 100013 | PAYLOAD_TOO_LARGE | 413 | 请求过大 |
 | 100014 | UNSUPPORTED_MEDIA_TYPE | 415 | 媒体类型不支持 |
 
-公共定义在 infrastructure/errors，业务定义在所属模块 domain/errors.py，使用统一强类型 ErrorDefinition（code、type、http_status、message）。业务代码 raise BusinessError(已定义错误)，全局异常处理转换为统一响应；不在 Service/Domain 构造 HTTPException/JSONResponse 或硬编码业务错误码。未知异常公开通用消息。code 与 error.type 项目级唯一，不重用已废弃编号。提示文案变化保留编号/type；语义变化新分配，状态码变化需影响分析。Git 保留历史，不维护另一份 Markdown 或数据库错误清单；OpenAPI 明确各接口适用错误码、type、HTTP 状态并与代码定义校验。前端依据生成契约处理必要异常，默认 message 作为提示依据。旧模板中非六位的技术错误码在本事项迁移为已确认公共编号，不新建业务错误码。
+公共定义在 infrastructure/errors，业务定义在所属模块 domain/errors.py，使用统一强类型 ErrorDefinition（code、type、http_status、message）。业务代码 raise BusinessError(已定义错误)，全局异常处理转换为统一响应；不在 Service/Domain 构造 HTTPException/JSONResponse 或硬编码业务错误码。未知异常公开通用消息。code 与 error.type 项目级唯一，不重用已废弃编号。提示文案变化保留编号/type；语义变化新分配，状态码变化需影响分析。Git 保留历史，不维护另一份 Markdown 或数据库错误清单；OpenAPI 明确各接口适用错误码、type、HTTP 状态并与代码定义校验。前端依据生成契约处理必要异常，默认 message 作为提示依据。技术实现：各错误响应使用 x-error-codes 声明 code/type，HTTP 状态由所属 responses key 决定；顶层 x-public-errors 声明公共 code/type/http_status，与公共代码定义双向校验，供前端生成公共错误常量。它是同一 OpenAPI 契约的一部分，不新建错误清单。旧模板中非六位的技术错误码在本事项迁移为已确认公共编号，不新建业务错误码。
 
 ## API-07 分页、排序、过滤（Q8）
 
@@ -156,7 +156,7 @@ BFF 后端调用用强类型 Client；纯代理保留状态、响应语义、Req
 
 L1 设计规范，L2 YAML 对 FastAPI 运行时 OpenAPI 完整结构比较（含描述、tags、参数、schema、headers、security 等，仅忽略对象键顺序与序列化格式），L3 前端生成及调用静态约束，L4 真实 HTTP 请求/响应验证。运行时差异输出 MISSING / UNEXPECTED / MISMATCH、准确路径/操作、设计及实际值；不得以忽略真实字段掩盖漂移。
 
-提供 make api-check、make api-generate（仅 YAML→前端）、make check、make verify；设计阶段支持单独设计检查，不要求尚未实施的运行时已一致；完整门禁不能跳过 L2。API YAML、后端 API/schema、前端调用、检查器及相关配置变更按影响触发检查；Wiki 引用、CHAIN004、前端依赖及类型检查复用。Hooks 校验暂存快照，CI 全量。运行时契约测试使用隔离合成接口验证实际状态/JSON/schema/媒体类型/请求头/序列化/协议；不自动调用全部写接口，业务测试覆盖率在事项 06 确认。
+提供 make api-check、make api-design-check、make api-generate（仅 YAML→前端类型及公共错误常量）、make check、make verify；设计阶段支持单独设计检查，不要求尚未实施的运行时已一致；完整门禁不能跳过 L2。API YAML、后端 API/schema、前端调用、检查器及相关配置变更按影响触发检查；Wiki 引用、CHAIN004、前端依赖及类型检查复用。Hooks 校验暂存快照，CI 全量。运行时契约测试使用隔离合成接口验证实际状态/JSON/schema/媒体类型/请求头/序列化/协议；不自动调用全部写接口，业务测试覆盖率在事项 06 确认。
 
 ## API-16 确定性门禁（Q19）
 
@@ -203,3 +203,5 @@ L1 设计规范，L2 YAML 对 FastAPI 运行时 OpenAPI 完整结构比较（含
 ## API-20 实施及验收（Q23）
 
 以事项 04 独立 Spec 的 TECH-AC-001–013 为验收依据，单实施分支、单 PR；每组新增能力真实红绿验证，不弱化既有测试、权威契约或门禁。业务表/接口只用隔离合成测试，不进入正式模板；运行时原有健康、数据库、日志、Trace、配置、Wiki 与部署能力保持，按已确认规范迁移技术错误码。最终须完成 Verification、PR CI、合并及 main CI。幂等/版本框架、认证、CRUD、DB 专项规则、业务测试覆盖率、工程部署专项及其他已列范围外能力不提前实施。
+
+具体工具命令、模型与协议使用约定见 [API 工具使用说明](../templates/api/usage.md)。
