@@ -14,7 +14,7 @@ SKIPS = {"pytest.skip", "pytest.xfail", "pytest.mark.skip", "pytest.mark.xfail",
 CONDITIONAL = {"pytest.mark.skipif", "unittest.skipIf", "unittest.skipUnless"}
 
 
-def test_functions(tree, aliases):
+def unittest_classes(tree, aliases):
     classes = {"unittest.TestCase", "unittest.IsolatedAsyncioTestCase"}
     nodes = [node for node in tree.body if isinstance(node, ast.ClassDef)]
     changed = True
@@ -24,12 +24,21 @@ def test_functions(tree, aliases):
             if node.name not in classes and any(qualified(base, aliases) in classes for base in node.bases):
                 classes.add(node.name)
                 changed = True
+    return classes
+
+
+def is_test_function(node):
+    return isinstance(node, FUNCTIONS) and node.name.startswith("test_")
+
+
+def test_functions(tree, aliases):
+    classes = unittest_classes(tree, aliases)
     for node in tree.body:
-        if isinstance(node, FUNCTIONS) and node.name.startswith("test_"):
+        if is_test_function(node):
             yield node, False
         if isinstance(node, ast.ClassDef) and (node.name.startswith("Test") or node.name in classes):
             for method in node.body:
-                if isinstance(method, FUNCTIONS) and method.name.startswith("test_"):
+                if is_test_function(method):
                     yield method, node.name in classes
 
 
@@ -125,20 +134,28 @@ def assertion_diagnostics(function, is_unittest):
                 yield node.lineno, "TEST006: runtime skip is not allowed"
 
 
-def skip_diagnostics(tree, aliases):
+def bare_decorators(node):
+    if not isinstance(node, (*FUNCTIONS, ast.ClassDef)):
+        return
+    for decorator in node.decorator_list:
+        if not isinstance(decorator, ast.Call):
+            yield decorator
+
+
+def skip_candidates(tree):
     # Calls cover decorators, pytestmark, parameter marks and fixture/runtime skips.
     # Bare references are checked only in decorator positions, not arbitrary imports.
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
-            message = skip_rule(node, aliases)
-            if message:
-                yield node.lineno, message
-        if isinstance(node, (*FUNCTIONS, ast.ClassDef)):
-            for decorator in node.decorator_list:
-                if not isinstance(decorator, ast.Call):
-                    message = skip_rule(decorator, aliases)
-                    if message:
-                        yield decorator.lineno, message
+            yield node
+        yield from bare_decorators(node)
+
+
+def skip_diagnostics(tree, aliases):
+    for node in skip_candidates(tree):
+        message = skip_rule(node, aliases)
+        if message:
+            yield node.lineno, message
 
 
 def inspect_source(source):
