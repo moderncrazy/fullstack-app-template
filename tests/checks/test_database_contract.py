@@ -82,3 +82,36 @@ class DatabaseContractTests(unittest.TestCase):
         self.write(self.dao, VALID)
         self.write("backend/app/infrastructure/database/dao/duplicate.py", VALID)
         self.assert_rejected("DB002")
+
+    def test_aliases_and_table_level_primary_key(self):
+        source = SCHEMA.replace("id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY", "id bigint")
+        source = source.replace("CURRENT_TIMESTAMP\n);", "CURRENT_TIMESTAMP, PRIMARY KEY (id)\n);")
+        self.write("docs/design/database/schema.sql", source)
+        model = VALID.replace("from decimal import Decimal", "from decimal import Decimal as Money\nfrom typing import Optional")
+        self.write(self.dao, model.replace("amount: Decimal", "amount: Money").replace("remark: str | None", "remark: Optional[str]"))
+        result = self.check_contract()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_extra_field_is_rejected(self):
+        self.write(self.dao, VALID + "    extra: str\n")
+        self.assert_rejected("DB003")
+
+    def test_unknown_sql_type_is_rejected(self):
+        self.write("docs/design/database/schema.sql", SCHEMA.replace("numeric(18,2)", "unmapped_type"))
+        self.write(self.dao, VALID)
+        self.assert_rejected("DB006")
+
+    def test_target_schema_rejects_data_insert(self):
+        self.write("docs/design/database/schema.sql", SCHEMA + "INSERT INTO orders(amount) VALUES (1);")
+        self.write(self.dao, VALID)
+        self.assert_rejected("DB004")
+
+    def test_schema_cannot_hide_tables_in_create_schema(self):
+        self.write("docs/design/database/schema.sql", SCHEMA + "CREATE SCHEMA hidden CREATE TABLE hidden.extra (id int);")
+        self.write(self.dao, VALID)
+        self.assert_rejected("DB004")
+
+    def test_structural_alter_still_rejected(self):
+        self.write("docs/design/database/schema.sql", SCHEMA + "ALTER TABLE orders ADD COLUMN hidden int;")
+        self.write(self.dao, VALID)
+        self.assert_rejected("DB004")
