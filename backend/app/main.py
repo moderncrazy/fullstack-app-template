@@ -9,8 +9,9 @@ from starlette.exceptions import HTTPException
 from app.core.config import Settings
 from app.features.system import router
 from app.infrastructure.logging.request_log import JsonLines, RequestLogging
-from app.infrastructure.responses import ApiError, application_error, http_error, validation_error
+from app.infrastructure.responses import application_error, http_error, validation_error
 from app.infrastructure.telemetry import configure_tracing
+from app.infrastructure.errors.exceptions import BusinessError
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -33,7 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application = FastAPI(title="Fullstack Backend", version="0.1.0", lifespan=lifespan)
     application.state.database_settings = settings.database
-    application.add_exception_handler(ApiError, application_error)
+    application.add_exception_handler(BusinessError, application_error)
     application.add_exception_handler(RequestValidationError, validation_error)
     application.add_exception_handler(HTTPException, http_error)
     application.add_middleware(RequestLogging, logger=logger)

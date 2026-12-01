@@ -18,6 +18,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.infrastructure.config.models import LoggingSettings
 from app.infrastructure.logging.parameters import BodyCapture, query_fields
 from app.infrastructure.responses import error_response
+from app.infrastructure.errors.definitions import INTERNAL_ERROR
 
 class JsonLines:
     def __init__(self, service: str, environment: str, settings: LoggingSettings) -> None:
@@ -158,7 +159,7 @@ class RequestLogging:
             )
             if response_started:
                 raise
-            response = error_response(500, 50000, "INTERNAL_ERROR", "服务内部错误")
+            response = error_response(INTERNAL_ERROR)
             await response(scope, receive_body, send_with_id)
         finally:
             route_value: object = getattr(scope.get("route"), "path", "/[unmatched]")

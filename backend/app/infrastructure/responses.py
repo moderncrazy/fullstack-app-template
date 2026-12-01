@@ -1,60 +1,47 @@
+"""HTTP boundary response construction and public exception translation."""
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
-from typing import TypeVar
 from starlette.exceptions import HTTPException
 
-
-class RequestBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
-ResponseModel = TypeVar("ResponseModel", bound=BaseModel)
-
-
-def success_response(model: type[ResponseModel], data: BaseModel, message: str = "成功") -> ResponseModel:
-    return model.model_validate({"code": 0, "data": data, "error": None, "message": message})
+from app.infrastructure.errors.definitions import (
+    ERRORS_BY_STATUS, INTERNAL_ERROR, VALIDATION_ERROR, ErrorDefinition,
+)
+from app.infrastructure.errors.exceptions import BusinessError
+from app.infrastructure.schemas.requests import RequestBody as RequestBody
+from app.infrastructure.schemas.responses import (
+    ErrorResponse as ErrorResponse, ErrorDetail, FieldError, success_response as success_response,
+)
 
 
-class FieldError(BaseModel):
-    location: list[str | int]
-    code: str
-    message: str
+REQUEST_ID = {
+    "X-Request-ID": {"description": "请求标识", "schema": {"type": "string"}},
+}
 
 
-class ErrorDetail(BaseModel):
-    type: str
-    fields: list[FieldError] | None = None
-
-
-class ErrorResponse(BaseModel):
-    code: int
-    data: None
-    error: ErrorDetail
-    message: str
-
-
-class ApiError(Exception):
-    def __init__(self, status: int, code: int, kind: str, message: str) -> None:
-        super().__init__(message)
-        self.status = status
-        self.code = code
-        self.kind = kind
-        self.message = message
+def error_declaration(*definitions: ErrorDefinition) -> dict[str, object]:
+    return {
+        "model": ErrorResponse,
+        "headers": REQUEST_ID,
+        "x-error-codes": [{"code": item.code, "type": item.type} for item in definitions],
+    }
 
 
 def error_response(
-    status: int, code: int, kind: str, message: str, fields: list[FieldError] | None = None,
+    definition: ErrorDefinition, fields: list[FieldError] | None = None, message: str | None = None,
 ) -> JSONResponse:
-    response = ErrorResponse(code=code, data=None, error=ErrorDetail(type=kind, fields=fields), message=message)
-    return JSONResponse(response.model_dump(exclude_none=True) | {"data": None}, status_code=status)
+    if message is None:
+        message = definition.message
+    response = ErrorResponse(
+        code=definition.code, data=None, error=ErrorDetail(type=definition.type, fields=fields), message=message,
+    )
+    return JSONResponse(response.model_dump(mode="json"), status_code=definition.http_status)
 
 
 async def application_error(request: Request, exc: Exception) -> JSONResponse:
-    if not isinstance(exc, ApiError):
+    if not isinstance(exc, BusinessError):
         raise TypeError("unexpected exception type at HTTP boundary") from exc
-    return error_response(exc.status, exc.code, exc.kind, exc.message)
+    return error_response(exc.definition, message=exc.message)
 
 
 async def validation_error(request: Request, exc: Exception) -> JSONResponse:
@@ -64,18 +51,14 @@ async def validation_error(request: Request, exc: Exception) -> JSONResponse:
         FieldError(location=list(item["loc"]), code=item["type"], message="字段值无效")
         for item in exc.errors()
     ]
-    return error_response(422, 10001, "VALIDATION_ERROR", "请求参数校验失败", fields)
+    return error_response(VALIDATION_ERROR, fields)
 
 
 async def http_error(request: Request, exc: Exception) -> JSONResponse:
     if not isinstance(exc, HTTPException):
         raise TypeError("unexpected exception type at HTTP boundary") from exc
-    response = error_response(exc.status_code, exc.status_code, "HTTP_ERROR", "请求失败")
+    definition = ERRORS_BY_STATUS.get(exc.status_code, INTERNAL_ERROR)
+    response = error_response(definition)
     if exc.headers:
         response.headers.update(exc.headers)
     return response
-
-
-REQUEST_ID = {
-    "X-Request-ID": {"description": "请求标识", "schema": {"type": "string"}},
-}

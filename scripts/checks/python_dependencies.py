@@ -106,13 +106,20 @@ def technical_error(source_layer, target_feature, target_layer):
     return ""
 
 
+def allowed_pure_contract(layer, target):
+    if target in {"app.infrastructure.errors.definitions", "app.infrastructure.errors.exceptions"}:
+        return True
+    return layer == "schemas" and target.startswith("app.infrastructure.schemas.")
+
+
 def business_to_technical_error(source_layer, target_layer, target):
     if target_layer in {"main", "serve", "core"}:
         return "ARCH004: business module must not depend on assembly"
     if source_layer in {"domain", "schemas"} and target_layer == "infrastructure":
-        return "ARCH004: domain/schema must not depend on infrastructure"
+        if not allowed_pure_contract(source_layer, target):
+            return "ARCH004: domain/schema must not depend on infrastructure implementation"
     if source_layer == "api" and target_layer == "infrastructure":
-        if not target.startswith(("app.infrastructure.responses", "app.infrastructure.http", "app.infrastructure.exceptions", "app.infrastructure.config")):
+        if not target.startswith(("app.infrastructure.responses", "app.infrastructure.http", "app.infrastructure.exceptions", "app.infrastructure.config", "app.infrastructure.schemas", "app.infrastructure.errors.definitions", "app.infrastructure.errors.exceptions")):
             return "ARCH004: API must not access database or technical implementation directly"
     return ""
 

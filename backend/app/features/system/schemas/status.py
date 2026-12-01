@@ -2,13 +2,12 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.infrastructure.schemas.responses import SuccessResponse
+
 
 class StatusData(BaseModel):
     status: Literal["ok", "ready"]
 
 
-class StatusResponse(BaseModel):
-    code: Literal[0]
-    data: StatusData
-    error: None
-    message: str
+class StatusResponse(SuccessResponse[StatusData]):
+    pass
