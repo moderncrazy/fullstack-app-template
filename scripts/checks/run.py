@@ -16,6 +16,7 @@ COMMANDS = {
     "wiki": ["backend/.venv/bin/python", "scripts/checks/wiki.py"],
     "wiki-tests": ["backend/.venv/bin/python", "-m", "unittest", "discover", "-s", "tests/wiki", "-v"],
     "python-rules": [PYTHON, "scripts/checks/python_rules.py"],
+    "python-tests": [PYTHON, "scripts/checks/python_tests.py"],
     "python-dependencies": [PYTHON, "scripts/checks/python_dependencies.py"],
     "python-types": [".venv/bin/python", "-m", "mypy"],
     "config-python": [PYTHON, "scripts/checks/configuration.py"],
@@ -36,7 +37,7 @@ COMMANDS = {
 }
 STATIC = tuple(task for task in COMMANDS if task not in ("backend-tests", "frontend-tests"))
 TESTS = ("backend-tests", "frontend-tests")
-BACKEND = {"wiki", "chains", "python-rules", "python-dependencies", "python-types", "config-python", "config-backend", "api", "schema", "backend-tests"}
+BACKEND = {"wiki", "chains", "python-rules", "python-tests", "python-dependencies", "python-types", "config-python", "config-backend", "api", "schema", "backend-tests"}
 FRONTEND = {"wiki", "chains", "api", "typescript-rules", "typescript-dependencies", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
 
 
