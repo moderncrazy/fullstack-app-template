@@ -1,0 +1,41 @@
+# Temporary task 06 lockfile resolution; remove after consuming the generated patch.
+name: Resolve testing dependencies
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: '0.12.2'
+      - name: Resolve frontend development dependencies
+        working-directory: frontend
+        run: npm install --package-lock-only --ignore-scripts --save-dev vitest @vitest/coverage-v8 @testing-library/react @testing-library/dom jsdom
+      - name: Resolve backend coverage dependency
+        working-directory: backend
+        run: uv add --dev --no-sync 'pytest-cov>=6,<8'
+      - name: Emit generated lockfile patch
+        run: |
+          git diff --no-color --no-ext-diff -- frontend/package.json frontend/package-lock.json backend/pyproject.toml backend/uv.lock > /tmp/testing-dependencies.patch
+          echo 'TEST_DEPENDENCY_PATCH_BEGIN'
+          cat /tmp/testing-dependencies.patch
+          echo 'TEST_DEPENDENCY_PATCH_END'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: testing-dependencies
+          path: /tmp/testing-dependencies.patch
+          retention-days: 3
