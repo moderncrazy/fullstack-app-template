@@ -14,7 +14,7 @@ API001 报告 JSON Pointer 路径、MISSING/UNEXPECTED/MISMATCH 及预期/实际
 
 普通 JSON 响应使用 SuccessResponse[具体 Data] 的独立具名子类，或 EmptySuccessResponse，显式 response_model。调用 success_response(响应类, data)。失败使用定义在 infrastructure/errors 或业务 module/domain/errors.py 的 ErrorDefinition，并 raise BusinessError(定义)。公共错误编号 100001–100014；业务模块编号由 backend/app/infrastructure/errors/module-map.yaml 显式分配，Git 可达历史防复用。接口 responses 使用 error_declaration(适用定义) 维护 model、X-Request-ID 与 x-error-codes；业务层不构造 HTTP 响应。对未确认的业务错误语义使用 grilling，不为技术模板虚构错误。
 
-x-public-errors 是唯一 OpenAPI 内公共错误元数据；代码实际定义与该声明比较，前端公共错误常量由生成器读 YAML 产生。BFF 代理不重复硬编码公共错误身份。修改错误编号需评估调用方，不能擅自升级版本。
+x-public-errors 是唯一 OpenAPI 内公共错误元数据；代码实际定义与该声明比较，前端公共错误常量 PUBLIC_ERRORS 及按 operationId 组织的 OPERATION_ERRORS 均由生成器读 YAML 产生；具体业务错误来自该接口 x-error-codes。BFF 代理不重复硬编码公共错误身份。修改错误编号需评估调用方，不能擅自升级版本。
 
 分页使用 PaginationQuery/PaginatedData、CursorPaginationQuery/CursorPaginatedData；具体 SQL、游标编码与业务上限按业务设计。不引入统一数据库查询或幂等组件。
 

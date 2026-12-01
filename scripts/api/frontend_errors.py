@@ -3,7 +3,8 @@ import argparse
 import re
 from pathlib import Path
 
-from .documents import load_contract
+from .documents import load_contract, dereference
+from .operations import operations
 from .schemas import ERROR_STATUS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,6 +43,48 @@ def error_code(entry):
     return entry["code"]
 
 
+def operation_identities(document):
+    result = {}
+    for _, _, operation, _ in operations(document):
+        identifier = operation.get("operationId", "")
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", identifier):
+            raise ValueError("API019: operationId cannot be generated")
+        entries = []
+        for status, raw in operation.get("responses", {}).items():
+            if not status.isdigit() or int(status) < 400:
+                continue
+            response = dereference(document, raw)
+            for entry in response.get("x-error-codes", []):
+                entries.append(operation_error(entry, int(status)))
+        result[identifier] = sorted(entries, key=error_code)
+    return result
+
+
+def operation_error(entry, status):
+    code, name = entry.get("code"), entry.get("type")
+    if type(code) is not int or not 100001 <= code <= 999999 or code % 1000 == 0:
+        raise ValueError("API019: invalid operation error code")
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Z][A-Z0-9_]*", name):
+        raise ValueError("API019: invalid operation error type")
+    return {"code": code, "type": name, "http_status": status}
+
+
+def render_operation_errors(document):
+    lines = ["export const OPERATION_ERRORS = {"]
+    for identifier, entries in sorted(operation_identities(document).items()):
+        lines.append("  " + identifier + ": {")
+        names = set()
+        for entry in entries:
+            code, name, status = entry["code"], entry["type"], entry["http_status"]
+            if name in names:
+                raise ValueError("API019: duplicate operation error type")
+            names.add(name)
+            lines.append(f"    {name}: {{ code: {code}, type: '{name}', httpStatus: {status} }},")
+        lines.append("  },")
+    lines.extend(["} as const", ""])
+    return lines
+
+
 def render_public_errors(document):
     lines = ["// Generated from docs/design/api/openapi.yaml. Do not edit.",
              "export const PUBLIC_ERRORS = {"]
@@ -49,6 +92,7 @@ def render_public_errors(document):
         code, name, status = entry["code"], entry["type"], entry["http_status"]
         lines.append(f"  {name}: {{ code: {code}, type: '{name}', httpStatus: {status} }},")
     lines.extend(["} as const", "", "export type PublicError = typeof PUBLIC_ERRORS[keyof typeof PUBLIC_ERRORS]", ""])
+    lines.extend(render_operation_errors(document))
     return "\n".join(lines)
 
 
