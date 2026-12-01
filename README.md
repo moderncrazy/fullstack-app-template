@@ -13,7 +13,7 @@ make up
 
 前端默认在 http://localhost:3000，后端默认在 http://localhost:8000。使用 `make down` 停止。使用 Podman 时执行 `make up COMPOSE='podman compose'`。
 
-`make init` 同时安装原生 Hooks；pre-commit 按暂存区内容执行适用门禁，commit-msg 校验提交消息；不使用 pre-push。`make check` 运行规范和契约检查，`make test` 运行正式单元测试。安装 Chromium 后，`make verify` 验证生产镜像、真实数据库、浏览器、追踪和 Hooks。CI 使用同一入口。
+`make init` 同时安装原生 Hooks；pre-commit 按暂存区内容执行适用门禁，commit-msg 校验提交消息；不使用 pre-push。`make check` 运行规范和契约检查，`make test` 运行前后端无真实资源正式测试，`make test-integration` 独立执行真实资源集成及数据库验证，`make test-check` 执行测试专项静态检查，`make coverage` 按需生成报告（无强制阈值）。安装 Chromium 后，`make verify` 验证生产镜像、真实数据库、浏览器、追踪和 Hooks。CI 使用同一入口。
 
 ## 运行配置
 
@@ -28,4 +28,6 @@ make up
 - [OpenAPI 契约](docs/design/api/openapi.yaml)
 - [PostgreSQL Schema](docs/design/database/schema.sql)
 - [数据库开发与验收](docs/templates/database/usage.md)
+- [测试规范](docs/standards/testing.md)
+- [测试使用说明](docs/templates/testing/usage.md)
 - [事项 01 规格](development/tasks/2026-11-30-fullstack-scaffold/spec.md)

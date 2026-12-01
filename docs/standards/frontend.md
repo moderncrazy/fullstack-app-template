@@ -58,3 +58,7 @@ frontend/src/
 ## FE-05 命名、类型与控制流
 模块目录 kebab-case；普通文件、方法、变量 camelCase；组件及组件文件、类型 PascalCase；常量 UPPER_SNAKE_CASE；Hook use 前缀；测试按可观察行为命名。布尔变量 is/has 等语义前缀。TypeScript strict 必须开启，禁止 any 绕过校验、无依据类型断言；外部 unknown 先收窄校验。生成 API 类型为权威契约，模块 View Model 按实际展示需求定义，不强制重复封装。
 业务事件处理使用具名函数；禁止三元和使用 &&/|| 隐藏业务副作用，允许声明式 React 条件渲染。允许 map/filter/reduce 及正常逻辑组合。复杂条件用具名函数表达。遵循通用抽象、类型与规模规则。
+
+## 前端测试
+
+遵循 [测试规范](testing.md)。保留有效 Node 测试，使用 Vitest/React Testing Library 验证前端独有逻辑与关键交互；不建设业务 UI E2E、性能测试或强制覆盖率。现有 Playwright 仅用于公共工程验收。

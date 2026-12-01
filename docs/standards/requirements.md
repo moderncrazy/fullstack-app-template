@@ -77,7 +77,7 @@ Then：拒绝取消，状态保持不变。
 ```markdown
 [RULE-ORDER-001 订单状态规则](../rules/order-status.md)
 ```
-验收项引用 FEAT-ORDER-001#AC-001；接口用 OpenAPI operationId；数据库表/字段用完整表名/table.column。引用不复制原定义。Task Spec 引用知识及 AC；历史 Spec 以其 Git 基线解释。反向引用按需提取，不手工维护 used_by。
+验收项引用 FEAT-ORDER-001#AC-001；接口用 OpenAPI operationId；数据库表/字段用完整表名/table.column。引用不复制原定义。Task Spec 引用知识及 AC；历史 Spec 以其 Git 基线解释。反向引用按需提取，不手工维护 used_by。正式业务测试按 [测试规范](testing.md) 声明 @ac 完整引用；不强制每个 AC 具有永久自动化测试。
 全局 index 为项目及模块导航，模块 index 为本模块 Feature/Flow/Rule 的摘要索引。Agent 按全局索引、模块索引、目标页面、关联知识逐级加载；不得默认全量加载。必要时全文检索补充。
 按业务语义拆分，不对 Wiki 套用代码 400 行限制。重复规则合并成权威页面，索引只放摘要。
 
@@ -118,7 +118,7 @@ draft 经确认进入 active；active 持续增量维护，废弃或合并后进
 
 ## REQ-08 开发工作流与 Task Spec（Q28–Q29）
 
-Wiki Retrieval → grilling → Wiki Update（按需）→ 增量 wiki-review（有知识变更时）→ to-spec → 独立提交需求与 Spec 基线 → 技术契约及详细设计 → tdd → Review/CI → Verification → 合并及目标分支 CI。
+Wiki Retrieval → grilling → Wiki Update（按需）→ 增量 wiki-review（有知识变更时）→ test-design → to-spec → 独立提交需求与 Spec 基线 → 技术契约及详细设计 → 适用的 tdd 或其他验证 → test-review/专项 Review/CI → Verification → 合并及目标分支 CI。
 
 先提交相关 Wiki 和 spec.md，固化业务与规格依据；实际 OpenAPI/Schema、代码与测试可在后续实现提交中维护；最后独立提交 Verification。技术问题按规范自主处理；发现业务缺失或冲突时暂停受影响部分，返回 grilling；确认变更后更新 Wiki 与 Spec，重新提交基线再继续实施。不受影响部分可继续。
 
@@ -172,7 +172,7 @@ Task Spec 记录 Problem Statement、Requirement References、Change Scope、Imp
 | WIKI015 | 代码 requirement 引用 |
 | WIKI016 | 新增或修改 Spec 中知识及 AC 引用 |
 
-Wiki 改动检查全量当前 Wiki 的确定性结构及引用关系（脚本扫描而非 LLM 全量加载）；Spec 改动检查本次任务引用；OpenAPI/Schema 改动同时检查 Wiki 技术引用；代码改动同时检查模块映射及知识引用；混合提交取并集。Hooks 检查暂存快照，CI 完整检查。结合 Git 基线校验 ID 历史与变更 Spec；不因未修改的历史 Spec 引用了后来迁移或废弃的知识而阻断。当前 Wiki 与代码、设计的现行引用必须有效。技术契约引用使用明确的 `operationId:<id>`、`table:<table>`、`field:<table.column>` 标记（已存在的实际契约）；历史 deprecated 知识中技术契约标记仅作历史依据，不要求已退役接口或字段继续存在。尚未实施的计划契约在 Spec 中说明，不伪装成现行引用。知识引用使用带 ID 的 Markdown 行内相对链接；涉及业务 AC 时在链接文本或 Spec 中使用 ID#AC-编号。
+Wiki 改动检查全量当前 Wiki 的确定性结构及引用关系（脚本扫描而非 LLM 全量加载）；Spec 改动检查本次任务引用；OpenAPI/Schema 改动同时检查 Wiki 技术引用；代码改动同时检查模块映射及知识引用；混合提交取并集。Hooks 检查暂存快照，CI 完整检查。结合 Git 基线校验 ID 历史与变更 Spec；不因未修改的历史 Spec 引用了后来迁移或废弃的知识而阻断。当前 Wiki 与代码、设计的现行引用必须有效。正式测试已声明 AC 的格式及有效性复用 Wiki 索引校验（TEST004/TEST005），Wiki 变更须同步检查现行测试引用；未声明及测试覆盖语义由 Review 判断。技术契约引用使用明确的 `operationId:<id>`、`table:<table>`、`field:<table.column>` 标记（已存在的实际契约）；历史 deprecated 知识中技术契约标记仅作历史依据，不要求已退役接口或字段继续存在。尚未实施的计划契约在 Spec 中说明，不伪装成现行引用。知识引用使用带 ID 的 Markdown 行内相对链接；涉及业务 AC 时在链接文本或 Spec 中使用 ID#AC-编号。
 
 `make wiki-check` 为专项入口，`make check` 和 `make verify` 包含门禁。不在确定性 CI 中调用 LLM。
 
