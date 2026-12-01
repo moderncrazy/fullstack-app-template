@@ -93,7 +93,7 @@ def failure_shape(document, schema):
 
 def response_json_issues(document, path, operation, code, raw, location):
     schema = dereference(document, raw)
-    if code in {200, 202}:
+    if 200 <= code < 300:
         if not success_shape(schema):
             yield error("API010", location, "success response must contain exact four-field envelope")
         allowed = {model_prefix(operation) + "Response", "EmptySuccessResponse"}

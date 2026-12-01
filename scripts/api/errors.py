@@ -69,7 +69,18 @@ def read_registry(root):
     return entries, issues
 
 
+def mapping_issues(mapping):
+    if mapping.get("system") != 100:
+        yield Issue("API012", "module-map.yaml", "public error range must be 100")
+    seen = set()
+    for module, number in mapping.items():
+        if type(number) is not int or not 100 <= number <= 999 or number in seen:
+            yield Issue("API012", "module-map.yaml", "invalid or duplicate module prefix: " + str(module))
+        seen.add(number)
+
+
 def definition_issues(entries, mapping):
+    yield from mapping_issues(mapping)
     seen_codes = set()
     seen_types = set()
     for entry in entries:

@@ -10,6 +10,9 @@ from scripts.api.documents import load_contract, validate_document
 from scripts.api.operations import operation_issues
 from scripts.api.runtime import application, runtime_contract, report_differences
 from scripts.api.compatibility import breaking_changes
+from scripts.api.schemas import schema_issues
+from scripts.api.errors import read_registry, definition_issues, contract_error_issues
+from scripts.api.error_history import historical_issues
 from scripts.wiki.git_context import repository, resolve_base, git, ensure_history
 from scripts.wiki.documents import yaml_mapping
 
@@ -22,6 +25,7 @@ def design_issues(document):
         yield from errors
         return
     yield from operation_issues(document)
+    yield from schema_issues(document)
 
 
 def compatibility_issues(root, current):
@@ -34,6 +38,17 @@ def compatibility_issues(root, current):
     if content:
         previous = yaml_mapping(content)
         yield from breaking_changes(previous, current)
+
+
+def error_policy_issues(root, document):
+    entries, issues = read_registry(root)
+    yield from issues
+    mapping = yaml_mapping((root / "backend/app/infrastructure/errors/module-map.yaml").read_text(encoding="utf-8"))
+    yield from definition_issues(entries, mapping)
+    yield from contract_error_issues(document, entries)
+    git_root = repository(root)
+    base = resolve_base(git_root)
+    yield from historical_issues(git_root, base, entries)
 
 
 def display(issue, warning=False):
@@ -51,6 +66,11 @@ def main():
             display(issue)
         if "--design" in sys.argv[1:]:
             return int(bool(issues))
+        if not issues:
+            registry_errors = list(error_policy_issues(ROOT, document))
+            for issue in registry_errors:
+                display(issue)
+            issues.extend(registry_errors)
         runtime = runtime_contract(application(ROOT))
         differences = list(report_differences(document, runtime))
         for message in differences:
