@@ -17,6 +17,7 @@ api-design-check:
 	backend/.venv/bin/python scripts/checks/api.py --design
 api-generate:
 	npm --prefix frontend run generate:api
+	backend/.venv/bin/python -m scripts.api.frontend_errors
 wiki-check:
 	python3 scripts/checks/run.py wiki
 check:

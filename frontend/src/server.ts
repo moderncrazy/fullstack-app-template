@@ -69,8 +69,9 @@ export default createServerEntry({
    *       step frontend.features.system.api.statusProxy.server.proxyReadiness
    *         step frontend.features.system.api.statusProxy.server.forward
    *           step frontend.infrastructure.config.settings.server.getServerSettings
-   *           step frontend.infrastructure.http.client.requestHttp
-   *             boundary GET /ready
+   *           step frontend.infrastructure.http.contractClient.requestContract
+   *             step frontend.infrastructure.http.client.requestHttp
+   *               boundary GET /ready
    *           branch response_received
    *             result HTTP 200, 503 or backend error
    *           branch upstream_failure

@@ -2,6 +2,7 @@ import { context, propagation, SpanKind, trace } from '@opentelemetry/api'
 import { getServerSettings } from '../../../infrastructure/config/settings.server'
 import { requestContract } from '../../../infrastructure/http/contractClient'
 import { apiError } from '../../../infrastructure/http/responses'
+import { PUBLIC_ERRORS } from '../../../shared/api/errors.generated'
 
 const tracer = trace.getTracer('frontend-server')
 
@@ -32,7 +33,7 @@ export async function proxyReadiness(): Promise<Response> {
       if (requestId) forwarded.set('x-request-id', requestId)
       return new Response(await result.arrayBuffer(), { status: result.status, headers: forwarded })
     } catch {
-      return apiError(502, 100011, 'UPSTREAM_ERROR', '无法连接后端服务')
+      return apiError(PUBLIC_ERRORS.UPSTREAM_ERROR, '无法连接后端服务')
     } finally {
       span.end()
     }

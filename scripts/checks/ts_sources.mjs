@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 export { ts }
 export const ROOT = fileURLToPath(new URL('../../',import.meta.url))
-const GENERATED = new Set(['frontend/src/routeTree.gen.ts','frontend/src/shared/api/generated.ts'])
+const GENERATED = new Set(['frontend/src/routeTree.gen.ts','frontend/src/shared/api/generated.ts','frontend/src/shared/api/errors.generated.ts'])
 const SOURCE = /\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/
 
 export function* sourcePaths(directory) {

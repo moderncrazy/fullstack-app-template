@@ -37,11 +37,9 @@ function typeRegressions(): void {
   compileFixture({ ...transport, query: { ids: ['1'] }, mediaType: 'multipart/form-data',
     body: { file: new File(['x'], 'x.txt'), title: 'fixture' } }, 'text/event-stream')
   // @ts-expect-error multipart body must contain required title
-  compileFixture({ ...transport, query: { ids: ['1'] }, mediaType: 'multipart/form-data',
-    body: { file: new File(['x'], 'x.txt') } }, 'text/event-stream')
+  compileFixture({ ...transport, query: { ids: ['1'] }, mediaType: 'multipart/form-data', body: { file: new File(['x'], 'x.txt') } }, 'text/event-stream')
   // @ts-expect-error undeclared success media
-  compileFixture({ ...transport, query: { ids: ['1'] }, mediaType: 'multipart/form-data',
-    body: { file: 'x', title: 'fixture' } }, 'application/octet-stream')
+  compileFixture({ ...transport, query: { ids: ['1'] }, mediaType: 'multipart/form-data', body: { file: 'x', title: 'fixture' } }, 'application/octet-stream')
 }
 
 test('contract type assertions compile without executing network requests', () => {
