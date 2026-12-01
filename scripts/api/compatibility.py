@@ -60,9 +60,17 @@ def schema_warnings(old, new, before, after, location, request, seen=None):
     yield from object_warnings(old, new, before, after, location, request, seen)
     if "items" in before and "items" in after:
         yield from schema_warnings(old, new, before["items"], after["items"], location + "/items", request, seen)
+    yield from composition_warnings(old, new, before, after, location, request, seen)
+
+
+def composition_warnings(old, new, before, after, location, request, seen):
     for keyword in ("anyOf", "oneOf", "allOf"):
-        if before.get(keyword) != after.get(keyword):
+        old_branches = before.get(keyword, [])
+        new_branches = after.get(keyword, [])
+        if old_branches != new_branches:
             yield warning(location, "schema composition changed: " + keyword)
+        for index, (left, right) in enumerate(zip(old_branches, new_branches)):
+            yield from schema_warnings(old, new, left, right, location + "/" + keyword + "/" + str(index), request, seen)
 
 
 def object_warnings(old, new, before, after, location, request, seen):

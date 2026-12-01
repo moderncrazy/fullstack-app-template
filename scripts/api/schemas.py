@@ -23,7 +23,9 @@ def property_issues(name, schema, location):
     if not FIELD.fullmatch(name):
         yield error("API008", location, "field must use snake_case")
     kind = schema.get("type")
-    if schema.get("format") in EXACT_FORMATS | {"int64"} and kind != "string":
+    exact = schema.get("format") in EXACT_FORMATS
+    bigint_identifier = schema.get("format") == "int64" and (name == "id" or name.endswith("_id"))
+    if (exact or bigint_identifier) and kind != "string":
         yield error("API016", location, "exact or temporal type must use string")
     enum = schema.get("enum")
     if isinstance(enum, list):

@@ -24,6 +24,8 @@ from scripts.checks.api import design_issues
 from scripts.api.schemas import schema_issues
 from scripts.api.response_validation import response_issues
 from scripts.api.models import source_model_issues
+from scripts.api.compatibility import breaking_changes
+import copy
 import test_schema_policy
 
 
@@ -97,3 +99,21 @@ class FinalReviewTests(unittest.TestCase):
         contract["components"]["pathItems"] = {"OrderDetail": operation}
         contract["paths"]["/api/v1/order/detail"] = {"$ref": "#/components/pathItems/OrderDetail"}
         self.assertIn("API005", {issue.rule for issue in design_issues(contract)})
+
+
+    def test_nullable_reference_compatibility_is_not_hidden(self):
+        old = test_schema_policy.SchemaPolicyTests().fixture()
+        schemas = old["components"]["schemas"]
+        schemas["OrderDetailResponse"]["properties"]["data"] = {"anyOf": [
+            {"$ref": "#/components/schemas/OrderDetailData"}, {"type": "null"}]}
+        new = copy.deepcopy(old)
+        del new["components"]["schemas"]["OrderDetailData"]["properties"]["order_id"]
+        self.assertTrue(any("field removed" in issue.message for issue in breaking_changes(old, new)))
+
+    def test_explicit_bigint_id_is_not_an_ordinary_count(self):
+        contract = test_schema_policy.SchemaPolicyTests().fixture()
+        fields = contract["components"]["schemas"]["OrderDetailData"]["properties"]
+        fields["total"] = {"type": "integer", "format": "int64"}
+        self.assertNotIn("API016", {issue.rule for issue in schema_issues(contract)})
+        fields["order_id"] = {"type": "integer", "format": "int64"}
+        self.assertIn("API016", {issue.rule for issue in schema_issues(contract)})

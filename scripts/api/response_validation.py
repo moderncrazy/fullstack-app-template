@@ -86,7 +86,8 @@ def header_issues(declaration, response, media, location):
 
 def response_issues(document, path, method, response):
     location = method.upper() + " " + path + " HTTP " + str(response.status_code)
-    operation = document.get("paths", {}).get(path, {}).get(method.lower())
+    item = dereference(document, document.get("paths", {}).get(path, {}))
+    operation = item.get(method.lower())
     if operation is None:
         yield validation_issue(location, "operation is not declared")
         return
