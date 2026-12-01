@@ -9,6 +9,12 @@ if str(ROOT) not in sys.path:
 from scripts.wiki.index import KnowledgeIndex
 from scripts.wiki.structure import structure_issues
 from scripts.wiki.references import wiki_relationships, index_issues
+from scripts.wiki.module_map import module_issues
+from scripts.wiki.contracts import contract_issues
+from scripts.wiki.code_relations import records, requirement_issues
+from scripts.wiki.identifiers import historical_issues
+from scripts.wiki.git_context import repository, resolve_base, changed_specs
+from scripts.wiki.specs import spec_issues
 
 
 def inspect_wiki(root):
@@ -19,10 +25,22 @@ def inspect_wiki(root):
     references, issues = wiki_relationships(index)
     yield from issues
     yield from index_issues(index, references)
+    yield from module_issues(index)
+    yield from contract_issues(index.root, references)
+    yield from requirement_issues(index, records(index.root))
 
 
 def main():
-    issues = list(inspect_wiki(ROOT))
+    try:
+        index = KnowledgeIndex.load(ROOT)
+        git_root = repository(ROOT)
+        base = resolve_base(git_root)
+        issues = list(inspect_wiki(ROOT))
+        issues.extend(historical_issues(index, git_root, base))
+        issues.extend(spec_issues(index, changed_specs(ROOT, git_root, base)))
+    except (ValueError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     for issue in issues:
         print(f"{issue.path}:{issue.line}: {issue.rule}: {issue.message}", file=sys.stderr)
     return int(bool(issues))

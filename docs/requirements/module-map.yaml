@@ -1,0 +1,7 @@
+# Explicit exceptions to same-name active Wiki module mapping.
+backend:
+  system:
+    technical: Template process health and database readiness, no business knowledge.
+frontend:
+  system:
+    technical: Template service status page, no business knowledge.
