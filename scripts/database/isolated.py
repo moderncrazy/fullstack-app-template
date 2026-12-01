@@ -50,6 +50,22 @@ def execute(name, source):
 
 def structure(name):
     dump = compose_exec("pg_dump", "--schema-only", "-U", "template", "-d", name)
-    # pg_dump versions may emit random security guard keys. Ignore only these and blank lines.
-    return "\n".join(line for line in dump.splitlines()
-                     if line.strip() and not line.startswith(("\\restrict ", "\\unrestrict ")))
+    return normalize_dump(dump)
+
+
+def normalize_dump(dump):
+    """Remove only the matching outer pg_dump guard commands, not SQL body content."""
+    lines = dump.splitlines(keepends=True)
+    start = next((index for index, line in enumerate(lines)
+                  if line.startswith("\\restrict ")), None)
+    end = next((index for index, line in enumerate(reversed(lines))
+                if line.startswith("\\unrestrict ")), None)
+    if start is None or end is None:
+        return dump
+    last = len(lines) - 1 - end
+    key = lines[start].strip().removeprefix("\\restrict ")
+    if last <= start or lines[last].strip() != "\\unrestrict " + key:
+        return dump
+    del lines[last]
+    del lines[start]
+    return "".join(lines)
