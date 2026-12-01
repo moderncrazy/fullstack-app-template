@@ -10,7 +10,7 @@ API001 报告 JSON Pointer 路径、MISSING/UNEXPECTED/MISMATCH 及预期/实际
 
 ## 模型及错误定义
 
-普通 GET/DELETE 业务参数使用继承 RequestQuery 的独立请求模型，并用 Annotated[Model, Query()] 绑定；POST/PUT 的 JSON 业务参数继承 RequestBody。JSON Body 默认严格校验 native 类型；嵌套请求同样使用明确模型。日期时间、Decimal、大整数 ID 使用 infrastructure/schemas/data_types 的明确传输类型；不使用数字字符串冒充普通 JSON integer。前端不直接用 Number 表示 bigint ID 或精确金额。
+普通 GET/DELETE 业务参数使用继承 RequestQuery 的独立请求模型，并用 Annotated[Model, Query()] 绑定；POST/PUT 的 JSON 业务参数继承 RequestBody。JSON Body 默认严格校验 native 类型；嵌套请求同样使用明确模型。日期、纯时间、UUID 分别使用 ApiDate、ApiTime、ApiUuid；带时区日期时间使用 UtcDateTime；Decimal 使用 DecimalString；请求 ID 使用 BigIntId（字符串输入），返回内部 int 使用 BigIntIdResponse（字符串输出）。严格 JSON 模型的字符串 Enum 可使用 Annotated[业务枚举, Field(strict=False)] 或 Literal，仍限定枚举值。不使用数字字符串冒充普通 JSON integer。前端不直接用 Number 表示 bigint ID 或精确金额。
 
 普通 JSON 响应使用 SuccessResponse[具体 Data] 的独立具名子类，或 EmptySuccessResponse，显式 response_model。调用 success_response(响应类, data)。失败使用定义在 infrastructure/errors 或业务 module/domain/errors.py 的 ErrorDefinition，并 raise BusinessError(定义)。公共错误编号 100001–100014；业务模块编号由 backend/app/infrastructure/errors/module-map.yaml 显式分配，Git 可达历史防复用。接口 responses 使用 error_declaration(适用定义) 维护 model、X-Request-ID 与 x-error-codes；业务层不构造 HTTP 响应。对未确认的业务错误语义使用 grilling，不为技术模板虚构错误。
 

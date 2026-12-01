@@ -5,6 +5,7 @@ from .documents import Issue, dereference
 from .operations import operations, TECHNICAL, FIELD
 from .pagination_policy import paginated_responses
 from .protocol_policy import multipart_names, multipart_issues, transfer_issues
+from .request_policy import input_shape_issues, query_shape_issues
 
 ERROR_STATUS = {400, 401, 403, 404, 405, 409, 413, 415, 422, 429, 500, 502, 503, 504}
 ENVELOPE = {"code", "data", "error", "message"}
@@ -91,7 +92,21 @@ def failure_shape(document, schema):
     if fields["code"].get("minimum") != 100001 or fields["code"].get("maximum") != 999999:
         return False
     detail = dereference(document, fields["error"])
-    return fields["message"].get("type") == "string" and detail.get("type") == "object"
+    return fields["message"].get("type") == "string" and error_detail_shape(document, detail)
+
+
+def error_detail_shape(document, detail):
+    if detail.get("type") != "object":
+        return False
+    properties = detail.get("properties", {})
+    if set(properties) != {"type", "fields"} or set(detail.get("required", [])) != {"type", "fields"}:
+        return False
+    if properties["type"].get("type") != "string":
+        return False
+    fields = dereference(document, properties["fields"])
+    branches = fields.get("anyOf", [])
+    kinds = {item.get("type") for item in branches if isinstance(item, dict)}
+    return kinds == {"array", "null"}
 
 
 def response_json_issues(document, path, operation, code, raw, location):
@@ -139,8 +154,7 @@ def json_request_issues(document, operation, body, location):
     schema = dereference(document, raw)
     if schema_ref_name(raw) != model_prefix(operation) + "Request":
         yield error("API007", location, "expected independent Request schema")
-    if schema.get("additionalProperties") is not False:
-        yield error("API008", location, "JSON request must reject unknown fields")
+    yield from input_shape_issues(document, schema, location, set())
     yield from query_policy(schema.get("properties", {}), location)
 
 
@@ -180,6 +194,7 @@ def operation_schema_issues(document, path, method, operation, item):
         param = dereference(document, raw)
         if param.get("in") == "query":
             fields[param["name"]] = dereference(document, param.get("schema", {}))
+            yield from query_shape_issues(document, param, location + "/parameters/" + param["name"])
     yield from query_policy(fields, location)
     if "requestBody" in operation:
         body = dereference(document, operation["requestBody"])

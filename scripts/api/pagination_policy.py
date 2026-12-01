@@ -6,7 +6,8 @@ CURSOR_META = {"next_cursor", "has_more", "page_size"}
 
 
 def cursor_string(schema):
-    if schema.get("type") == ["string", "null"]:
+    kind = schema.get("type")
+    if isinstance(kind, list) and set(kind) == {"string", "null"}:
         return True
     types = {part.get("type") for part in schema.get("anyOf", []) if isinstance(part, dict)}
     return types == {"string", "null"}

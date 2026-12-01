@@ -1,10 +1,11 @@
 """Explicit wire representations for exact numeric and temporal values."""
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
+from uuid import UUID
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BeforeValidator, PlainSerializer, WithJsonSchema
+from pydantic import BeforeValidator, Field, PlainSerializer, WithJsonSchema
 
 BIGINT_MAX = 9223372036854775807
 ID_PATTERN = r"^[1-9][0-9]{0,18}$"
@@ -72,3 +73,42 @@ UtcDateTime = Annotated[
     WithJsonSchema({"type": "string", "format": "date-time",
                     "pattern": r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$"}, mode="serialization"),
 ]
+
+
+# Response models receive database integers; request models receive wire strings.
+BigIntIdResponse = Annotated[
+    int, Field(strict=True, ge=1, le=BIGINT_MAX),
+    PlainSerializer(serialize_id, return_type=str, when_used="json"),
+    WithJsonSchema({"type": "string", "pattern": ID_PATTERN, "format": "bigint-id"}, mode="serialization"),
+]
+
+
+def parse_date(value: object) -> date:
+    if isinstance(value, datetime):
+        raise ValueError("date must not contain time")
+    if isinstance(value, date):
+        return value
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        raise ValueError("date must be YYYY-MM-DD")
+    return date.fromisoformat(value)
+
+
+def parse_time(value: object) -> time:
+    if isinstance(value, time):
+        return value
+    if not isinstance(value, str) or not re.fullmatch(r"\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?", value):
+        raise ValueError("time must be an ISO time string")
+    return time.fromisoformat(value)
+
+
+def parse_uuid(value: object) -> UUID:
+    if isinstance(value, UUID):
+        return value
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", value):
+        raise ValueError("UUID must be a canonical string")
+    return UUID(value)
+
+
+ApiDate = Annotated[date, BeforeValidator(parse_date), WithJsonSchema({"type": "string", "format": "date"})]
+ApiTime = Annotated[time, BeforeValidator(parse_time), WithJsonSchema({"type": "string", "format": "time"})]
+ApiUuid = Annotated[UUID, BeforeValidator(parse_uuid), WithJsonSchema({"type": "string", "format": "uuid"})]
