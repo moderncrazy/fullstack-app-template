@@ -211,3 +211,23 @@ class ApplicationHooks(unittest.TestCase):
         result = self.git("commit", "-m", "docs: drift referenced API", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("WIKI013", result.stderr)
+
+
+    def test_api_explicit_response_model_required_even_when_inferred_schema_matches(self):
+        route = self.repo / "backend/app/features/system/api/status.py"
+        original = route.read_text()
+        route.write_text(original.replace("response_model=StatusResponse, ", "", 1))
+        self.git("add", str(route.relative_to(self.repo)))
+        # Valid worktree must not hide the invalid staged route declaration.
+        route.write_text(original)
+        result = self.git("commit", "-m", "fix: remove explicit API response model", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("API009", result.stderr)
+
+    def test_api_frontend_bypass_blocks_staged_commit(self):
+        path = self.repo / "frontend/src/features/system/pages/bypass.ts"
+        path.write_text('export function load() { return fetch("/api/status") }\n')
+        self.git("add", str(path.relative_to(self.repo)))
+        result = self.git("commit", "-m", "feat: bypass API client", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("API020", result.stderr)

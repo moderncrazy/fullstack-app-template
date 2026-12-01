@@ -38,7 +38,7 @@ jobs:
       - run: npm --prefix frontend ci
       - run: sh scripts/checks/generated.sh
       - run: npm --prefix frontend run check
-      - run: node --experimental-strip-types --test frontend/tests/apiClient.test.ts
+      - run: node --experimental-strip-types --test frontend/tests/apiClient.test.ts frontend/tests/contractTypes.test.ts frontend/tests/apiPolicy.test.ts
 
   design-target:
     runs-on: ubuntu-latest
