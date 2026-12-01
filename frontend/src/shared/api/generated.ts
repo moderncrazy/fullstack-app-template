@@ -53,7 +53,7 @@ export interface components {
             /** Type */
             type: string;
             /** Fields */
-            fields?: components["schemas"]["FieldError"][] | null;
+            fields: components["schemas"]["FieldError"][] | null;
         };
         /** ErrorResponse */
         ErrorResponse: {

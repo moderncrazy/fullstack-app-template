@@ -24,11 +24,19 @@ export function StatusPage() {
    *     step frontend.infrastructure.http.client.requestHttp
    *       boundary GET /api/status
    *     branch response_received
+   *       step frontend.infrastructure.http.apiErrors.parseEnvelope
+   *         step frontend.infrastructure.http.apiErrors.readJson
+   *           boundary Response.json
+   *         step frontend.infrastructure.http.apiErrors.isEnvelope
+   *           step frontend.infrastructure.http.apiErrors.record
+   *         step frontend.infrastructure.http.apiErrors.errorDetail
+   *           step frontend.infrastructure.http.apiErrors.fieldError
+   *             step frontend.infrastructure.http.apiErrors.locationPart
+   *         step frontend.infrastructure.http.apiErrors.responseError
    *       step frontend.features.system.api.readReadiness.isReady
    *         step frontend.features.system.api.readReadiness.isRecord
    *       branch backend_error
-   *         step frontend.features.system.api.readReadiness.isError
-   *           step frontend.features.system.api.readReadiness.isRecord
+   *         step frontend.features.system.api.readReadiness.failure
    *         result 不可用与请求 ID
    *       branch invalid_JSON_or_unrecognized_response
    *         result 不可用与请求 ID

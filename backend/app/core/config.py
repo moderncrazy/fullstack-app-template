@@ -10,7 +10,7 @@ import yaml
 from pydantic import ValidationError, model_validator
 
 from app.core.config_declarations import ConfigurationError, resolve
-from app.infrastructure.config.models import AppSettings, ConfigModel, DatabaseSettings, LoggingSettings, TelemetrySettings
+from app.infrastructure.config.models import ApiSettings, AppSettings, ConfigModel, DatabaseSettings, LoggingSettings, TelemetrySettings
 
 APP_ROOT = Path(__file__).resolve().parents[2]
 
@@ -75,6 +75,7 @@ def read_yaml(path: Path) -> dict[str, object]:
 
 class Settings(ConfigModel):
     app: AppSettings
+    api: ApiSettings
     database: DatabaseSettings
     logging: LoggingSettings
     telemetry: TelemetrySettings

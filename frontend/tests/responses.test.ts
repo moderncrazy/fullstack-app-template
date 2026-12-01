@@ -7,7 +7,7 @@ test('unexpected API errors retain the common four-field envelope', async () => 
   assert.equal(response.status, 500)
   assert.match(response.headers.get('content-type') ?? '', /application\/json/)
   assert.deepEqual(await response.json(), {
-    code: 50000, data: null, error: { type: 'INTERNAL_ERROR' }, message: '服务内部错误',
+    code: 100009, data: null, error: { type: 'INTERNAL_ERROR', fields: null }, message: '服务内部错误',
   })
 })
 

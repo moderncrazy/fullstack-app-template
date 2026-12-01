@@ -23,7 +23,8 @@ COMMANDS = {
     "config-frontend": ["node", "frontend/scripts/check-config.mjs"],
     "config-typescript": ["node", "scripts/checks/configuration.mjs"],
     "checker-tests": [PYTHON, "-m", "unittest", "discover", "-s", "tests/checks", "-v"],
-    "api": ["backend/.venv/bin/python", "scripts/checks/contracts.py", "api"],
+    "api": ["backend/.venv/bin/python", "scripts/checks/api.py"],
+    "api-tests": ["backend/.venv/bin/python", "-m", "unittest", "discover", "-s", "tests/api", "-v"],
     "schema": ["backend/.venv/bin/python", "scripts/checks/contracts.py", "schema"],
     "types-generated": ["sh", "scripts/checks/generated.sh"],
     "typescript-rules": ["node", "scripts/checks/typescript_rules.mjs"],
@@ -88,7 +89,7 @@ def matches(snapshot: Path, paths: list[str]) -> bool:
 
 
 def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
-    if tasks & {"api", "schema", "config-backend", "backend-tests", "python-types", "chains", "wiki", "wiki-tests"}:
+    if tasks & {"api", "schema", "config-backend", "backend-tests", "python-types", "chains", "wiki", "wiki-tests", "api-tests"}:
         target = snapshot / "backend/.venv"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: backend/.venv")
@@ -175,6 +176,8 @@ if __name__ == "__main__":
         elif mode == "check":
             reject_tracked_dotenv()
             run(set(STATIC), ROOT)
+        elif mode == "api":
+            run({"api", "types-generated", "frontend-types", "typescript-dependencies"}, ROOT)
         elif mode == "wiki":
             run({"wiki"}, ROOT)
         elif mode == "test":

@@ -22,6 +22,9 @@ paths:
                 $ref: '#/components/schemas/StatusResponse'
         '500':
           description: Internal Server Error
+          x-error-codes:
+          - code: 100009
+            type: INTERNAL_ERROR
           headers:
             X-Request-ID:
               description: 请求标识
@@ -50,6 +53,9 @@ paths:
                 $ref: '#/components/schemas/StatusResponse'
         '500':
           description: Internal Server Error
+          x-error-codes:
+          - code: 100009
+            type: INTERNAL_ERROR
           headers:
             X-Request-ID:
               description: 请求标识
@@ -61,6 +67,9 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '503':
           description: Service Unavailable
+          x-error-codes:
+          - code: 100010
+            type: SERVICE_UNAVAILABLE
           headers:
             X-Request-ID:
               description: 请求标识
@@ -87,11 +96,14 @@ components:
       type: object
       required:
       - type
+      - fields
       title: ErrorDetail
     ErrorResponse:
       properties:
         code:
           type: integer
+          maximum: 999999
+          minimum: 100001
           title: Code
         data:
           type: 'null'
@@ -162,3 +174,47 @@ components:
       - error
       - message
       title: StatusResponse
+
+x-public-errors:
+- code: 100001
+  type: VALIDATION_ERROR
+  http_status: 422
+- code: 100002
+  type: BAD_REQUEST
+  http_status: 400
+- code: 100003
+  type: UNAUTHORIZED
+  http_status: 401
+- code: 100004
+  type: FORBIDDEN
+  http_status: 403
+- code: 100005
+  type: NOT_FOUND
+  http_status: 404
+- code: 100006
+  type: METHOD_NOT_ALLOWED
+  http_status: 405
+- code: 100007
+  type: CONFLICT
+  http_status: 409
+- code: 100008
+  type: RATE_LIMITED
+  http_status: 429
+- code: 100009
+  type: INTERNAL_ERROR
+  http_status: 500
+- code: 100010
+  type: SERVICE_UNAVAILABLE
+  http_status: 503
+- code: 100011
+  type: UPSTREAM_ERROR
+  http_status: 502
+- code: 100012
+  type: UPSTREAM_TIMEOUT
+  http_status: 504
+- code: 100013
+  type: PAYLOAD_TOO_LARGE
+  http_status: 413
+- code: 100014
+  type: UNSUPPORTED_MEDIA_TYPE
+  http_status: 415

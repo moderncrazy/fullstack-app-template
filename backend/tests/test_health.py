@@ -16,7 +16,7 @@ def test_health_is_independent_of_database_and_ready_reports_failures(monkeypatc
         ready = client.get("/ready")
         assert ready.status_code == 503
         assert ready.json() == {
-            "code": 50301, "data": None, "error": {"type": "DATABASE_UNAVAILABLE"},
+            "code": 100010, "data": None, "error": {"type": "SERVICE_UNAVAILABLE", "fields": None},
             "message": "数据库未就绪",
         }
 
@@ -34,7 +34,7 @@ def test_unexpected_failure_has_public_envelope_and_safe_service_log(monkeypatch
     assert result.status_code == 500
     assert result.headers["x-request-id"]
     assert result.json() == {
-        "code": 50000, "data": None, "error": {"type": "INTERNAL_ERROR"}, "message": "服务内部错误",
+        "code": 100009, "data": None, "error": {"type": "INTERNAL_ERROR", "fields": None}, "message": "服务内部错误",
     }
     output = (tmp_path / "logs/app.log").read_text()
     assert output == capsys.readouterr().out

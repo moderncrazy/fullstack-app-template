@@ -13,7 +13,7 @@ export function appProgramSources(program,root=ROOT) {
   return program.getSourceFiles().filter(function appSource(source) {
     const path=relative(root,source.fileName).replaceAll('\\','/')
     return path.startsWith('frontend/src/') && !path.endsWith('.d.ts') &&
-      !['frontend/src/routeTree.gen.ts','frontend/src/shared/api/generated.ts'].includes(path)
+      !['frontend/src/routeTree.gen.ts','frontend/src/shared/api/generated.ts','frontend/src/shared/api/errors.generated.ts'].includes(path)
   })
 }
 

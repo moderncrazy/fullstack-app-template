@@ -3,6 +3,8 @@ import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ts, ROOT, appSources, walk, lineOf } from './ts_sources.mjs'
 
+import { inspectApiSource, apiDependencyError } from './api_frontend.mjs'
+
 const LAYERS=new Set(['api','pages','components','hooks','stores','domain','types','constants','public'])
 const ROOTS=new Set(['routes','features','infrastructure','shared','styles','router.tsx','server.ts','routeTree.gen.ts'])
 
@@ -74,7 +76,7 @@ function forbiddenImport(sourcePath,targetPath) {
   const source=location(sourcePath)
   const target=location(targetPath)
   if(sourcePath.endsWith('/index.ts') && targetPath.includes('.server.')) return 'ARCH104: browser public entry must not export private server code'
-  return technicalImportError(source,target) || businessImportError(source,target,targetPath)
+  return technicalImportError(source,target) || businessImportError(source,target,targetPath) || apiDependencyError(sourcePath,targetPath)
 }
 
 function directNetworkErrors(path,source) {
@@ -116,6 +118,7 @@ export function inspectGraph(root=ROOT) {
     const path=appPath(root,source.fileName)
     if(!path) continue
     edges.set(path,new Set())
+    errors.push(...inspectApiSource(path,source))
     for(const message of structuralErrors(path,source)) errors.push({path,line:1,message})
     for(const line of directNetworkErrors(path,source)) errors.push({path,line,message:'ARCH104: direct network access in component/domain'})
     for(const specifier of moduleSpecifiers(source)) {

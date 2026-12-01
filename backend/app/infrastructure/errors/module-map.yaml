@@ -1,0 +1,2 @@
+# The template reserves the public range; allocate real business modules when needed.
+system: 100

@@ -76,3 +76,25 @@ class TelemetrySettings(ConfigModel):
         if self.enabled and not self.traces.endpoint:
             raise ValueError("traces endpoint is required when telemetry is enabled")
         return self
+
+
+class DocumentationSettings(ConfigModel):
+    enabled: StrictBool | None
+
+    @field_validator("enabled", mode="before")
+    @classmethod
+    def parse_enabled(cls, value: object) -> object:
+        if value == "true":
+            return True
+        if value == "false":
+            return False
+        return value
+
+
+class ApiSettings(ConfigModel):
+    documentation: DocumentationSettings
+
+    def documentation_enabled(self, environment: str) -> bool:
+        if self.documentation.enabled is not None:
+            return self.documentation.enabled
+        return environment in {"development", "test"}

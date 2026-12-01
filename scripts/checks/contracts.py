@@ -12,21 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def api_contract() -> None:
-    sys.path.insert(0, str(ROOT / "backend"))
-    from fastapi.testclient import TestClient
-    from app.main import create_app
-    from app.core.config import Settings
-
-    contract = ROOT / "docs/design/api/openapi.yaml"
-    settings = Settings.load(environ={"DATABASE_URL": "postgresql://127.0.0.1:1/no_database", "TELEMETRY_ENABLED": "false"})
-    with TestClient(create_app(settings)) as client:
-        runtime = client.get("/openapi.json")
-    runtime.raise_for_status()
-    expected = yaml.safe_load(contract.read_text())
-    actual = runtime.json()
-    if expected != actual:
-        changed = [key for key in expected.keys() | actual.keys() if expected.get(key) != actual.get(key)]
-        raise ValueError(f"API001: {contract}: differs from GET /openapi.json in {', '.join(sorted(changed))}")
+    import subprocess
+    subprocess.run([sys.executable, "scripts/checks/api.py"], cwd=ROOT, check=True)
 
 
 def table_name(schema: str | None, name: str) -> str:
