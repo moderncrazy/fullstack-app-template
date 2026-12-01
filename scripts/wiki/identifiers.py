@@ -4,7 +4,7 @@ import yaml
 
 from .documents import WIKI_ROOT, Issue, front_matter
 from .structure import valid_identifier, TYPES
-from .git_context import git, resolve_base, ensure_history
+from .git_context import git, head_commit, ensure_history
 
 
 def snapshot(root, commit):
@@ -72,7 +72,7 @@ def previous_state(root, parents):
 
 def historical_issues(index, git_root, base):
     ensure_history(git_root)
-    head = resolve_base(git_root, "HEAD")
+    head = head_commit(git_root)
     if head and head != base:
         revision = head
         if base:

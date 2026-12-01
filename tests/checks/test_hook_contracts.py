@@ -145,3 +145,69 @@ class ApplicationHooks(unittest.TestCase):
         result = self.git("commit", "-m", "feat: invalid dependency", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("ARCH004", result.stderr)
+
+    def wiki_rule(self, name, status):
+        path = self.repo / ("docs/requirements/rules/" + name + ".md")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("---\nid: RULE-GLOBAL-001\ntype: rule\ntitle: Fixture rule\nstatus: "
+                        + status + "\n---\n# Fixture rule\n## 规则目标\n目标。\n## 适用范围\n范围。\n"
+                        "## 触发条件\n触发。\n## 规则定义\n定义。\n## 业务约束\n约束。\n## 结果及例外\n结果。\n")
+        return path
+
+    def wiki_index(self, target=None):
+        path = self.repo / "docs/requirements/index.md"
+        text = "# Requirements Wiki\n[项目概述](overview.md)\n[领域术语](glossary.md)\n"
+        if target:
+            text += "[RULE-GLOBAL-001 Fixture rule](rules/" + target + ".md)：摘要。\n"
+        path.write_text(text)
+
+    def test_wiki_move_preserves_unchanged_historical_spec(self):
+        path = self.wiki_rule("old", "active")
+        self.wiki_index("old")
+        self.spec()
+        spec = self.repo / "development/tasks/fixture/spec.md"
+        link = "[RULE-GLOBAL-001 Fixture rule](../../../docs/requirements/rules/old.md)"
+        spec.write_text(spec.read_text() + "\n## Requirement References\n" + link + "\n")
+        self.git("add", "docs/requirements", "development/tasks/fixture/spec.md")
+        first = self.git("commit", "-m", "docs: establish knowledge and task", check=False)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        path.rename(path.with_name("new.md"))
+        self.wiki_index("new")
+        self.git("add", "-A", "docs/requirements")
+        moved = self.git("commit", "-m", "docs: move knowledge", check=False)
+        self.assertEqual(moved.returncode, 0, moved.stderr)
+        spec.write_text(spec.read_text() + "\nRULE-GLOBAL-999\n")
+        self.git("add", "development/tasks/fixture/spec.md")
+        invalid = self.git("commit", "-m", "docs: invalid current task", check=False)
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertTrue("WIKI016" in invalid.stderr or "DOC003" in invalid.stderr, invalid.stderr)
+
+    def test_wiki_history_and_staged_content(self):
+        path = self.wiki_rule("draft", "draft")
+        self.git("add", "docs/requirements")
+        result = self.git("commit", "-m", "docs: create draft", check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        path.unlink()
+        self.git("add", "-A", "docs/requirements")
+        result = self.git("commit", "-m", "docs: discard draft", check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        new_path = self.wiki_rule("other", "draft")
+        self.git("add", "docs/requirements")
+        new_path.write_text(new_path.read_text().replace("RULE-GLOBAL-001", "RULE-GLOBAL-002"))
+        result = self.git("commit", "-m", "docs: reject reused staged ID", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("WIKI003", result.stderr)
+
+    def test_wiki_contract_drift_is_rejected(self):
+        path = self.wiki_rule("contract", "active")
+        path.write_text(path.read_text() + "\noperationId:health\n")
+        self.wiki_index("contract")
+        self.git("add", "docs/requirements")
+        result = self.git("commit", "-m", "docs: link existing operation", check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        contract = self.repo / "docs/design/api/openapi.yaml"
+        contract.write_text(contract.read_text().replace("operationId: health", "operationId: removedHealth"))
+        self.git("add", "docs/design/api/openapi.yaml")
+        result = self.git("commit", "-m", "docs: drift referenced API", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("WIKI013", result.stderr)

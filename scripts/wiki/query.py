@@ -11,7 +11,7 @@ if str(ROOT) not in sys.path:
 from scripts.wiki.index import KnowledgeIndex
 from scripts.wiki.impact import relationships, direct, traverse
 from scripts.wiki.identifiers import history_ids, next_identifier
-from scripts.wiki.git_context import repository, resolve_base
+from scripts.wiki.git_context import head_commit, ensure_history
 
 
 def parser():
@@ -59,8 +59,9 @@ def query(index, args):
     if args.command in {"list", "search"}:
         return select_documents(index, args)
     if args.command == "next-id":
-        root = repository(index.root)
-        historical = history_ids(root, resolve_base(root))
+        root = index.root
+        ensure_history(root)
+        historical = history_ids(root, head_commit(root))
         return {"id": next_identifier(index, args.type, args.module, historical)}
     document = target_document(index, args)
     if args.command == "get":

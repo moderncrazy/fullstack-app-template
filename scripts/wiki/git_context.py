@@ -15,13 +15,17 @@ def repository(root):
     return Path(os.environ.get("WIKI_GIT_ROOT", str(root)))
 
 
+def head_commit(root):
+    return git(root, "rev-parse", "--verify", "HEAD", check=False).strip()
+
+
 def resolve_base(root, supplied=None):
     base = supplied or os.environ.get("WIKI_BASE", "")
     if base and set(base) == {"0"}:
         return ""
     if base:
         return git(root, "rev-parse", "--verify", base + "^{commit}").strip()
-    return git(root, "rev-parse", "--verify", "HEAD", check=False).strip()
+    return head_commit(root)
 
 
 def ensure_history(root):
