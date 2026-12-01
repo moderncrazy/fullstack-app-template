@@ -131,7 +131,7 @@ class ApplicationHooks(unittest.TestCase):
     def test_missing_chain_blocks_real_commit(self):
         source = self.repo / "backend/app/features/system/api/status.py"
         text = source.read_text()
-        source.write_text(text.replace('"""@chain\n      step app.infrastructure.responses.success_response\n      result HTTP 200\n    """', '"""Health endpoint."""'))
+        source.write_text(text.replace('"""@chain\n      step app.infrastructure.schemas.responses.success_response\n      result HTTP 200\n    """', '"""Health endpoint."""'))
         self.git("add", "backend/app/features/system/api/status.py")
         result = self.git("commit", "-m", "fix: remove required chain", check=False)
         self.assertNotEqual(result.returncode, 0)

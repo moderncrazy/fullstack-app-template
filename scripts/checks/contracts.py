@@ -18,7 +18,7 @@ def api_contract() -> None:
     from app.core.config import Settings
 
     contract = ROOT / "docs/design/api/openapi.yaml"
-    settings = Settings.load(environ={"DATABASE_URL": "postgresql://127.0.0.1:1/no_database", "TELEMETRY_ENABLED": "false"})
+    settings = Settings.load(environ={"DATABASE_URL": "postgresql://127.0.0.1:1/no_database", "TELEMETRY_ENABLED": "false", "API_DOCUMENTATION_ENABLED": "true"})
     with TestClient(create_app(settings)) as client:
         runtime = client.get("/openapi.json")
     runtime.raise_for_status()

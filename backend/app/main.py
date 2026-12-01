@@ -32,7 +32,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if provider is not None:
                 provider.shutdown()
 
-    application = FastAPI(title="Fullstack Backend", version="0.1.0", lifespan=lifespan)
+    docs_url: str | None = None
+    redoc_url: str | None = None
+    openapi_url: str | None = None
+    if settings.api.documentation_enabled(settings.app.environment):
+        docs_url = "/docs"
+        redoc_url = "/redoc"
+        openapi_url = "/openapi.json"
+    application = FastAPI(
+        title="Fullstack Backend", version="0.1.0", lifespan=lifespan,
+        docs_url=docs_url, redoc_url=redoc_url, openapi_url=openapi_url,
+    )
     application.state.database_settings = settings.database
     application.add_exception_handler(BusinessError, application_error)
     application.add_exception_handler(RequestValidationError, validation_error)

@@ -1,6 +1,6 @@
 import { context, propagation, SpanKind, trace } from '@opentelemetry/api'
 import { getServerSettings } from '../../../infrastructure/config/settings.server'
-import { requestHttp } from '../../../infrastructure/http/client'
+import { requestContract } from '../../../infrastructure/http/contractClient'
 import { apiError } from '../../../infrastructure/http/responses'
 
 const tracer = trace.getTracer('frontend-server')
@@ -10,7 +10,8 @@ const tracer = trace.getTracer('frontend-server')
  *   boundary OpenTelemetry startActiveSpan
  *   step frontend.features.system.api.statusProxy.server.forward
  *     step frontend.infrastructure.config.settings.server.getServerSettings
- *     step frontend.infrastructure.http.client.requestHttp
+ *     step frontend.infrastructure.http.contractClient.requestContract
+        step frontend.infrastructure.http.client.requestHttp
  *       boundary GET /ready
  *   branch response_received
  *     result HTTP 200, 503 or backend error
@@ -24,14 +25,14 @@ export async function proxyReadiness(): Promise<Response> {
     propagation.inject(context.active(), headers)
     try {
       const backend = getServerSettings().server.backend
-      const result = await requestHttp(new URL('/ready', backend.base_url), { headers }, backend.timeout_ms)
+      const result = await requestContract('/ready', 'get', { baseUrl: backend.base_url, headers, timeoutMs: backend.timeout_ms })
       span.setAttribute('http.response.status_code', result.status)
       const forwarded = new Headers({ 'cache-control': 'no-store', 'content-type': 'application/json' })
       const requestId = result.headers.get('x-request-id')
       if (requestId) forwarded.set('x-request-id', requestId)
       return new Response(await result.arrayBuffer(), { status: result.status, headers: forwarded })
     } catch {
-      return apiError(502, 50201, 'UPSTREAM_UNAVAILABLE', '无法连接后端服务')
+      return apiError(502, 100011, 'UPSTREAM_ERROR', '无法连接后端服务')
     } finally {
       span.end()
     }
