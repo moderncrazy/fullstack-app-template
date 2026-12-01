@@ -23,7 +23,7 @@ GitHub Actions [Verify scaffold #46556245335](https://github.com/moderncrazy/ful
 - 对比 [PR #6](https://github.com/moderncrazy/fullstack-app-template/pull/6) 的初版 Wiki 基础与影响分析，保留独有的确定性检查和回归场景，不并入重复 CLI、解析器及旧门禁编号。追加 10 项整合回归；`604ffa1` [46556150996](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46556150996) 真实出现 7 项失败（AC 归属、重复 ID 查询、索引分区、导航传播、所属模块、空/重复章节、自引用 AC）。`580b185` 修复后上述 10 项全部通过，既有测试保留。
 - 以 PR #7 作为唯一最终实现；PR #6 不合并，其分支及历史保留供追溯。最终合并及 main CI 状态以 GitHub 实际记录为准；本记录仅声明已完成的实施版本 CI，不提前声明合并成功。
 
-## 验收及未验证范围
+## 未验证范围
 
 已实现 Q1–Q37 对应规范、模板、七个查询入口、共享解析/索引、WIKI001–WIKI016、三个 Skills、AGENTS 与既有 Hooks/CI 集成。空白业务模板未填入虚构业务；测试使用隔离合成知识。非阻断预警包括代码规模/复杂度、Starlette/httpx 废弃提示（pytest 1 warning）、Node 依赖废弃提示，未关闭门禁。
 
