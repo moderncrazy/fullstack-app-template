@@ -12,6 +12,7 @@ from scripts.wiki.index import KnowledgeIndex
 from scripts.wiki.impact import relationships, direct, traverse
 from scripts.wiki.identifiers import history_ids, next_identifier
 from scripts.wiki.git_context import head_commit, ensure_history
+from scripts.wiki.test_references import acceptance_backlinks
 
 
 def parser():
@@ -63,6 +64,8 @@ def query(index, args):
         ensure_history(root)
         historical = history_ids(root, head_commit(root))
         return {"id": next_identifier(index, args.type, args.module, historical)}
+    if args.command == "backlinks" and "#" in args.identifier:
+        return acceptance_backlinks(index, args.identifier, args.status)
     document = target_document(index, args)
     if args.command == "get":
         return describe(document, full=True)

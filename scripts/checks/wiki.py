@@ -15,6 +15,7 @@ from scripts.wiki.code_relations import records, requirement_issues
 from scripts.wiki.identifiers import historical_issues
 from scripts.wiki.git_context import repository, resolve_base, changed_specs
 from scripts.wiki.specs import spec_issues
+from scripts.wiki.test_references import reference_issues
 
 
 def inspect_wiki(root):
@@ -29,6 +30,7 @@ def inspect_wiki(root):
     current_contracts = [ref for ref in references if index.by_path[ref.path].status != "deprecated"]
     yield from contract_issues(index.root, current_contracts)
     yield from requirement_issues(index, records(index.root))
+    yield from reference_issues(index)
 
 
 def main():

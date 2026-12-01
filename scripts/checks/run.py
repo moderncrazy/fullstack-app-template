@@ -184,6 +184,9 @@ if __name__ == "__main__":
             run({"wiki"}, ROOT)
         elif mode == "test":
             run(set(TESTS), ROOT)
+        elif mode == "test-check":
+            run({"python-tests", "typescript-tests"}, ROOT)
+            subprocess.run(["backend/.venv/bin/python", "scripts/checks/test_references.py"], cwd=ROOT, check=True)
         elif mode == "test-backend":
             run({"backend-tests"}, ROOT)
         elif mode == "test-frontend":
