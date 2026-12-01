@@ -15,7 +15,7 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(selected(paths), {
             "docs", "api", "schema", "types-generated", "frontend-types",
             "python-rules", "python-tests", "python-dependencies", "python-types", "config-python", "config-backend", "config-frontend", "config-typescript",
-            "backend-tests", "frontend-tests", "typescript-rules", "typescript-dependencies", "chains", "wiki",
+            "backend-tests", "frontend-tests", "typescript-rules", "typescript-tests", "typescript-dependencies", "chains", "wiki",
         })
 
     def test_unknown_document_path_fails_safe(self):

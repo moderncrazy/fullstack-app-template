@@ -29,6 +29,7 @@ COMMANDS = {
     "schema": ["backend/.venv/bin/python", "scripts/checks/contracts.py", "schema"],
     "types-generated": ["sh", "scripts/checks/generated.sh"],
     "typescript-rules": ["node", "scripts/checks/typescript_rules.mjs"],
+    "typescript-tests": ["node", "scripts/checks/ts_test_rules.mjs"],
     "typescript-dependencies": ["node", "scripts/checks/ts_dependencies.mjs"],
     "chains": ["backend/.venv/bin/python", "scripts/checks/chains.py"],
     "frontend-types": ["npm", "--prefix", "frontend", "run", "check"],
@@ -38,7 +39,7 @@ COMMANDS = {
 STATIC = tuple(task for task in COMMANDS if task not in ("backend-tests", "frontend-tests"))
 TESTS = ("backend-tests", "frontend-tests")
 BACKEND = {"wiki", "chains", "python-rules", "python-tests", "python-dependencies", "python-types", "config-python", "config-backend", "api", "schema", "backend-tests"}
-FRONTEND = {"wiki", "chains", "api", "typescript-rules", "typescript-dependencies", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
+FRONTEND = {"wiki", "chains", "api", "typescript-rules", "typescript-tests", "typescript-dependencies", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
 
 
 def selected(paths: list[str]) -> set[str]:
@@ -99,7 +100,7 @@ def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
             (snapshot / "backend/.venv").symlink_to(current, target_is_directory=True)
         else:
             subprocess.run(["uv", "sync", "--locked"], cwd=snapshot / "backend", check=True)
-    if tasks & {"types-generated", "frontend-types", "config-frontend", "config-typescript", "typescript-rules", "typescript-dependencies", "frontend-tests", "chains", "wiki", "wiki-tests"}:
+    if tasks & {"types-generated", "frontend-types", "config-frontend", "config-typescript", "typescript-rules", "typescript-tests", "typescript-dependencies", "frontend-tests", "chains", "wiki", "wiki-tests"}:
         target = snapshot / "frontend/node_modules"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: frontend/node_modules")
