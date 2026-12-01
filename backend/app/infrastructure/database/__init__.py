@@ -1,14 +1,13 @@
-from contextlib import contextmanager
 from collections.abc import Iterator
+from contextlib import contextmanager
 
-import psycopg
 from psycopg import Connection
 
-from app.infrastructure.config.models import DatabaseSettings
+from app.infrastructure.database.pool import DatabasePool
 
 
 @contextmanager
-def transaction(database: DatabaseSettings) -> Iterator[Connection[tuple[object, ...]]]:
-    with psycopg.connect(database.url.get_secret_value(), connect_timeout=database.connect_timeout_seconds) as connection:
+def transaction(database: DatabasePool) -> Iterator[Connection[tuple[object, ...]]]:
+    with database.connection() as connection:
         with connection.transaction():
             yield connection

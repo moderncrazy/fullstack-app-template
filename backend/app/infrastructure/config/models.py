@@ -19,6 +19,15 @@ class AppSettings(ConfigModel):
 class DatabaseSettings(ConfigModel):
     url: SecretStr
     connect_timeout_seconds: StrictInt = Field(gt=0, le=120)
+    pool_min_size: StrictInt = Field(ge=0)
+    pool_max_size: StrictInt = Field(gt=0)
+    pool_timeout_seconds: StrictInt = Field(gt=0, le=120)
+
+    @model_validator(mode="after")
+    def valid_pool_bounds(self) -> "DatabaseSettings":
+        if self.pool_min_size > self.pool_max_size:
+            raise ValueError("pool_min_size must not exceed pool_max_size")
+        return self
 
     @field_validator("url")
     @classmethod
