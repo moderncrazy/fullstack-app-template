@@ -27,4 +27,5 @@ make up
 - [Requirements Wiki](docs/requirements/index.md)
 - [OpenAPI 契约](docs/design/api/openapi.yaml)
 - [PostgreSQL Schema](docs/design/database/schema.sql)
+- [数据库开发与验收](docs/templates/database/usage.md)
 - [事项 01 规格](development/tasks/2026-11-30-fullstack-scaffold/spec.md)

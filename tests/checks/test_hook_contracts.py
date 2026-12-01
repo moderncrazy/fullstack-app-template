@@ -231,3 +231,13 @@ class ApplicationHooks(unittest.TestCase):
         result = self.git("commit", "-m", "feat: bypass API client", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("API020", result.stderr)
+
+    def test_dao_type_drift_blocks_staged_commit(self):
+        path = self.repo / "backend/app/infrastructure/database/dao/service_metadata.py"
+        original = path.read_text()
+        path.write_text(original.replace("id: int", "id: str"))
+        self.git("add", str(path.relative_to(self.repo)))
+        path.write_text(original)
+        result = self.git("commit", "-m", "fix: invalid DAO field type", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("DB006", result.stderr)

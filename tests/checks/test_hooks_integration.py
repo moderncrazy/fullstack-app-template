@@ -13,7 +13,7 @@ class GitHooksIntegration(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.repo = Path(scratch.name)
-        for folder in (".githooks", "scripts/checks", "scripts/wiki", "docs/requirements", "backend/config"):
+        for folder in (".githooks", "scripts/checks", "scripts/wiki", "scripts/database", "docs/requirements", "backend/config"):
             shutil.copytree(ROOT / folder, self.repo / folder, ignore=shutil.ignore_patterns("__pycache__"))
         for name in ("pyproject.toml", "uv.lock", ".python-version"):
             shutil.copyfile(ROOT / "backend" / name, self.repo / "backend" / name)

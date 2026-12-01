@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Request
 
-from app.infrastructure.config.models import DatabaseSettings
 from app.features.system.schemas.status import StatusData, StatusResponse
 from app.features.system.services.readiness import DatabaseUnavailable, database_ready
 from app.infrastructure.responses import REQUEST_ID, error_declaration, success_response
@@ -31,7 +30,7 @@ def ready(request: Request) -> StatusResponse:
     """@chain
       step app.features.system.services.readiness.database_ready
         step app.infrastructure.database.transaction
-          boundary psycopg transaction
+          boundary psycopg_pool connection and transaction
         step app.features.system.repositories.postgres.ping_database
           boundary PostgreSQL SELECT 1
       branch database_available
@@ -43,10 +42,8 @@ def ready(request: Request) -> StatusResponse:
         result HTTP 503
     """
     try:
-        settings: object = request.app.state.database_settings
-        if not isinstance(settings, DatabaseSettings):
-            raise RuntimeError("application settings unavailable")
-        database_ready(settings)
+        database: object = request.app.state.database_pool
+        database_ready(database)
     except DatabaseUnavailable as exc:
         raise BusinessError(SERVICE_UNAVAILABLE, message="数据库未就绪") from exc
     return success_response(StatusResponse, StatusData(status="ready"))

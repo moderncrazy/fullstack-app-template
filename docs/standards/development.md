@@ -48,7 +48,7 @@ tests/e2e/
 - 禁止循环依赖、跨模块直接导入内部实现及通过 shared 绕过边界。
 
 ## DEV-03 公共代码准入
-shared：无具体业务语义的纯工具、类型及通用 UI 能力；原则上不管理外部资源。infrastructure：无具体业务语义的数据库、网络、缓存、日志、追踪等技术适配。两者不得依赖 features。
+shared：无具体业务语义的纯工具、类型及通用 UI 能力；原则上不管理外部资源。infrastructure：无具体业务语义的数据库、网络、缓存、日志、追踪等技术适配；数据库 DAO 是物理表结构集中映射，不包含业务规则或 SQL。两者不得依赖 features。
 业务规则被多个模块使用仍由拥有者公开提供，不得迁入 shared。提取前检查已有能力，禁止为假设复用提前抽象。
 禁止 common.py、helper.py、utils.py 等职责混杂的集合式文件，按 datetime、pagination 等具体职责命名。
 
@@ -141,14 +141,14 @@ Factory 仅用于真实多种构建方式，Strategy 用于真实多种业务实
 Python 应用运行 mypy strict；手写 Any 由 AST 拦截，不误判 Pydantic 生成的框架签名。OpenTelemetry 两个无类型存根的 instrumentation 模块使用限定的 missing-imports 配置。TypeScript 使用 strict 编译检查和 AST/编译器类型、符号解析。Python 文件级导入、别名和静态继承图及 TS 编译器模块解析均纳入检查；跨模块 Python Service 通过具名公开导出引用，不得使用内部实现。动态导入、反射、运行时注册及间接分派仍须评审。
 函数有效行统计排除空行、注释、docstring/JSDoc、独立嵌套函数；圈复杂度按条件、循环、异常分支等静态控制节点与逻辑分支计数；嵌套按控制结构深度统计，阈值按 DEV-04。生成文件明确排除 frontend/src/routeTree.gen.ts、frontend/src/shared/api/generated.ts；不扫描依赖安装目录或构建产物。预警不等于阻断。
 @chain/@flow 按静态可识别 HTTP/公开 Service/事件与代理入口检查，已声明的 @logic/@concurrency 检查结构与引用；不能通过 AST 证明所有真实调用与业务分支完整、业务方法是否应标记、并发策略正确性、异常处理语义，仍按 DEV-06 评审。
-统一入口为 `make check`、`make test`、`make verify`。配置、文档链接、OpenAPI 运行时结构与生成类型、Schema/DAO 映射、正式单元测试、真实 PG/容器及浏览器验收继续执行。
-Wiki 确定性结构、索引、模块映射及引用门禁见 [需求规范](requirements.md) REQ-11；API 确定性设计、实现、调用门禁及兼容性预警见 [API 规范](api.md)；数据库专项规则（事项05）、测试引用与质量专项门禁（事项06）仍待各事项完成。不将静态检查视为全部业务语义已验证。
+统一入口为 `make check`、`make test`、`make verify`。配置、文档链接、OpenAPI 运行时结构与生成类型、Schema/DAO 表字段、类型兼容性与可空性映射、正式单元测试、真实 PG/容器及浏览器验收继续执行。
+Wiki 确定性结构、索引、模块映射及引用门禁见 [需求规范](requirements.md) REQ-11；API 确定性设计、实现、调用门禁及兼容性预警见 [API 规范](api.md)；数据库结构、DDL/DAO 与隔离数据库验收见 [数据库规范](database.md) DB-11；具体命令及边界见 [数据库使用说明](../templates/database/usage.md)。测试引用与质量专项门禁（事项06）仍待完成。不将静态检查视为全部业务语义已验证。
 
 ## DEV-13 Git Hooks
 
 `make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档结构及全局链接检查，Wiki 文档变更额外校验全量当前 Wiki 与链路知识引用；新增或修改 Spec 校验其当前知识及 AC 引用，未修改的历史 Spec 不重新要求当前链接有效，代码和契约运行受影响的规则与正式单元测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行完整工程验收。
 
-先独立提交 spec.md，再提交实际设计契约、代码和测试，最后记录 verification.md。Hooks 的调度依据是提交内容。
+先独立提交 spec.md，再按适用的 api-design/database-design 和只读设计审查维护目标契约，进入 TDD 并提交契约、代码和测试，最后记录 verification.md。数据库结构或 Seed 变更先设计，DAO/Repository/事务变更执行实现审查；不需要为仅 Repository 改动提供增量 SQL。Hooks 的调度依据是提交内容，数据库相关 Hooks 不启动真实 PG 或执行任务 SQL；真实初始化、Seed 和增量/回退在 make verify 隔离环境执行。
 
 ## DEV-14 配置管理
 

@@ -10,6 +10,9 @@ api:
 database:
   url: ${DATABASE_URL:"postgresql://template:template@127.0.0.1:5432/template"}
   connect_timeout_seconds: 2
+  pool_min_size: 0
+  pool_max_size: 10
+  pool_timeout_seconds: 2
 logging:
   level: ${LOG_LEVEL:"INFO"}
   directory: ${LOG_DIRECTORY:"./logs"}
