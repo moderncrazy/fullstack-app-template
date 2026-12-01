@@ -4,7 +4,7 @@ import ast
 from scripts.checks.python_imports import load_modules, module_aliases, class_graph, local_symbols, dereference, qualified
 from scripts.checks.python_dependencies import ancestors
 from .documents import Issue
-from .operations import PATH, TECHNICAL, HTTP, expected_id
+from .operations import PATH, TECHNICAL, HTTP
 
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 ROUTE_METHODS = HTTP | {"websocket"}
@@ -26,7 +26,7 @@ def keywords(call):
 
 def router_prefixes(module, aliases):
     result = {}
-    for node in module.tree.body:
+    for node in ast.walk(module.tree):
         if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Call):
             continue
         target = qualified(node.value.func, aliases)
@@ -92,17 +92,47 @@ def inherits(name, parent, graph):
     return name == parent or parent in ancestors(name, graph, set())
 
 
+def annotation_markers(annotation, aliases):
+    markers = set()
+    if isinstance(annotation, ast.Subscript) and isinstance(annotation.slice, ast.Tuple):
+        for metadata in annotation.slice.elts[1:]:
+            if isinstance(metadata, ast.Call):
+                markers.add(qualified(metadata.func, aliases))
+    return markers
+
+
+def request_exempt(arg, defaults, aliases, symbols):
+    name = model_name(arg.annotation, aliases, symbols)
+    if name in {"fastapi.Request", "starlette.requests.Request", "fastapi.Response", "starlette.responses.Response",
+                "fastapi.WebSocket", "starlette.websockets.WebSocket", "fastapi.BackgroundTasks"}:
+        return True
+    markers = annotation_markers(arg.annotation, aliases)
+    default = defaults.get(arg.arg)
+    if isinstance(default, ast.Call):
+        markers.add(qualified(default.func, aliases))
+    return bool(markers & {"fastapi.Depends", "fastapi.Security", "fastapi.Header", "fastapi.File", "fastapi.Form"})
+
+
+def argument_defaults(node):
+    positional = (*node.args.posonlyargs, *node.args.args)
+    result = {}
+    for arg, default in zip(reversed(positional), reversed(node.args.defaults)):
+        result[arg.arg] = default
+    for arg, default in zip(node.args.kwonlyargs, node.args.kw_defaults):
+        result[arg.arg] = default
+    return result
+
+
 def request_issues(node, method, identifier, location, aliases, symbols, graph):
+    defaults = argument_defaults(node)
+    parent = BODY_BASE
+    if method in {"get", "delete", "websocket"}:
+        parent = QUERY_BASE
+    expected = "".join(word.capitalize() for word in identifier.split("_")) + "Request"
     for arg in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs):
-        if arg.arg != "request":
+        if request_exempt(arg, defaults, aliases, symbols):
             continue
         name = model_name(arg.annotation, aliases, symbols)
-        if name in {"fastapi.Request", "starlette.requests.Request"}:
-            continue
-        parent = BODY_BASE
-        if method in {"get", "delete", "websocket"}:
-            parent = QUERY_BASE
-        expected = "".join(word.capitalize() for word in identifier.split("_")) + "Request"
         if name.split(".")[-1] != expected or not inherits(name, parent, graph):
             yield Issue("API007", location, "request must use " + expected + " inheriting " + parent.split(".")[-1])
 

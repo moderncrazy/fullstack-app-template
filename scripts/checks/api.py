@@ -13,6 +13,8 @@ from scripts.api.compatibility import breaking_changes
 from scripts.api.schemas import schema_issues
 from scripts.api.errors import read_registry, definition_issues, contract_error_issues
 from scripts.api.error_history import historical_issues
+from scripts.api.models import source_model_issues
+from scripts.api.security import security_issues
 from scripts.wiki.git_context import repository, resolve_base, git, ensure_history
 from scripts.wiki.documents import yaml_mapping
 
@@ -26,6 +28,7 @@ def design_issues(document):
         return
     yield from operation_issues(document)
     yield from schema_issues(document)
+    yield from security_issues(document)
 
 
 def compatibility_issues(root, current):
@@ -49,6 +52,7 @@ def error_policy_issues(root, document):
     git_root = repository(root)
     base = resolve_base(git_root)
     yield from historical_issues(git_root, base, entries)
+    yield from source_model_issues(root)
 
 
 def display(issue, warning=False):

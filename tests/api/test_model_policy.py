@@ -51,3 +51,11 @@ def create(request: OrderCreateRequest): pass
         self.assertIn("API017", {issue.rule for issue in security_issues(contract)})
         contract["components"]["securitySchemes"] = {"bearerAuth": {"type": "http", "scheme": "bearer"}}
         self.assertEqual(list(security_issues(contract)), [])
+
+    def test_business_scalar_request_cannot_bypass_model(self):
+        source = """from fastapi import APIRouter
+router = APIRouter(prefix="/api/v1/order")
+@router.get("/detail", operation_id="order_detail", response_model=OrderDetailResponse)
+def detail(order_id: int): pass
+"""
+        self.assertIn("API007", self.inspect(source))
