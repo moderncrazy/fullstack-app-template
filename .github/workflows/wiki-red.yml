@@ -1,0 +1,22 @@
+name: Wiki target red (temporary)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/wiki-red.yml'
+permissions:
+  contents: read
+jobs:
+  red:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Confirm target tests fail before implementation
+        run: |
+          if python -m unittest discover -s tests/wiki -v; then
+            echo 'Expected target red tests did not fail'
+            exit 1
+          fi
+          echo 'Wiki target red observed'
