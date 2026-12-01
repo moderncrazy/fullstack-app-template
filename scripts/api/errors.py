@@ -121,3 +121,16 @@ def contract_error_issues(document, entries):
             entry = by_code.get(value.get("code"))
             if entry is None or entry.type != value.get("type") or entry.status != status:
                 yield Issue("API013", position, "error code/type/status does not match definition")
+
+
+def public_error_issues(document, entries):
+    from .frontend_errors import public_errors
+    try:
+        declared = public_errors(document)
+    except ValueError as exc:
+        yield Issue("API013", "/x-public-errors", str(exc))
+        return
+    expected = {(entry.code, entry.type, entry.status) for entry in entries if entry.module == "system"}
+    actual = {(entry["code"], entry["type"], entry["http_status"]) for entry in declared}
+    if expected != actual:
+        yield Issue("API013", "/x-public-errors", "public error identities differ from registered definitions")

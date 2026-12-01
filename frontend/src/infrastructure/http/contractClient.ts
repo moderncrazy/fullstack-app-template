@@ -1,14 +1,18 @@
 import { requestHttp } from './client.ts'
 import { serializeQuery } from './query.ts'
 import { ApiTransportError, parseEnvelope, transportFailure } from './apiErrors.ts'
-import type { ApiData, ApiPath, ContractOptions, MethodFor, TransportOptions } from './contractTypes'
+import { serializeMultipart } from './multipart.ts'
+import { verifyStreamResponse } from './streaming.ts'
+import type { ApiData, ApiPath, ContractOptions, MethodFor, TransportOptions, StreamMedia } from './contractTypes'
 
 function prepareBody(options: TransportOptions, headers: Headers): BodyInit | undefined {
   if (options.body === undefined) return undefined
   if (options.mediaType === 'multipart/form-data') {
-    if (!(options.body instanceof FormData)) throw new TypeError('multipart body must be FormData')
+    if (typeof options.body !== 'object' || options.body === null || Array.isArray(options.body)) {
+      throw new TypeError('multipart body must be a field object')
+    }
     headers.delete('content-type')
-    return options.body
+    return serializeMultipart(options.body)
   }
   headers.set('content-type', 'application/json')
   return JSON.stringify(options.body)
@@ -21,7 +25,7 @@ function requestUrl(path: string, options: TransportOptions): URL {
 }
 
 export async function requestContract<P extends ApiPath, M extends MethodFor<P>>(
-  path: P, method: M, options: ContractOptions<P, M>,
+  path: P, method: M, options: ContractOptions<NoInfer<P>, NoInfer<M>>,
 ): Promise<Response> {
   const headers = new Headers(options.headers)
   const body = prepareBody(options, headers)
@@ -34,7 +38,7 @@ export async function requestContract<P extends ApiPath, M extends MethodFor<P>>
 }
 
 export async function callApi<P extends ApiPath, M extends MethodFor<P>>(
-  path: P, method: M, options: ContractOptions<P, M>,
+  path: P, method: M, options: ContractOptions<NoInfer<P>, NoInfer<M>>,
   decode: (value: unknown) => NoInfer<ApiData<P, M>>,
 ): Promise<ApiData<P, M>> {
   const response = await requestContract(path, method, options)
@@ -47,16 +51,8 @@ export async function callApi<P extends ApiPath, M extends MethodFor<P>>(
 }
 
 export async function openContractStream<P extends ApiPath, M extends MethodFor<P>>(
-  path: P, method: M, options: ContractOptions<P, M>, mediaType: string,
+  path: P, method: M, options: ContractOptions<NoInfer<P>, NoInfer<M>>, mediaType: StreamMedia<NoInfer<P>, NoInfer<M>>,
 ): Promise<Response> {
   const response = await requestContract(path, method, options)
-  if (!response.ok) {
-    await parseEnvelope(response)
-    throw new ApiTransportError('contract', '错误响应不符合契约', response.status, response.headers.get('x-request-id'))
-  }
-  const actual = response.headers.get('content-type')?.split(';')[0].trim()
-  if (actual !== mediaType) {
-    throw new ApiTransportError('contract', '响应媒体类型不符合契约', response.status, response.headers.get('x-request-id'))
-  }
-  return response
+  return verifyStreamResponse(response, mediaType)
 }

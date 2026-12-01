@@ -87,7 +87,7 @@ export async function parseEnvelope(response: Response): Promise<unknown> {
   const value = await readJson(response)
   if (!isEnvelope(value)) throw nonStandard(response)
   if (response.ok && value.code === 0 && value.error === null) return value.data
-  if (!response.ok && value.code >= 100001 && value.code <= 999999 && value.data === null && errorDetail(value.error)) {
+  if (response.status >= 400 && response.status <= 599 && value.code >= 100001 && value.code <= 999999 && value.code % 1000 !== 0 && value.data === null && errorDetail(value.error)) {
     throw new ApiError(response.status, value.code, value.error, value.message, response.headers.get('x-request-id'))
   }
   throw responseError(response, 'contract', 'HTTP 状态与 API 响应结构不一致')

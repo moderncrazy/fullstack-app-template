@@ -11,7 +11,7 @@ from scripts.api.operations import operation_issues
 from scripts.api.runtime import application, runtime_contract, report_differences
 from scripts.api.compatibility import breaking_changes
 from scripts.api.schemas import schema_issues
-from scripts.api.errors import read_registry, definition_issues, contract_error_issues
+from scripts.api.errors import read_registry, definition_issues, contract_error_issues, public_error_issues
 from scripts.api.error_history import historical_issues
 from scripts.api.models import source_model_issues
 from scripts.api.security import security_issues
@@ -49,6 +49,7 @@ def error_policy_issues(root, document):
     mapping = yaml_mapping((root / "backend/app/infrastructure/errors/module-map.yaml").read_text(encoding="utf-8"))
     yield from definition_issues(entries, mapping)
     yield from contract_error_issues(document, entries)
+    yield from public_error_issues(document, entries)
     git_root = repository(root)
     base = resolve_base(git_root)
     yield from historical_issues(git_root, base, entries)

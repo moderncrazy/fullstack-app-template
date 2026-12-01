@@ -11,6 +11,7 @@ from app.features.system import router
 from app.infrastructure.logging.request_log import JsonLines, RequestLogging
 from app.infrastructure.responses import application_error, http_error, validation_error
 from app.infrastructure.telemetry import configure_tracing
+from app.infrastructure.openapi import ContractApplication
 from app.infrastructure.errors.exceptions import BusinessError
 
 
@@ -39,7 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url = "/docs"
         redoc_url = "/redoc"
         openapi_url = "/openapi.json"
-    application = FastAPI(
+    application = ContractApplication(
         title="Fullstack Backend", version="0.1.0", lifespan=lifespan,
         docs_url=docs_url, redoc_url=redoc_url, openapi_url=openapi_url,
     )
