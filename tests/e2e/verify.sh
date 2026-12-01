@@ -1,28 +1,6 @@
 #!/bin/sh
 set -eu
-export FRONTEND_PORT=0 BACKEND_PORT=0 POSTGRES_PORT=0
-export BACKEND_ENV_FILE=./backend/.env.example FRONTEND_ENV_FILE=./frontend/.env.example
-export FRONTEND_INTERNAL_PORT=3100 BACKEND_INTERNAL_PORT=8100
-export POSTGRES_USER=template POSTGRES_PASSWORD=template POSTGRES_DB=template
-export DATABASE_URL=postgresql://template:template@db:5432/template
-export BACKEND_URL=http://backend:8100 FARO_COLLECTOR_URL=http://alloy:12347/collect
-export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://alloy:4318/v1/traces
-export TELEMETRY_ENABLED=true
-project=fullstack-verify-$$
-compose() {
-    # COMPOSE can select "docker compose" or "podman compose".
-    ${COMPOSE:-docker compose} --env-file .env.example -p "$project" -f compose.yaml -f tests/e2e/compose.yaml "$@"
-}
-cleanup() {
-    result=$?
-    if [ "$result" -ne 0 ]; then
-        compose ps || true
-        compose logs --tail 30 || true
-    fi
-    compose down -v || true
-    exit "$result"
-}
-trap cleanup EXIT
+. tests/e2e/environment.sh
 ALLOY_CONFIG=./docs/deployment/alloy.alloy compose run --rm --no-deps alloy     validate --stability.level=experimental /etc/alloy/config.alloy
 export ALLOY_CONFIG=./tests/e2e/alloy.alloy
 compose up --build -d
@@ -45,9 +23,7 @@ compose exec -T frontend sh -c 'test -d /app/.output/public && ! grep -R -F "htt
 test "$(compose exec -T backend id -u)" -ne 0
 test "$(compose exec -T frontend id -u)" -ne 0
 test "$(compose exec -T db psql -U template -d template -Atc     "select count(*) from information_schema.columns where table_name = 'service_metadata'")" = 2
-export DB_VERIFY_PORT="$(compose port db 5432)" DB_VERIFY_PROJECT="$project"
-backend/.venv/bin/python -m scripts.database.verification
-backend/.venv/bin/python -m unittest discover -s tests/database -v
+run_database_checks
 npm --prefix frontend run test:e2e
 compose stop db
 wait_for "$backend/health"
