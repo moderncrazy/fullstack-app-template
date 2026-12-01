@@ -107,10 +107,11 @@ function cycleErrors(edges) {
   return result
 }
 
-export function inspectDependencies(root=ROOT) {
+export function inspectGraph(root=ROOT) {
   const compiler=options(root)
   const edges=new Map()
   const errors=[]
+  const relationships=[]
   for(const source of appSources(root)) {
     const path=appPath(root,source.fileName)
     if(!path) continue
@@ -122,15 +123,26 @@ export function inspectDependencies(root=ROOT) {
       if(!resolved) continue
       const target=appPath(root,resolved.resolvedFileName)
       if(!target) continue
-      if(target!==path) edges.get(path).add(target)
+      if(target!==path) {
+        edges.get(path).add(target)
+        relationships.push({path:"frontend/src/"+path,target:"frontend/src/"+target,line:specifier.line})
+      }
       const message=forbiddenImport(path,target)
       if(message) errors.push({path,line:specifier.line,message})
     }
   }
-  return [...errors,...cycleErrors(edges)]
+  return {errors:[...errors,...cycleErrors(edges)],relationships}
+}
+
+export function inspectDependencies(root=ROOT) {
+  return inspectGraph(root).errors
 }
 
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])) {
+  if(process.argv.includes("--edges")) {
+    console.log(JSON.stringify(inspectGraph().relationships))
+    process.exit(0)
+  }
   const errors=inspectDependencies()
   for(const item of errors) console.error('frontend/src/'+item.path+':'+item.line+': '+item.message)
   if(errors.length) process.exitCode=1

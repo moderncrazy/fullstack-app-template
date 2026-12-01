@@ -5,7 +5,7 @@ from scripts.checks.run import selected
 
 class DispatchTests(unittest.TestCase):
     def test_docs_only(self):
-        self.assertEqual(selected(["development/tasks/test/spec.md"]), {"docs"})
+        self.assertEqual(selected(["development/tasks/test/spec.md"]), {"docs", "wiki"})
 
     def test_mixed_tasks_use_full_affected_union(self):
         paths = [
@@ -15,7 +15,7 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(selected(paths), {
             "docs", "api", "schema", "types-generated", "frontend-types",
             "python-rules", "python-dependencies", "python-types", "config-python", "config-backend", "config-frontend", "config-typescript",
-            "backend-tests", "frontend-tests", "typescript-rules", "typescript-dependencies", "chains",
+            "backend-tests", "frontend-tests", "typescript-rules", "typescript-dependencies", "chains", "wiki",
         })
 
     def test_unknown_document_path_fails_safe(self):
@@ -29,4 +29,4 @@ class DispatchTests(unittest.TestCase):
         self.assertIn("config-typescript", selected(["frontend/config/application.yaml"]))
 
     def test_knowledge_changes_check_chain_references(self):
-        self.assertEqual(selected(["docs/requirements/modules/order/index.md"]), {"docs", "chains"})
+        self.assertEqual(selected(["docs/requirements/modules/order/index.md"]), {"docs", "chains", "wiki"})

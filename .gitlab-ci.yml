@@ -5,6 +5,8 @@ stages:
 
 verify:
   stage: verify
+  variables:
+    GIT_DEPTH: '0'
   script:
     - make init
-    - make verify
+    - WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" make verify

@@ -5,6 +5,7 @@
 - [项目概述](overview.md)
 - [领域术语](glossary.md)
 - [需求规范](../standards/requirements.md)
+- [知识模板](../templates/wiki/README.md)
 
 ## 业务模块
 
