@@ -63,6 +63,12 @@ class DatabaseVerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "seed"):
             verify_seed(self.address, BASE, "CREATE TABLE unexpected_seed_table (id int);")
 
+    def test_multiline_comment_content_is_not_normalized_away(self):
+        target = BASE + "COMMENT ON TABLE fixture_rows IS 'first\n\nsecond';"
+        change = "COMMENT ON TABLE fixture_rows IS 'first\nsecond';"
+        with self.assertRaisesRegex(ValueError, "structure"):
+            verify_change(self.address, BASE, target, change, None)
+
 
 if __name__ == "__main__":
     unittest.main()

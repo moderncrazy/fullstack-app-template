@@ -136,3 +136,14 @@ class DatabaseContractTests(unittest.TestCase):
             with self.subTest(statement=statement):
                 self.write("docs/design/database/schema.sql", SCHEMA + statement)
                 self.assert_rejected("DB004")
+
+    def test_implicit_schema_redirection_is_rejected(self):
+        source = "CREATE SCHEMA hidden; SET search_path TO hidden;\n" + SCHEMA
+        self.write("docs/design/database/schema.sql", source)
+        self.write(self.dao, VALID)
+        self.assert_rejected("DB004")
+
+    def test_drop_schema_cannot_remove_declared_tables(self):
+        self.write("docs/design/database/schema.sql", SCHEMA + "DROP SCHEMA public CASCADE;")
+        self.write(self.dao, VALID)
+        self.assert_rejected("DB004")
