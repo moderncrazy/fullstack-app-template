@@ -22,6 +22,9 @@ paths:
                 $ref: '#/components/schemas/StatusResponse'
         '500':
           description: Internal Server Error
+          x-error-codes:
+          - code: 100009
+            type: INTERNAL_ERROR
           headers:
             X-Request-ID:
               description: 请求标识
@@ -50,6 +53,9 @@ paths:
                 $ref: '#/components/schemas/StatusResponse'
         '500':
           description: Internal Server Error
+          x-error-codes:
+          - code: 100009
+            type: INTERNAL_ERROR
           headers:
             X-Request-ID:
               description: 请求标识
@@ -61,6 +67,9 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '503':
           description: Service Unavailable
+          x-error-codes:
+          - code: 100010
+            type: SERVICE_UNAVAILABLE
           headers:
             X-Request-ID:
               description: 请求标识
@@ -87,11 +96,14 @@ components:
       type: object
       required:
       - type
+      - fields
       title: ErrorDetail
     ErrorResponse:
       properties:
         code:
           type: integer
+          maximum: 999999
+          minimum: 100001
           title: Code
         data:
           type: 'null'
