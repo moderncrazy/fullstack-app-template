@@ -56,3 +56,38 @@ test('cancelled contract request reports cancellation', async (context) => {
     return error instanceof ApiTransportError && error.kind === 'cancelled'
   })
 })
+
+
+test('stream response verifies media before consumption', async () => {
+  const { verifyStreamResponse } = await import('../src/infrastructure/http/streaming.ts')
+  const response = new Response('event: done\ndata: {}\n\n', {
+    headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', 'x-request-id': 'stream' },
+  })
+  const checked = await verifyStreamResponse(response, 'text/event-stream')
+  assert.equal(await checked.text(), 'event: done\ndata: {}\n\n')
+  await assert.rejects(verifyStreamResponse(new Response('not a file', {
+    headers: { 'content-type': 'text/plain' },
+  }), 'application/octet-stream'), function check(error: unknown): boolean {
+    return error instanceof ApiTransportError && error.kind === 'contract'
+  })
+})
+
+test('multipart serialization preserves fields, arrays and file data', async () => {
+  const { serializeMultipart } = await import('../src/infrastructure/http/multipart.ts')
+  const body = serializeMultipart({ file: new File(['hello'], 'example.txt'), labels: ['a','b'], count: 0, omitted: null })
+  assert.equal(body.get('count'), '0')
+  assert.deepEqual(body.getAll('labels'), ['a', 'b'])
+  const file = body.get('file')
+  assert.ok(file instanceof File)
+  assert.equal(file.name, 'example.txt')
+  assert.equal(await file.text(), 'hello')
+  assert.equal(body.has('omitted'), false)
+})
+
+test('redirect is not accepted as a standard API failure', async () => {
+  await assert.rejects(parseEnvelope(Response.json({
+    code: 100009, data: null, error: { type: 'INTERNAL_ERROR', fields: null }, message: 'failure',
+  }, { status: 302 })), function check(error: unknown): boolean {
+    return error instanceof ApiTransportError && error.kind === 'contract'
+  })
+})
