@@ -241,3 +241,45 @@ class ApplicationHooks(unittest.TestCase):
         result = self.git("commit", "-m", "fix: invalid DAO field type", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("DB006", result.stderr)
+
+    def test_invalid_staged_test_quality_and_ac_are_blocked(self):
+        cases = (
+            ("backend/tests/unit/test_fixture.py", "def test_fixture():\n    assert True\n",
+             "TEST002"),
+            ("frontend/tests/fixture.test.ts",
+             "import test from 'node:test'\ntest.only('fixture', () => verify())\n", "TEST007"),
+            ("backend/tests/unit/test_fixture.py",
+             'def test_fixture():\n    """@ac FEAT-MISSING-001#AC-001"""\n    verify()\n', "TEST005"),
+        )
+        for name, source, rule in cases:
+            with self.subTest(rule=rule):
+                path = self.repo / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(source)
+                self.git("add", name)
+                path.write_text("")
+                result = self.git("commit", "-m", "test: reject invalid staged test", check=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(rule, result.stderr)
+                self.git("reset", "-q", "HEAD", "--", name)
+                path.unlink()
+
+    def test_wiki_only_change_revalidates_existing_test_ac(self):
+        knowledge = self.wiki_rule("fixture", "active")
+        knowledge.write_text(knowledge.read_text() + "\n## 验收标准\n### AC-001 Fixture\nVerify.\n")
+        self.wiki_index("fixture")
+        path = self.repo / "backend/tests/unit/test_fixture.py"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('def test_fixture():\n    """@ac RULE-GLOBAL-001#AC-001"""\n    assert len("fixture") == 7\n')
+        self.git("add", "docs/requirements", str(path.relative_to(self.repo)))
+        result = self.git("commit", "-m", "test: establish fixture acceptance reference", check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        original = knowledge.read_text()
+        knowledge.write_text(original.replace("### AC-001", "### AC-002"))
+        self.git("add", str(knowledge.relative_to(self.repo)))
+        knowledge.write_text(original)
+        result = self.git("commit", "-m", "docs: reject removed acceptance reference", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("TEST005", result.stderr)
+        self.assertNotIn("[checks] backend-tests", result.stderr)
+        self.assertNotIn("[checks] frontend-tests", result.stderr)
