@@ -45,7 +45,9 @@ compose exec -T frontend sh -c 'test -d /app/.output/public && ! grep -R -F "htt
 test "$(compose exec -T backend id -u)" -ne 0
 test "$(compose exec -T frontend id -u)" -ne 0
 test "$(compose exec -T db psql -U template -d template -Atc     "select count(*) from information_schema.columns where table_name = 'service_metadata'")" = 2
-DB_VERIFY_PORT="$(compose port db 5432)" backend/.venv/bin/python -m unittest discover -s tests/database -v
+export DB_VERIFY_PORT="$(compose port db 5432)" DB_VERIFY_PROJECT="$project"
+backend/.venv/bin/python -m scripts.database.verification
+backend/.venv/bin/python -m unittest discover -s tests/database -v
 npm --prefix frontend run test:e2e
 compose stop db
 wait_for "$backend/health"
