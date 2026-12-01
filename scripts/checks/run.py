@@ -42,10 +42,11 @@ FRONTEND = {"wiki", "chains", "api", "typescript-rules", "typescript-dependencie
 def selected(paths: list[str]) -> set[str]:
     tasks: set[str] = set()
     for path in paths:
+        if path.startswith("docs/requirements/"):
+            tasks.update({"docs", "wiki", "chains"})
+            continue
         if path.endswith(".md"):
             tasks.add("docs")
-            if path.startswith("docs/requirements/"):
-                tasks.update({"wiki", "chains"})
             if path.startswith("development/tasks/") and path.endswith("/spec.md"):
                 tasks.add("wiki")
             continue

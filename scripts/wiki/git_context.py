@@ -17,7 +17,9 @@ def repository(root):
 
 def resolve_base(root, supplied=None):
     base = supplied or os.environ.get("WIKI_BASE", "")
-    if base and set(base) != {"0"}:
+    if base and set(base) == {"0"}:
+        return ""
+    if base:
         return git(root, "rev-parse", "--verify", base + "^{commit}").strip()
     return git(root, "rev-parse", "--verify", "HEAD", check=False).strip()
 
@@ -34,6 +36,8 @@ def changed_specs(root, git_root, base):
     candidates = set()
     if base:
         candidates.update(git(git_root, "diff", "--name-only", "--no-renames", base, "--", "development/tasks").splitlines())
+    else:
+        candidates.update(git(git_root, "ls-files", "--", "development/tasks").splitlines())
     candidates.update(git(git_root, "ls-files", "--others", "--exclude-standard", "--", "development/tasks").splitlines())
     return sorted(path for path in candidates if path.endswith("/spec.md") and (root / path).is_file())
 

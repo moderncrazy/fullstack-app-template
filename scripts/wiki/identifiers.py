@@ -1,34 +1,10 @@
 """Historical ID lookup and change validation from actual Git object history."""
-import os
 import re
-import subprocess
-from pathlib import Path
+import yaml
 
 from .documents import WIKI_ROOT, Issue, front_matter
 from .structure import valid_identifier, TYPES
-
-
-def git(root, *args, check=True):
-    # Hooks carry GIT_INDEX_FILE/GIT_DIR; explicit root must select real repository.
-    environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-    return subprocess.run(["git", "-C", str(root), *args], env=environment,
-                          text=True, capture_output=True, check=check).stdout
-
-
-def repository(root):
-    return Path(os.environ.get("WIKI_GIT_ROOT", str(root)))
-
-
-def resolve_base(root, supplied=None):
-    base = supplied or os.environ.get("WIKI_BASE", "")
-    if base:
-        return git(root, "rev-parse", "--verify", base + "^{commit}").strip()
-    return git(root, "rev-parse", "--verify", "HEAD", check=False).strip()
-
-
-def ensure_history(root):
-    if git(root, "rev-parse", "--is-shallow-repository").strip() == "true":
-        raise ValueError("WIKI003: shallow Git history; fetch complete history")
+from .git_context import git, resolve_base, ensure_history
 
 
 def snapshot(root, commit):
@@ -44,7 +20,7 @@ def snapshot(root, commit):
             continue
         try:
             metadata, _, _ = front_matter(text)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, yaml.YAMLError):
             continue
         identifier = metadata.get("id")
         if isinstance(identifier, str) and valid_identifier(identifier, metadata.get("type")):
@@ -78,19 +54,33 @@ def transition_issues(previous, current, retired):
             yield Issue("WIKI003", current[identifier][0], 1, "historical ID reused: " + identifier)
 
 
+def parents_of(root, commit):
+    result = git(root, "show", "-s", "--format=%P", commit).strip()
+    return result.split()
+
+
+def previous_state(root, parents):
+    previous = {}
+    retired = set()
+    for parent in parents:
+        previous.update(snapshot(root, parent))
+        retired.update(history_ids(root, parent))
+    return previous, retired
+
+
 def historical_issues(index, git_root, base):
     ensure_history(git_root)
-    previous = snapshot(git_root, base)
-    known = history_ids(git_root, base)
-    # Validate all reachable commits between the selected base and HEAD, not just tip.
     head = resolve_base(git_root, "HEAD")
-    if head and base and head != base:
-        commits = git(git_root, "rev-list", "--reverse", "--ancestry-path", base + ".." + head).splitlines()
+    if head and head != base:
+        revision = head
+        if base:
+            revision = base + ".." + head
+        commits = git(git_root, "rev-list", "--reverse", revision, "--", WIKI_ROOT).splitlines()
         for commit in commits:
-            state = snapshot(git_root, commit)
-            yield from transition_issues(previous, state, known)
-            known.update(state)
-            previous = state
+            previous, known = previous_state(git_root, parents_of(git_root, commit))
+            yield from transition_issues(previous, snapshot(git_root, commit), known)
+    previous = snapshot(git_root, head)
+    known = history_ids(git_root, head)
     yield from transition_issues(previous, current_ids(index), known)
 
 

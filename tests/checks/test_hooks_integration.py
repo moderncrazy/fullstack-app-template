@@ -24,6 +24,7 @@ class GitHooksIntegration(unittest.TestCase):
         (self.repo / "frontend/node_modules").symlink_to((ROOT / "frontend/node_modules").resolve(), target_is_directory=True)
         shutil.copyfile(ROOT / ".gitignore", self.repo / ".gitignore")
         (self.repo / "docs/requirements/module-map.yaml").unlink()
+        (self.repo / "docs/requirements/index.md").write_text("# Requirements Wiki\n[Overview](overview.md)\n[Glossary](glossary.md)\n")
         # No frontend runtime in this fixture; the code-index entry is irrelevant.
         (self.repo / "scripts/checks/ts_chain_index.mjs").unlink()
         self.git("init", "-q")

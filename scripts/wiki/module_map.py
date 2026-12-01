@@ -1,5 +1,5 @@
 """Business feature-to-Wiki mapping with explicit technical-module rationale."""
-from pathlib import Path
+import yaml
 
 from .documents import WIKI_ROOT, Issue, yaml_mapping
 from .structure import path_type
@@ -66,7 +66,7 @@ def module_issues(index):
         active = active_modules(index)
         for side in FEATURE_ROOTS:
             yield from side_issues(index.root, side, side_map(data, side), active)
-    except (ValueError, TypeError) as exc:
+    except (ValueError, TypeError, yaml.YAMLError) as exc:
         yield issue(str(exc))
 
 

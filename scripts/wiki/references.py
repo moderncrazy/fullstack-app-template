@@ -76,11 +76,15 @@ def owner_path(document):
     return WIKI_ROOT + "/index.md"
 
 
-def index_issues(index, references):
+def outgoing_links(references):
     links = {}
     for reference in references:
         if reference.kind == "wiki_link":
             links.setdefault(reference.path, set()).add(reference.target)
+    return links
+
+
+def owner_issues(index, links):
     for identifier, document in index.by_id.items():
         if document.status != "active":
             continue
@@ -90,6 +94,9 @@ def index_issues(index, references):
         parent = index.by_path.get(owner)
         if parent and parent.identifier and parent.status != "active":
             yield Issue("WIKI008", document.path, 1, "owner module is not active")
+
+
+def status_issues(index, references):
     for reference in references:
         if reference.kind != "wiki_link":
             continue
@@ -101,3 +108,8 @@ def index_issues(index, references):
             yield Issue("WIKI009", reference.path, reference.line, "invalid index entry " + reference.target)
         elif source.status == "active":
             yield Issue("WIKI010", reference.path, reference.line, "active knowledge references " + reference.target)
+
+
+def index_issues(index, references):
+    yield from owner_issues(index, outgoing_links(references))
+    yield from status_issues(index, references)

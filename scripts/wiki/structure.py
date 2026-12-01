@@ -34,7 +34,7 @@ def path_type(path):
 
 
 def valid_identifier(identifier, kind):
-    if not isinstance(identifier, str):
+    if not isinstance(identifier, str) or not isinstance(kind, str):
         return False
     if kind == "module":
         return bool(re.fullmatch(r"MOD-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*", identifier))
@@ -51,7 +51,7 @@ def metadata_issues(document, kind, module):
         yield Issue("WIKI003", document.path, 1, "ID does not match knowledge type")
     if data.get("type") != kind:
         yield Issue("WIKI004", document.path, 1, "type does not match directory")
-    if data.get("status") not in {"draft", "active", "deprecated"}:
+    if data.get("status") not in ("draft", "active", "deprecated"):
         yield Issue("WIKI004", document.path, 1, "invalid status")
     if module is None:
         if "module" in data:
