@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from .documents import ID, LINK, WIKI_ROOT, Issue, local_target, headings
 from .structure import acceptance_ids, path_type
 
-TECH = re.compile(r"(?<![\w])(?:operationId|table|field):[a-zA-Z_][\w.]*")
+TECH = re.compile(r"(?<![A-Za-z0-9_])(?:operationId|table|field):[a-zA-Z_][\w.]*")
 
 
 @dataclass(frozen=True)

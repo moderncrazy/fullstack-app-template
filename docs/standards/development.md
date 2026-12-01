@@ -142,11 +142,11 @@ Python 应用运行 mypy strict；手写 Any 由 AST 拦截，不误判 Pydantic
 函数有效行统计排除空行、注释、docstring/JSDoc、独立嵌套函数；圈复杂度按条件、循环、异常分支等静态控制节点与逻辑分支计数；嵌套按控制结构深度统计，阈值按 DEV-04。生成文件明确排除 frontend/src/routeTree.gen.ts、frontend/src/shared/api/generated.ts；不扫描依赖安装目录或构建产物。预警不等于阻断。
 @chain/@flow 按静态可识别 HTTP/公开 Service/事件与代理入口检查，已声明的 @logic/@concurrency 检查结构与引用；不能通过 AST 证明所有真实调用与业务分支完整、业务方法是否应标记、并发策略正确性、异常处理语义，仍按 DEV-06 评审。
 统一入口为 `make check`、`make test`、`make verify`。配置、文档链接、OpenAPI 运行时结构与生成类型、Schema/DAO 映射、正式单元测试、真实 PG/容器及浏览器验收继续执行。
-完整 Wiki 结构/模块映射（事项03）、API/数据库专项规则（事项04/05）、测试引用与质量专项门禁（事项06）仍待各事项完成；不将本阶段静态检查视为全部业务语义已验证。
+Wiki 确定性结构、索引、模块映射及引用门禁见 [需求规范](requirements.md) REQ-11；API/数据库专项规则（事项04/05）、测试引用与质量专项门禁（事项06）仍待各事项完成。不将静态检查视为全部业务语义已验证。
 
 ## DEV-13 Git Hooks
 
-`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档结构及全局链接检查，Wiki 文档变更额外校验链路知识引用，代码和契约运行受影响的规则与正式单元测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行完整工程验收。
+`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档结构及全局链接检查，Wiki 文档变更额外校验全量当前 Wiki 与链路知识引用；新增或修改 Spec 校验其当前知识及 AC 引用，未修改的历史 Spec 不重新要求当前链接有效，代码和契约运行受影响的规则与正式单元测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行完整工程验收。
 
 先独立提交 spec.md，再提交实际设计契约、代码和测试，最后记录 verification.md。Hooks 的调度依据是提交内容。
 

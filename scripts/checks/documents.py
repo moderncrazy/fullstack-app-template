@@ -72,7 +72,7 @@ def main() -> int:
         for directory in ("docs", "development", "frontend", "backend"):
             for path in Path(directory).glob("*.md"):
                 names.append(str(path))
-        for directory in ("docs", "development"):
+        for directory in ("docs", "development", "skills"):
             names.extend(str(path) for path in Path(directory).glob("**/*.md"))
         names.extend(["README.md", "AGENTS.md"])
     changed = changed_task_documents()

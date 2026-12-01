@@ -9,4 +9,6 @@
 - [Decision](decision.md)
 - [Task Spec](spec.md)
 
+[工具使用说明及引用示例](usage.md)。
+
 具体约束见 [需求规范](../../standards/requirements.md)。

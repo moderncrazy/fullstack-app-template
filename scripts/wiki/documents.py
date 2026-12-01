@@ -9,7 +9,7 @@ import yaml
 WIKI_ROOT = "docs/requirements"
 ROOT_PAGES = {"index.md", "overview.md", "glossary.md"}
 SLUG = r"[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*"
-ID = re.compile(r"(?<![\w-])(?:MOD-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*|(?:FEAT|FLOW|RULE)-[A-Z][A-Z0-9-]*-\d{3,}|DEC-\d{3,})(?![\w-])")
+ID = re.compile(r"(?<![A-Za-z0-9_-])(?:MOD-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*|(?:FEAT|FLOW|RULE)-[A-Z][A-Z0-9-]*-\d{3,}|DEC-\d{3,})(?![A-Za-z0-9_-])")
 AC = re.compile(r"^AC-\d{3,}$")
 LINK = re.compile(r"(?<!!)\[([^\]\n]+)\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")

@@ -26,7 +26,8 @@ def inspect_wiki(root):
     yield from issues
     yield from index_issues(index, references)
     yield from module_issues(index)
-    yield from contract_issues(index.root, references)
+    current_contracts = [ref for ref in references if index.by_path[ref.path].status != "deprecated"]
+    yield from contract_issues(index.root, current_contracts)
     yield from requirement_issues(index, records(index.root))
 
 

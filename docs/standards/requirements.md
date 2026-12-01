@@ -151,7 +151,7 @@ Task Spec 记录 Problem Statement、Requirement References、Change Scope、Imp
 
 ## REQ-11 确定性质量门禁（Q32）
 
-以下是本阶段实施目标，尚未验收，不得宣称已实现；已有检查器复用，避免重复解析。
+以下为本阶段确定性门禁规则。实现入口为 scripts/checks/wiki.py，具体实现范围、运行方法与已知静态边界见 [Wiki 工具使用说明](../templates/wiki/usage.md)，最终验收以实际 Verification 和 CI 为准。
 
 | 规则 | 阻断内容 |
 |---|---|
@@ -172,7 +172,7 @@ Task Spec 记录 Problem Statement、Requirement References、Change Scope、Imp
 | WIKI015 | 代码 requirement 引用 |
 | WIKI016 | 新增或修改 Spec 中知识及 AC 引用 |
 
-Wiki 改动检查全量当前 Wiki 的确定性结构及引用关系（脚本扫描而非 LLM 全量加载）；Spec 改动检查本次任务引用；OpenAPI/Schema 改动同时检查 Wiki 技术引用；代码改动同时检查模块映射及知识引用；混合提交取并集。Hooks 检查暂存快照，CI 完整检查。结合 Git 基线校验 ID 历史与变更 Spec；不因未修改的历史 Spec 引用了后来迁移或废弃的知识而阻断。当前 Wiki 与代码、设计的现行引用必须有效。
+Wiki 改动检查全量当前 Wiki 的确定性结构及引用关系（脚本扫描而非 LLM 全量加载）；Spec 改动检查本次任务引用；OpenAPI/Schema 改动同时检查 Wiki 技术引用；代码改动同时检查模块映射及知识引用；混合提交取并集。Hooks 检查暂存快照，CI 完整检查。结合 Git 基线校验 ID 历史与变更 Spec；不因未修改的历史 Spec 引用了后来迁移或废弃的知识而阻断。当前 Wiki 与代码、设计的现行引用必须有效。技术契约引用使用明确的 `operationId:<id>`、`table:<table>`、`field:<table.column>` 标记（已存在的实际契约）；历史 deprecated 知识中技术契约标记仅作历史依据，不要求已退役接口或字段继续存在。尚未实施的计划契约在 Spec 中说明，不伪装成现行引用。知识引用使用带 ID 的 Markdown 行内相对链接；涉及业务 AC 时在链接文本或 Spec 中使用 ID#AC-编号。
 
 `make wiki-check` 为专项入口，`make check` 和 `make verify` 包含门禁。不在确定性 CI 中调用 LLM。
 
@@ -192,7 +192,7 @@ Agent Review 审查知识重复、冲突、粒度、归属、索引摘要、验�
 | impact | 递归候选影响 |
 | next-id | 建议类型及初始模块下的可用 ID |
 
-所有命令支持 --json，默认检索 active，允许显式查询其他状态。关系结果包含来源、路径与位置；递归分析去重防环。不持久化索引、反向引用或关系数据库；查询与门禁共用文档解析、索引及引用能力。next-id 仅为建议，最终由 Git 与 CI 保证唯一且不复用。所有查询只读；编辑由 Agent 完成，不提供自动写入或批量重写命令。
+所有命令支持 --json，默认检索 active，允许显式查询其他状态。命令使用 make init 安装的 backend/.venv/bin/python，具体示例见 [工具使用说明](../templates/wiki/usage.md)。关系结果包含来源、路径与位置；递归分析去重防环。不持久化索引、反向引用或关系数据库；查询与门禁共用文档解析、索引及引用能力。next-id 仅为建议，最终由 Git 与 CI 保证唯一且不复用。所有查询只读；编辑由 Agent 完成，不提供自动写入或批量重写命令。
 
 ## REQ-13 Skills（Q34）
 
