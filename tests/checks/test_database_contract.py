@@ -115,3 +115,24 @@ class DatabaseContractTests(unittest.TestCase):
         self.write("docs/design/database/schema.sql", SCHEMA + "ALTER TABLE orders ADD COLUMN hidden int;")
         self.write(self.dao, VALID)
         self.assert_rejected("DB004")
+
+    def test_explicit_nonpublic_table_is_supported(self):
+        self.write("docs/design/database/schema.sql", "CREATE SCHEMA sales;\n" + SCHEMA.replace("CREATE TABLE orders", "CREATE TABLE sales.orders"))
+        self.write(self.dao, VALID.replace('"orders"', '"sales.orders"'))
+        result = self.check_contract()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_target_schema_rejects_non_ddl(self):
+        self.write(self.dao, VALID)
+        for statement in (
+            "UPDATE orders SET amount = 1;",
+            "DELETE FROM orders;",
+            "TRUNCATE orders;",
+            "SELECT 1;",
+            "COPY orders TO STDOUT;",
+            "CALL initialize_data();",
+            "MERGE INTO orders USING orders AS source ON orders.id = source.id WHEN MATCHED THEN DO NOTHING;",
+        ):
+            with self.subTest(statement=statement):
+                self.write("docs/design/database/schema.sql", SCHEMA + statement)
+                self.assert_rejected("DB004")

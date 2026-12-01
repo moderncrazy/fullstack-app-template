@@ -32,6 +32,11 @@ STRUCTURAL_ALTER = (
 
 
 def check_ddl_statement_kind(statement: object, path: Path) -> None:
+    if isinstance(statement, (sql.InsertStmt, sql.UpdateStmt, sql.DeleteStmt, sql.MergeStmt,
+                              sql.SelectStmt, sql.CopyStmt, sql.TruncateStmt, sql.CallStmt)):
+        raise ValueError(f"DB004: {path}: schema.sql is target DDL only; initialization DML belongs in seed.sql")
+    if isinstance(statement, sql.CreateSchemaStmt) and statement.schemaElts:
+        raise ValueError(f"DB004: {path}: declare schema objects as separate statements")
     if isinstance(statement, sql.CreateTableAsStmt) and statement.objtype.name == "OBJECT_TABLE":
         raise ValueError(f"DB004: {path}: CREATE TABLE must explicitly list final fields")
     if isinstance(statement, sql.RenameStmt) and statement.renameType.name in {"OBJECT_TABLE", "OBJECT_COLUMN"}:
