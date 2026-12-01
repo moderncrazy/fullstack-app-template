@@ -31,12 +31,22 @@ STRUCTURAL_ALTER = (
 )
 
 
+def check_namespace(statement: object, path: Path) -> None:
+    if isinstance(statement, sql.VariableSetStmt) and (statement.name == "search_path" or statement.kind.name == "VAR_RESET_ALL"):
+        raise ValueError(f"DB004: {path}: use explicit schema-qualified names instead of changing search_path")
+    if isinstance(statement, sql.DropStmt) and statement.removeType.name == "OBJECT_SCHEMA":
+        raise ValueError(f"DB004: {path}: DROP SCHEMA is not a final structure definition")
+    if isinstance(statement, sql.RenameStmt) and statement.renameType.name == "OBJECT_SCHEMA":
+        raise ValueError(f"DB004: {path}: declare final schema names explicitly")
+    if isinstance(statement, sql.CreateSchemaStmt) and statement.schemaElts:
+        raise ValueError(f"DB004: {path}: declare schema objects as separate statements")
+
+
 def check_ddl_statement_kind(statement: object, path: Path) -> None:
+    check_namespace(statement, path)
     if isinstance(statement, (sql.InsertStmt, sql.UpdateStmt, sql.DeleteStmt, sql.MergeStmt,
                               sql.SelectStmt, sql.CopyStmt, sql.TruncateStmt, sql.CallStmt)):
         raise ValueError(f"DB004: {path}: schema.sql is target DDL only; initialization DML belongs in seed.sql")
-    if isinstance(statement, sql.CreateSchemaStmt) and statement.schemaElts:
-        raise ValueError(f"DB004: {path}: declare schema objects as separate statements")
     if isinstance(statement, sql.CreateTableAsStmt) and statement.objtype.name == "OBJECT_TABLE":
         raise ValueError(f"DB004: {path}: CREATE TABLE must explicitly list final fields")
     if isinstance(statement, sql.RenameStmt) and statement.renameType.name in {"OBJECT_TABLE", "OBJECT_COLUMN"}:
