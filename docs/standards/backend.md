@@ -37,7 +37,7 @@ main 与 core 负责应用装配、配置加载、生命周期；通用配置类
 | Client | 模块专属外部服务适配 | 本模块必要数据类型、infrastructure/shared |
 | Infrastructure | 通用技术能力 | infrastructure/shared |
 | Shared | 无业务语义的纯能力 | shared |
-core 可装配各模块；模块公开入口只导出必要契约。禁止反向依赖。API 不直接操作 SQL 或执行业务计算；Service 不处理 HTTP 协议和 SQL 实现；Domain 不依赖网络、数据库和 Web 框架；Repository 不决定业务流程，不独立 commit/rollback。
+core 可装配各模块；模块公开入口只导出必要契约。禁止反向依赖。API 不直接操作 SQL 或执行业务计算；Service 不处理 HTTP 协议和 SQL 实现；Domain 不依赖网络、数据库和 Web 框架；按 API 规范仅允许引用纯 ErrorDefinition/BusinessError，Schema 可复用纯 infrastructure/schemas 请求/响应/序列化类型，不得依赖 HTTP 处理、数据库或 I/O 实现；Repository 不决定业务流程，不独立 commit/rollback。
 
 ## BE-03 跨模块调用与事务
 同一 FastAPI 进程内必须使用直接 Python 方法调用，不通过 HTTP 请求自身服务，也不调用目标模块路由函数。跨独立部署服务才用网络契约。

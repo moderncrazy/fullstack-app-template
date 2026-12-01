@@ -35,7 +35,7 @@ def ready(request: Request) -> StatusResponse:
         step app.features.system.repositories.postgres.ping_database
           boundary PostgreSQL SELECT 1
       branch database_available
-        step app.infrastructure.responses.success_response
+        step app.infrastructure.schemas.responses.success_response
         result HTTP 200
       branch database_unavailable
         step app.infrastructure.responses.application_error
