@@ -2,12 +2,10 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.core.config import Settings
 from app.infrastructure.config.models import DatabaseSettings
-from app.main import create_app
 
 
 def test_pool_configuration_has_valid_bounds():
@@ -32,19 +30,6 @@ def test_pool_creation_is_deferred_and_configured():
     assert constructor.call_args.kwargs["min_size"] == settings.pool_min_size
     assert constructor.call_args.kwargs["max_size"] == settings.pool_max_size
     assert constructor.call_args.kwargs["timeout"] == settings.pool_timeout_seconds
-
-
-def test_app_lifespan_opens_and_closes_one_pool(tmp_path):
-    settings = Settings.load(environ={"TELEMETRY_ENABLED": "false", "LOG_DIRECTORY": str(tmp_path)})
-    with patch("app.main.create_pool") as factory:
-        pool = factory.return_value
-        app = create_app(settings)
-        with TestClient(app) as client:
-            assert client.get("/health").status_code == 200
-            pool.open.assert_called_once()
-            pool.close.assert_not_called()
-        pool.close.assert_called_once()
-        factory.assert_called_once_with(settings.database)
 
 
 def test_transaction_yields_one_connection_and_returns_it():

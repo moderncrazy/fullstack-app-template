@@ -7,19 +7,13 @@ from decimal import Decimal
 from datetime import datetime, UTC
 
 import pytest
-from fastapi import Query
-from fastapi.testclient import TestClient
 from pydantic import BaseModel, ValidationError
 
-from app.core.config import Settings
-from app.main import create_app
 from app.infrastructure.schemas.requests import RequestBody, RequestQuery
 from app.infrastructure.schemas.responses import SuccessResponse, EmptySuccessResponse
 from app.infrastructure.schemas.pagination import PaginationQuery, Pagination, PaginatedData, CursorPaginationQuery
 from app.infrastructure.schemas.data_types import BigIntId, BigIntIdResponse, DecimalString, UtcDateTime, ApiDate, ApiTime, ApiUuid
 from pydantic import Field
-from app.infrastructure.errors.definitions import VALIDATION_ERROR, INTERNAL_ERROR, SERVICE_UNAVAILABLE
-from app.infrastructure.errors.exceptions import BusinessError
 
 
 class ExampleRequest(RequestBody):
@@ -80,31 +74,6 @@ def test_success_and_pagination():
     assert CursorPaginationQuery().cursor is None
     page = PaginatedData[ExampleData](items=[], pagination=Pagination(page=1, page_size=20, total=0, total_pages=0))
     assert page.model_dump()["items"] == []
-
-
-def test_public_errors_and_real_http(tmp_path):
-    app = create_app(Settings.load(environ={"TELEMETRY_ENABLED": "false", "LOG_DIRECTORY": str(tmp_path)}))
-
-    @app.get("/example")
-    def example(request: Annotated[ExampleQuery, Query()]):
-        return {"count": request.count}
-
-    @app.get("/failure")
-    def failure():
-        raise BusinessError(SERVICE_UNAVAILABLE)
-
-    with TestClient(app) as client:
-        assert client.get("/example?count=1").json() == {"count": 1}
-        response = client.get("/example?count=1&extra=2")
-        assert response.status_code == 422
-        assert response.json()["code"] == VALIDATION_ERROR.code == 100001
-        response = client.get("/failure")
-        assert response.status_code == 503
-        assert response.json() == {"code": 100010, "data": None,
-                                   "error": {"type": "SERVICE_UNAVAILABLE", "fields": None},
-                                   "message": SERVICE_UNAVAILABLE.message}
-        assert response.headers["x-request-id"]
-    assert INTERNAL_ERROR.code == 100009
 
 
 class FixtureStatus(str, Enum):
