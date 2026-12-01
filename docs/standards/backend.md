@@ -58,7 +58,7 @@ __all__ = ["reserve_stock"]
 所有业务入口必须 @chain，所有业务规则及并发契约按通用规范标记。调用链包含跨模块公开方法及其内部自有方法，直到外部边界。公共异常在 HTTP 边界统一转换，内部错误详情不对外泄露。SQL 及 DAO 见 [数据库规范](database.md)，接口见 [接口规范](api.md)。
 
 ## BE-05 示例及验收
-脚手架应提供 GET /health（不依赖数据库）及 GET /ready（只读 SELECT 1，数据库不可用时 503）；均返回统一 JSON 契约，具备完整 @chain 和追踪。两条健康接口由正式单元测试与真实 PostgreSQL 验收覆盖，门禁见 DEV-12。
+脚手架应提供 GET /health（不依赖数据库）及 GET /ready（只读 SELECT 1，数据库不可用时 503）；均返回统一 JSON 契约，具备完整 @chain 和追踪。两条健康接口由无真实资源 API 集成测试与真实 PostgreSQL 验收覆盖，门禁见 DEV-12。
 
 ## BE-06 Python 命名与类型
 目录、文件、函数、变量 snake_case，类和类型 PascalCase，常量 UPPER_SNAKE_CASE，布尔值 is_/has_ 等表达判断，测试 test_<可观察行为>。业务函数显式标注参数、返回类型（无返回用 None）；可空类型显式，外部未知值进入业务前完成解析。禁止 Any 绕过类型校验。
@@ -76,3 +76,7 @@ class OrderRepository(Protocol):
 请求格式由 Schema/API 校验，业务状态/计算/规则由 Domain 负责，Service 负责业务编排与事务，Repository 负责 SQL 原子操作，Client 负责协议适配。跨模块公开 Service 是业务入口，维护完整 @chain；规则方法 @logic 带对应 Wiki requirement。
 区分请求校验、具名业务规则/冲突异常、数据访问异常、外部服务异常及未知系统异常。Domain/Service 不直接抛 HTTPException；HTTP 边界全局映射状态与业务 code。禁止裸 except、吞异常、错误返回成功或空对象；仅在恢复、转换、补偿、资源清理等明确目的时捕获，转换保留原始异常链（raise ... from exc）。同一异常不重复记录堆栈，未知异常统一处理，不对外暴露内部堆栈、SQL 参数、密钥或敏感值。明确允许降级的非关键能力在指定边界处理，不影响主业务。
 事务失败不得提交不完整操作。具体事务与并发要求见 [数据库规范](database.md)。
+
+## 后端测试
+
+遵循 [测试规范](testing.md)。按业务行为选择 pytest 单元/API/集成测试，真实资源使用隔离实例及 real_resources 标记；普通 pytest 不执行真实资源测试。不机械为每个方法新增测试。

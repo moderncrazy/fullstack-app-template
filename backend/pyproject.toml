@@ -25,11 +25,14 @@ dev = [
     "types-pyyaml>=6,<7",
     "openapi-spec-validator>=0.7,<0.9",
     "jsonschema>=4,<5",
+    "pytest-cov>=6,<8",
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = [".", ".."]
 testpaths = ["tests"]
+addopts = "-m 'not real_resources' --strict-markers"
+markers = ["real_resources: requires isolated external resources; run explicitly with -m real_resources"]
 
 [tool.mypy]
 python_version = "3.12"

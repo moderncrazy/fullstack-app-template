@@ -58,10 +58,10 @@ shared：无具体业务语义的纯工具、类型及通用 UI 能力；原则�
 按业务用例、计算规则、资源访问、页面区域、交互职责或测试行为拆分；禁止 part1/part2 式机械切割。拆分后保持公开契约并同步调用链。具体 AST 计数口径与实现范围见 DEV-12。
 
 ## DEV-05 开发与验证
-Matt Pocock grilling → to-spec → tdd。先解决业务未决，确认规格、验收行为和完整计划链路并独立提交；再逐项从公开入口跑目标红灯、最小实现、跑绿。
+Matt Pocock grilling → test-design → to-spec → 适用的 tdd 或其他验证 → test-review。先解决业务未决，确认规格、验收行为、测试决策和完整计划链路并独立提交；适用 TDD 时逐项从公开入口执行真实目标红灯、最小实现、绿灯。测试准入、层级、证据及临时验证遵循 [测试规范](testing.md)。
 Spec 至少记录问题、需求与 AC 引用（适用时）、变更范围、实现决策、计划链路、契约变化、测试决策及范围外事项。实现发现新的业务歧义时回到 grilling。
-每项行为变化必须验证。优先复用或修正已有测试；只有长期业务承诺、公开契约或重要回归风险值得新增永久测试。一次性数据/环境复现可以临时验证。重构使用适用的既有测试及静态检查。
-测试按公开行为和风险选择层级，禁止为通过测试弱化断言、删除有效覆盖或绕过门禁。正式测试由 CI 执行；评审核对断言、遗漏及重复价值。verification.md 记录实际命令、红绿结果及未验证范围。
+每项行为变化必须采用适当方式验证。优先复用或修正已有测试；只有长期业务承诺、公开契约、公共基础设施重要行为或重要缺陷回归且未被有效覆盖时才新增永久测试。允许零新增测试、临时验证和无需 TDD 的任务；普通文案、Skill、Prompt 等按实际影响审查，不为过程验证保留低价值测试。重构使用适用的既有测试及静态检查。
+测试按公开行为和风险选择层级，禁止为通过测试弱化断言、删除有效覆盖或绕过门禁。正式测试由 CI 执行；test-review 同时审查重要行为遗漏、断言、重复及永久测试准入，阻断无长期价值的新增测试。verification.md 记录测试设计、保留/变更理由、实际命令、适用红绿/临时验证结果、Review、CI 及未验证范围。
 
 ## DEV-06 链路与业务契约
 后端每个业务入口（HTTP、消息、定时任务、命令、跨模块公开业务方法）必须在 docstring 写 @chain；前端每个用户交互及代理入口必须在 JSDoc 写 @flow。不因入口简单而豁免。
@@ -142,14 +142,16 @@ Python 应用运行 mypy strict；手写 Any 由 AST 拦截，不误判 Pydantic
 函数有效行统计排除空行、注释、docstring/JSDoc、独立嵌套函数；圈复杂度按条件、循环、异常分支等静态控制节点与逻辑分支计数；嵌套按控制结构深度统计，阈值按 DEV-04。生成文件明确排除 frontend/src/routeTree.gen.ts、frontend/src/shared/api/generated.ts；不扫描依赖安装目录或构建产物。预警不等于阻断。
 @chain/@flow 按静态可识别 HTTP/公开 Service/事件与代理入口检查，已声明的 @logic/@concurrency 检查结构与引用；不能通过 AST 证明所有真实调用与业务分支完整、业务方法是否应标记、并发策略正确性、异常处理语义，仍按 DEV-06 评审。
 统一入口为 `make check`、`make test`、`make verify`。配置、文档链接、OpenAPI 运行时结构与生成类型、Schema/DAO 表字段、类型兼容性与可空性映射、正式单元测试、真实 PG/容器及浏览器验收继续执行。
-Wiki 确定性结构、索引、模块映射及引用门禁见 [需求规范](requirements.md) REQ-11；API 确定性设计、实现、调用门禁及兼容性预警见 [API 规范](api.md)；数据库结构、DDL/DAO 与隔离数据库验收见 [数据库规范](database.md) DB-11；具体命令及边界见 [数据库使用说明](../templates/database/usage.md)。测试引用与质量专项门禁（事项06）仍待完成。不将静态检查视为全部业务语义已验证。
+Wiki 确定性结构、索引、模块映射及引用门禁见 [需求规范](requirements.md) REQ-11；API 确定性设计、实现、调用门禁及兼容性预警见 [API 规范](api.md)；数据库结构、DDL/DAO 与隔离数据库验收见 [数据库规范](database.md) DB-11；具体命令及边界见 [数据库使用说明](../templates/database/usage.md)。测试专项确定性规则 TEST001–TEST007、AC 引用及执行边界见 [测试规范](testing.md) 和 [测试使用说明](../templates/testing/usage.md)，最终实现验收以事项06 Verification 为准。不将静态检查视为全部业务语义已验证。
 
 ## DEV-13 Git Hooks
 
-`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档结构及全局链接检查，Wiki 文档变更额外校验全量当前 Wiki 与链路知识引用；新增或修改 Spec 校验其当前知识及 AC 引用，未修改的历史 Spec 不重新要求当前链接有效，代码和契约运行受影响的规则与正式单元测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行完整工程验收。
+`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档结构及全局链接检查，Wiki 文档变更额外校验全量当前 Wiki、链路知识引用及正式测试 AC 引用；新增或修改 Spec 校验其当前知识及 AC 引用，未修改的历史 Spec 不重新要求当前链接有效，代码、测试和契约运行受影响的规则与无真实资源正式测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行完整工程验收。
 
-先独立提交 spec.md，再按适用的 api-design/database-design 和只读设计审查维护目标契约，进入 TDD 并提交契约、代码和测试，最后记录 verification.md。数据库结构或 Seed 变更先设计，DAO/Repository/事务变更执行实现审查；不需要为仅 Repository 改动提供增量 SQL。Hooks 的调度依据是提交内容，数据库相关 Hooks 不启动真实 PG 或执行任务 SQL；真实初始化、Seed 和增量/回退在 make verify 隔离环境执行。
+先独立提交 spec.md，再按适用的 api-design/database-design 和只读设计审查维护目标契约，按 test-design 决策进入适用 TDD 或其他验证并提交契约、代码及必要的永久测试，执行 test-review 后记录 verification.md。数据库结构或 Seed 变更先设计，DAO/Repository/事务变更执行实现审查；不需要为仅 Repository 改动提供增量 SQL。Hooks 的调度依据是提交内容，数据库相关 Hooks 不启动真实 PG 或执行任务 SQL；真实初始化、Seed 和增量/回退在 make verify 隔离环境执行。
 
 ## DEV-14 配置管理
 
 统一配置文件、环境变量优先级、安全隔离及门禁遵循 [配置管理规范](configuration.md)。
+
+测试专项调度与命令遵循 TEST-17；Hooks 不启动真实资源、Docker 构建、Playwright 或覆盖率统计。PR/main 完整 make verify 保留原有工程验收。不设覆盖率阈值。

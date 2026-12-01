@@ -7,10 +7,9 @@ import json
 from scripts.checks.python_imports import load_modules, imports
 from scripts.checks.python_chain_index import python_records
 from scripts.checks.chain_language import sections, fields
-from .documents import Issue, ID
+from .documents import Issue
 from .references import Reference
-
-TEST_ID = re.compile(ID.pattern + r"(?:#AC-\d+)?")
+from .test_references import test_references
 METHOD = re.compile(r"^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) (/\S*)$")
 
 
@@ -96,15 +95,7 @@ def code_edges(entries, route_operations):
 
 
 def test_edges(root):
-    for directory in ("backend/tests", "frontend/tests", "tests/e2e"):
-        for path in sorted((root / directory).rglob("*")):
-            if not path.is_file() or path.suffix not in {".py", ".ts", ".tsx", ".mjs"}:
-                continue
-            relative = path.relative_to(root).as_posix()
-            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-                for match in TEST_ID.finditer(line):
-                    value = match.group()
-                    yield Reference(relative, value.split("#")[0], "test_reference", relative, number)
+    yield from test_references(root)
 
 
 def frontend_edges(root):
