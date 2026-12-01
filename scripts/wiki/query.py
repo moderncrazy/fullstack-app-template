@@ -67,8 +67,9 @@ def query(index, args):
     if args.command == "get":
         return describe(document, full=True)
     edges = relationships(index)
-    if args.status == "active":
-        inactive = set(index.by_id) - index.active_ids()
+    if args.status != "all":
+        selected = {item.identifier for item in index.select(status=args.status)}
+        inactive = set(index.by_id) - selected
         edges = [edge for edge in edges if edge.source not in inactive and edge.target not in inactive]
     if args.command == "references":
         return direct(edges, args.identifier)
@@ -94,6 +95,10 @@ def output(result, json_format):
 def main():
     args = parser().parse_args()
     index = KnowledgeIndex.load(args.root)
+    if index.issues:
+        for issue in index.issues:
+            print(f"{issue.path}:{issue.line}: {issue.rule}: {issue.message}", file=sys.stderr)
+        return 1
     try:
         output(query(index, args), args.json)
     except ValueError as exc:

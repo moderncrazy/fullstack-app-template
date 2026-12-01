@@ -44,7 +44,7 @@ backend/.venv/bin/python scripts/wiki/query.py next-id --type feature --module o
 
 查询不修改知识文件，无持久化索引。--status active（默认）、draft、deprecated、all；历史 ID 分配建议读取当前 HEAD 可达 Git 历史及当前 Wiki，不读取 CI 比较基线。next-id 的全局 Rule/Flow 使用 --module global；Decision 无需 module。无相应知识时 get/references/backlinks/impact 返回非零；空项目 list 返回空数组。
 
-references/backlinks 每条关系提供 source、target、kind、path、line；impact 提供 source 和 impacts，每个对象有 target、relation 与可追溯关系链（path）。候选关系来自显式知识链接、技术契约、代码 @logic、@chain/@flow、静态 Python/TS 导入、DAO 表声明与测试显式 ID/AC。索引反向引用本身不会扩大成全部同级知识。查询结果只是候选，不自动判断是否需要修改；Agent 继续核对隐式业务关系、动态调用、实际 SQL、权限、数据、配置与运行影响，并在 Spec 分类记录。
+references/backlinks 每条关系提供 source、target、kind、path、line；impact 提供 source 和 impacts，每个对象有 target、relation 与可追溯关系链（path）。候选关系来自显式知识链接、技术契约、代码 @logic、@chain/@flow、静态 Python/TS 导入、DAO 表声明与测试显式 ID/AC。索引导航关系只作为终点证据，不传播业务影响；模块索引必须在对应章节收录有效知识。候选路径包含每条边的 forward/reverse 方向，允许技术与业务关系混合追溯，但不将其视为实际影响证明。查询结果只是候选，不自动判断是否需要修改；Agent 继续核对隐式业务关系、动态调用、实际 SQL、权限、数据、配置与运行影响，并在 Spec 分类记录。
 
 ## 校验和基线
 

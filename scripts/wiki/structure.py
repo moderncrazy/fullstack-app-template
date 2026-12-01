@@ -1,7 +1,7 @@
 """Deterministic Wiki path, metadata, required sections and AC validation."""
 import re
 
-from .documents import WIKI_ROOT, ROOT_PAGES, SLUG, AC, Issue, headings
+from .documents import WIKI_ROOT, ROOT_PAGES, SLUG, AC, Issue, headings, section_at, section_bodies
 
 TYPES = {
     "feature": "FEAT", "flow": "FLOW", "rule": "RULE", "decision": "DEC", "module": "MOD",
@@ -62,9 +62,9 @@ def metadata_issues(document, kind, module):
 
 def acceptance_ids(document):
     result = {}
-    for number, _, title in headings(document):
+    for number, level, title in headings(document):
         name = title.split()[0]
-        if AC.fullmatch(name):
+        if level == 3 and section_at(document, number) == "验收标准" and AC.fullmatch(name):
             result.setdefault(name, []).append(number)
     return result
 
@@ -74,21 +74,24 @@ def acceptance_issues(document, kind):
     for name, positions in found.items():
         if len(positions) > 1:
             yield Issue("WIKI011", document.path, positions[1], "duplicate " + name)
-    for number, _, title in headings(document):
+    for number, level, title in headings(document):
         name = title.split()[0]
-        if name.startswith("AC-") and not AC.fullmatch(name):
-            yield Issue("WIKI011", document.path, number, "invalid AC number " + name)
+        if not name.startswith("AC-"):
+            continue
+        if not AC.fullmatch(name) or level != 3 or section_at(document, number) != "验收标准":
+            yield Issue("WIKI011", document.path, number, "invalid AC heading or placement " + name)
     if kind in {"feature", "flow"} and not found:
         yield Issue("WIKI011", document.path, 1, "missing numbered acceptance criteria")
 
 
 def section_issues(document, kind):
-    found = {title for _, _, title in headings(document)}
+    sections = section_bodies(document)
     if not any(level == 1 for _, level, _ in headings(document)):
         yield Issue("WIKI005", document.path, 1, "missing title heading")
     for section in SECTIONS.get(kind, ()):
-        if section not in found:
-            yield Issue("WIKI005", document.path, 1, "missing section " + section)
+        bodies = sections.get(section, [])
+        if len(bodies) != 1 or not bodies[0]:
+            yield Issue("WIKI005", document.path, 1, "missing, empty or duplicate section " + section)
 
 
 def structure_issues(document):

@@ -2,7 +2,7 @@
 import re
 from dataclasses import dataclass
 
-from .documents import ID, LINK, WIKI_ROOT, Issue, local_target, headings
+from .documents import ID, LINK, WIKI_ROOT, Issue, local_target, headings, section_at, section_bodies
 from .structure import acceptance_ids, path_type
 
 TECH = re.compile(r"(?<![A-Za-z0-9_])(?:operationId|table|field):[a-zA-Z_][\w.]*")
@@ -44,10 +44,22 @@ def linked_reference(index, document, number, label, target):
             issues.append(Issue("WIKI007", document.path, number, "link label must name " + other.identifier))
         issues.extend(link_acceptance_issues(document, other, number, label, fragment))
         kind = "wiki_link"
-        if owner_path(other) == document.path:
+        if is_index_entry(document, other, number):
             kind = "index_entry"
         return Reference(source_key(document), other.identifier, kind, document.path, number), issues
     return Reference(source_key(document), other.path, "wiki_link", document.path, number), issues
+
+
+INDEX_SECTIONS = {"feature": "功能索引", "flow": "业务流程索引", "rule": "业务规则索引"}
+
+
+def is_index_entry(document, target, number):
+    if owner_path(target) != document.path:
+        return False
+    if document.path == WIKI_ROOT + "/index.md":
+        return True
+    kind, _ = path_type(target.path)
+    return section_at(document, number) == INDEX_SECTIONS.get(kind)
 
 
 def link_acceptance_issues(document, other, number, label, fragment):
@@ -63,10 +75,14 @@ def link_acceptance_issues(document, other, number, label, fragment):
 
 def plain_references(document, number, line):
     prose = LINK.sub("", line)
-    for identifier in ID.findall(prose):
-        if identifier == document.identifier:
+    for match in ID.finditer(prose):
+        identifier = match.group()
+        if identifier != document.identifier:
+            yield Issue("WIKI007", document.path, number, "use relative Markdown link for " + identifier)
             continue
-        yield Issue("WIKI007", document.path, number, "use relative Markdown link for " + identifier)
+        ac = re.match(r"#(AC-\d+)", prose[match.end():])
+        if ac and ac.group(1) not in acceptance_ids(document):
+            yield Issue("WIKI011", document.path, number, "unknown AC " + ac.group(1))
 
 
 def explicit_references(index, document):
@@ -105,19 +121,21 @@ def owner_path(document):
 def outgoing_links(references):
     links = {}
     for reference in references:
-        if reference.kind in {"wiki_link", "index_entry"}:
+        if reference.kind == "index_entry":
             links.setdefault(reference.path, set()).add(reference.target)
     return links
 
 
 def owner_issues(index, links):
     for identifier, document in index.by_id.items():
+        owner = owner_path(document)
+        parent = index.by_path.get(owner)
+        if parent is None:
+            yield Issue("WIKI004", document.path, 1, "missing owner index " + owner)
         if document.status != "active":
             continue
-        owner = owner_path(document)
         if identifier not in links.get(owner, set()):
             yield Issue("WIKI008", document.path, 1, "active knowledge missing from " + owner)
-        parent = index.by_path.get(owner)
         if parent and parent.identifier and parent.status != "active":
             yield Issue("WIKI008", document.path, 1, "owner module is not active")
         if parent and parent.identifier:
@@ -126,9 +144,9 @@ def owner_issues(index, links):
 
 def owner_section_issues(document, parent):
     kind, _ = path_type(document.path)
-    required = {"feature": "功能索引", "flow": "业务流程索引", "rule": "业务规则索引"}
-    section = required.get(kind)
-    if section and section not in {title for _, _, title in headings(parent)}:
+    section = INDEX_SECTIONS.get(kind)
+    bodies = section_bodies(parent).get(section, [])
+    if section and (len(bodies) != 1 or not bodies[0]):
         yield Issue("WIKI005", parent.path, 1, "missing active knowledge index " + section)
 
 
@@ -140,7 +158,7 @@ def status_issues(index, references):
         source = index.by_path.get(reference.path)
         if target is None or target.status == "active" or source is None:
             continue
-        if reference.path.endswith("/index.md") and source.status in {"", "active"}:
+        if reference.kind == "index_entry" and source.status in {"", "active"}:
             yield Issue("WIKI009", reference.path, reference.line, "invalid index entry " + reference.target)
         elif source.status == "active":
             yield Issue("WIKI010", reference.path, reference.line, "active knowledge references " + reference.target)

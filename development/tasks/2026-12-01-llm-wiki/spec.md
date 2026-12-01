@@ -37,7 +37,8 @@
 4. 共享解析应排除示例代码块等非现行知识，支持 YAML 重复键/错误、Markdown 链接及 ID/AC 检查。历史 ID 检查基于 Git 可达历史和明确变更基线，不维护手工 ID 台账。迁移保留 ID，已分配 ID 不复用；缺少必要 Git 历史时不得静默视为通过。区分新增/修改 Spec 与未改历史记录；Hooks 使用暂存快照和其 HEAD，CI 明确 PR/目标分支基线及 Git 历史，完整检查当前 Wiki，不要求历史 Spec 当前引用有效。Spec 中尚未实施的设计计划不伪装成已存在契约引用。
 5. 查询 list/get/search/references/backlinks/impact/next-id 均支持 JSON；默认有效知识检索；递归关系输出可追溯位置、关系来源及路径，允许明确历史查询。候选影响不等于语义判定；复用静态依赖图与 chain/flow 索引，动态关系由 Review 补足。
 6. WIKI001–WIKI016 按 REQ-11 接入专项及全量门禁。Wiki/代码/契约/Spec 变更按实际影响调度，纯 Verification 不要求历史 Spec 重新有效。现有门禁不得降低阈值、跳过有效反例或弱化断言。
-7. Skills 共享规范和命令，只维护单份 Harness 无关正文；wiki-review 只读，wiki-update 仅维护已确认知识及索引与有效引用。AGENTS 明确顺序及触发时机。
+7. 整合旧 PR #6 的独有回归能力，保留必填章节非空/唯一、AC 章节归属、正确索引分区、重复 ID 查询失败、环/菱形去重、状态过滤和导航非传播的测试；不保留旧版重复解析器及过时 WIKI 编号。影响候选按显式图的双向路径输出，路径保留方向、索引导航仅作为终点证据，不能传递至无关同级知识。
+8. Skills 共享规范和命令，只维护单份 Harness 无关正文；wiki-review 只读，wiki-update 仅维护已确认知识及索引与有效引用。AGENTS 明确顺序及触发时机。
 
 ## Planned Call Chain
 

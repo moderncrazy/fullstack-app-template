@@ -11,7 +11,7 @@ ROOT_PAGES = {"index.md", "overview.md", "glossary.md"}
 SLUG = r"[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*"
 ID = re.compile(r"(?<![A-Za-z0-9_-])(?:MOD-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*|(?:FEAT|FLOW|RULE)-[A-Z][A-Z0-9-]*-\d{3,}|DEC-\d{3,})(?![A-Za-z0-9_-])")
 AC = re.compile(r"^AC-\d{3,}$")
-LINK = re.compile(r"(?<!!)\[([^\]\n]+)\]\(([^)\s]+)\)")
+LINK = re.compile(r'(?<!!)\[([^\]\n]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 FENCE = re.compile(r"^\s{0,3}([\x60]{3,}|~{3,})")
 
@@ -126,3 +126,33 @@ def local_target(root, path, target):
     except ValueError:
         return "", parsed.fragment
     return resolved, unquote(parsed.fragment)
+
+
+def section_at(document, number):
+    current = ""
+    for position, level, title in headings(document):
+        if position > number:
+            break
+        if level <= 2:
+            current = ""
+            if level == 2:
+                current = title
+    return current
+
+
+def section_bodies(document):
+    source = document.content.splitlines()
+    markers = list(headings(document))
+    result = {}
+    for index, (number, level, title) in enumerate(markers):
+        if level != 2:
+            continue
+        end = len(source)
+        for following, next_level, _ in markers[index + 1:]:
+            if next_level <= level:
+                end = following - 1
+                break
+        body = "\n".join(source[number:end])
+        body = re.sub(r"(?s)<!--.*?-->", "", body)
+        result.setdefault(title, []).append(body.strip())
+    return result

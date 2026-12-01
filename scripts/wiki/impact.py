@@ -46,24 +46,49 @@ def direct(edges, source, reverse=False):
     return result
 
 
-def traverse(edges, source):
+def adjacency_for(edges):
     adjacency = defaultdict(list)
-    for edge in edges:
-        adjacency[edge.source].append((edge.target, "forward", edge))
-        adjacency[edge.target].append((edge.source, "reverse", edge))
+    navigation = defaultdict(list)
+    for edge in sorted(edges, key=edge_order):
+        graph = adjacency
+        if edge.kind == "index_entry":
+            graph = navigation
+        graph[edge.source].append((edge.target, "forward", edge))
+        graph[edge.target].append((edge.source, "reverse", edge))
+    return adjacency, navigation
+
+
+def edge_order(edge):
+    return edge.source, edge.target, edge.kind, edge.path, edge.line
+
+
+def candidate(target, direction, edge, trail):
+    evidence = {**asdict(edge), "direction": direction}
+    path = trail + [evidence]
+    return {"target": target, "relation": edge.kind, "path": path}
+
+
+def traverse(edges, source):
+    adjacency, navigation = adjacency_for(edges)
     queue = deque([(source, [])])
     seen = {source}
     result = []
+    reached = []
     while queue:
         node, trail = queue.popleft()
+        reached.append((node, trail))
         for target, direction, edge in adjacency[node]:
             if target in seen:
                 continue
             seen.add(target)
-            evidence = {**asdict(edge), "direction": direction}
-            path = trail + [evidence]
-            result.append({"target": target, "relation": edge.kind, "path": path})
-            # Index navigation is evidence, not a reason to expand unrelated siblings.
-            if edge.kind != "index_entry" or direction == "forward":
-                queue.append((target, path))
+            item = candidate(target, direction, edge, trail)
+            result.append(item)
+            queue.append((target, item["path"]))
+    # Index entries are terminal evidence, not business propagation edges.
+    for node, trail in reached:
+        for target, direction, edge in navigation[node]:
+            if target in seen:
+                continue
+            seen.add(target)
+            result.append(candidate(target, direction, edge, trail))
     return result
