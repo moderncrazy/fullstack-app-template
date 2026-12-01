@@ -17,6 +17,7 @@ backend/app/
   infrastructure/
     config/
     database/
+      dao/
     cache/
     http/
     logging/
@@ -33,7 +34,7 @@ main 与 core 负责应用装配、配置加载、生命周期；通用配置类
 | Schemas | 请求/响应模型 | 本模块 domain 类型、shared |
 | Service | 用例编排、事务、跨模块协作 | 本模块 domain/repository/client、其他模块公开业务入口、infrastructure/shared |
 | Domain | 规则、状态转换、计算、领域异常 | 本模块 domain、shared |
-| Repository | DAO、参数化 SQL、结果映射 | 本模块 DAO/domain 类型、infrastructure/shared |
+| Repository | 参数化 SQL、结果映射 | 集中 DAO、本模块查询模型/domain 类型、infrastructure/shared |
 | Client | 模块专属外部服务适配 | 本模块必要数据类型、infrastructure/shared |
 | Infrastructure | 通用技术能力 | infrastructure/shared |
 | Shared | 无业务语义的纯能力 | shared |
@@ -61,7 +62,7 @@ __all__ = ["reserve_stock"]
 
 ## BE-06 Python 命名与类型
 目录、文件、函数、变量 snake_case，类和类型 PascalCase，常量 UPPER_SNAKE_CASE，布尔值 is_/has_ 等表达判断，测试 test_<可观察行为>。业务函数显式标注参数、返回类型（无返回用 None）；可空类型显式，外部未知值进入业务前完成解析。禁止 Any 绕过类型校验。
-模型：HTTP Request/Response 在 schemas；用例 Command/Result 在 services 按用例组织；领域实体/状态在 domain；DAO Row 与查询结果在 repositories。按需创建，简单查询不必引入全部模型。
+模型：HTTP Request/Response 在 schemas；用例 Command/Result 在 services 按用例组织；领域实体/状态在 domain；完整 DAO Row 在 infrastructure/database/dao，模块查询结果在 repositories 独立模型文件；Repository 实现不定义数据结构（Review）。按需创建，简单查询不必引入全部模型。
 ## BE-07 抽象与继承
 禁止继承 typing.Protocol 和 typing_extensions.Protocol，包括导入别名、模块限定名、泛型及静态可追踪赋值别名。禁止通过间接包装规避；普通类、具名函数、显式依赖与组合优先。业务类禁止多重继承，深层业务继承默认禁止。框架必需的单继承（如 Pydantic BaseModel）与统一异常基类允许；ABC 仅在真实契约需求经评审时使用，不得用于规避禁令。
 禁止示例：

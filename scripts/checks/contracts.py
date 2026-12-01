@@ -1,14 +1,17 @@
 import ast
-import os
 import sys
 from collections import Counter
 from pathlib import Path
 
-import yaml
 from pglast import ast as sql
 from pglast import parse_sql
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.database.ddl_metadata import schema_metadata
+from scripts.database.type_mapping import alias_map, validate_annotation
 
 
 def api_contract() -> None:
@@ -95,7 +98,7 @@ def dao_definition(cls: ast.ClassDef, path: Path) -> tuple[str, Counter] | None:
 
 def dao_tables(directory: Path) -> dict[str, Counter]:
     tables: dict[str, Counter] = {}
-    for path in directory.glob("*/repositories/**/*.py"):
+    for path in sorted(directory.rglob("*.py")):
         for cls in ast.walk(ast.parse(path.read_text())):
             if not isinstance(cls, ast.ClassDef):
                 continue
@@ -103,27 +106,56 @@ def dao_tables(directory: Path) -> dict[str, Counter]:
             if definition is None:
                 continue
             name, fields = definition
+            if not path.is_relative_to(directory / "infrastructure/database/dao"):
+                raise ValueError(f"DB005: {path}:{cls.lineno}: DAO must be in infrastructure/database/dao")
             if name in tables:
                 raise ValueError(f"DB002: {path}:{cls.lineno}: duplicate DAO {name}")
             tables[name] = fields
     return tables
 
 
+def validate_field_types(directory, metadata):
+    for path in sorted((directory / "infrastructure/database/dao").rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        aliases = alias_map(tree)
+        for cls in ast.walk(tree):
+            if isinstance(cls, ast.ClassDef):
+                validate_class_types(cls, path, metadata, aliases)
+
+
+def validate_class_types(cls, path, metadata, aliases):
+    definition = dao_definition(cls, path)
+    if definition is None:
+        return
+    name, _ = definition
+    for node in cls.body:
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id != "__tablename__":
+            field = node.target.id
+            expected, nullable = metadata[name][field]
+            validate_annotation(node.annotation, expected, nullable, aliases, f"{path}:{node.lineno}: {name}.{field}")
+
+
 def database_contract() -> None:
     schema = ROOT / "docs/design/database/schema.sql"
     tables = schema_tables(schema)
-    mappings = dao_tables(ROOT / "backend/app/features")
+    directory = ROOT / "backend/app"
+    mappings = dao_tables(directory)
     for name in sorted(tables.keys() | mappings.keys()):
         columns = tables.get(name)
         fields = mappings.get(name)
         if columns is None or fields is None or columns != fields or any(count != 1 for count in columns.values()):
             raise ValueError(f"DB003: {schema}: {name}: DDL {columns}; DAO {fields}")
+    validate_field_types(directory, schema_metadata(schema))
 
 
 if __name__ == "__main__":
     try:
         if sys.argv[1] == "api":
             api_contract()
+        elif sys.argv[1] == "design":
+            schema = ROOT / "docs/design/database/schema.sql"
+            schema_tables(schema)
+            schema_metadata(schema)
         else:
             database_contract()
     except ValueError as exc:
