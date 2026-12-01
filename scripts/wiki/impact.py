@@ -63,5 +63,7 @@ def traverse(edges, source):
             evidence = {**asdict(edge), "direction": direction}
             path = trail + [evidence]
             result.append({"target": target, "relation": edge.kind, "path": path})
-            queue.append((target, path))
+            # Index navigation is evidence, not a reason to expand unrelated siblings.
+            if edge.kind != "index_entry" or direction == "forward":
+                queue.append((target, path))
     return result

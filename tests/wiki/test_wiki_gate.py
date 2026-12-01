@@ -54,3 +54,70 @@ class WikiGateTests(unittest.TestCase):
         path = self.root / "docs/requirements/modules/order/features/create.md"
         path.write_text(path.read_text() + "\n```md\n[FEAT-MISSING-001](missing.md)\n### AC-001 Example\n```\n")
         self.assertEqual(self.codes(), set())
+
+    def test_missing_and_inactive_index(self):
+        self.write("index.md", "# Index\n")
+        self.assertIn("WIKI008", self.codes())
+        path = self.root / "docs/requirements/modules/order/features/create.md"
+        path.write_text(path.read_text().replace("status: active", "status: deprecated"))
+        self.assertIn("WIKI009", self.codes())
+
+    def test_invalid_path_and_broken_link(self):
+        self.write("misplaced.md", "# Wrong\n")
+        self.write("overview.md", "# Overview\n[Missing](missing.md)\n")
+        self.assertTrue({"WIKI001", "WIKI006"} <= self.codes())
+
+    def test_active_rule_reference_and_ac_validation(self):
+        path = self.root / "docs/requirements/modules/order/features/create.md"
+        original = path.read_text()
+        self.write("modules/order/features/create.md", original + "\n[FEAT-ORDER-001#AC-099](create.md)\n")
+        self.assertIn("WIKI011", self.codes())
+        self.write("modules/order/features/create.md", original + "\n### AC-001 Duplicate\n")
+        self.assertIn("WIKI011", self.codes())
+
+    def test_missing_module_mapping(self):
+        path = self.root / "backend/app/features/inventory/services/stock.py"
+        path.parent.mkdir(parents=True)
+        path.write_text("def stock() -> None: pass\n")
+        self.assertIn("WIKI012", self.codes())
+        self.write("module-map.yaml", "backend:\n  inventory: MOD-ORDER\n")
+        self.assertEqual(self.codes(), set())
+
+    def test_contract_references(self):
+        path = self.root / "docs/requirements/modules/order/features/create.md"
+        original = path.read_text()
+        design = self.root / "docs/design"
+        (design / "api").mkdir(parents=True)
+        (design / "database").mkdir()
+        (design / "api/openapi.yaml").write_text("paths:\n  /orders:\n    post:\n      operationId: create_order\n")
+        (design / "database/schema.sql").write_text("CREATE TABLE orders (id bigint PRIMARY KEY);")
+        path.write_text(original + "\noperationId:create_order table:orders field:orders.id\n")
+        self.assertEqual(self.codes(), set())
+        path.write_text(original + "\noperationId:missing table:missing field:orders.unknown\n")
+        self.assertTrue({"WIKI013", "WIKI014"} <= self.codes())
+
+    def test_declared_requirement_reference(self):
+        path = self.root / "backend/app/features/order/domain/rules.py"
+        path.parent.mkdir(parents=True)
+        path.write_text('def rule() -> None:\n    """@logic business rule\n      requirement FEAT-ORDER-001\n    """\n')
+        self.assertEqual(self.codes(), set())
+        path.write_text(path.read_text().replace("FEAT-ORDER-001", "FEAT-ORDER-099"))
+        self.assertIn("WIKI015", self.codes())
+
+    def test_active_reference_to_deprecated_knowledge(self):
+        self.write("modules/order/features/old.md", self.root.joinpath("docs/requirements/modules/order/features/create.md").read_text().replace("FEAT-ORDER-001", "FEAT-ORDER-002").replace("status: active", "status: deprecated"))
+        path = self.root / "docs/requirements/modules/order/features/create.md"
+        path.write_text(path.read_text() + "\n[FEAT-ORDER-002 Old](old.md)\n")
+        self.assertIn("WIKI010", self.codes())
+
+    def test_changed_spec_reference(self):
+        from scripts.wiki.specs import spec_issues
+        path = "development/tasks/new/spec.md"
+        spec = self.root / path
+        spec.parent.mkdir(parents=True)
+        spec.write_text("# Spec\nFEAT-ORDER-001#AC-001\n")
+        index = KnowledgeIndex.load(self.root)
+        self.assertEqual(list(spec_issues(index, [path])), [])
+        spec.write_text("# Spec\nFEAT-ORDER-001#AC-009\n")
+        self.assertEqual({issue.rule for issue in spec_issues(index, [path])}, {"WIKI016"})
+        self.assertEqual(list(spec_issues(index, [])), [])

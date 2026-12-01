@@ -47,7 +47,7 @@ def changed_task_documents():
     root = os.environ.get("WIKI_GIT_ROOT", str(Path.cwd()))
     base = os.environ.get("WIKI_BASE") or "HEAD"
     if set(base) == {"0"}:
-        base = "HEAD"
+        return None
     command = ["git", "-C", root, "diff", "--name-only", base, "--", "development/tasks"]
     result = subprocess.run(command, text=True, capture_output=True)
     if result.returncode:

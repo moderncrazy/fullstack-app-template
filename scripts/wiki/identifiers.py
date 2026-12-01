@@ -33,7 +33,7 @@ def history_ids(root, revision):
         return set()
     ensure_history(root)
     result = set()
-    revisions = git(root, "log", "--format=%H", revision, "--", WIKI_ROOT).splitlines()
+    revisions = git(root, "log", "--full-history", "--format=%H", revision, "--", WIKI_ROOT).splitlines()
     for commit in revisions:
         result.update(snapshot(root, commit))
     return result
@@ -47,6 +47,8 @@ def transition_issues(previous, current, retired):
     for identifier, (path, status) in previous.items():
         if identifier not in current and status != "draft":
             yield Issue("WIKI003", path, 1, "confirmed ID must be retained/deprecated: " + identifier)
+        if identifier in current and status == "active" and current[identifier][1] == "draft":
+            yield Issue("WIKI003", current[identifier][0], 1, "confirmed ID cannot become draft: " + identifier)
         if identifier in current and status == "deprecated" and current[identifier][1] != "deprecated":
             yield Issue("WIKI003", current[identifier][0], 1, "deprecated ID cannot be reassigned/reactivated: " + identifier)
     for identifier in current.keys() - previous.keys():
@@ -75,7 +77,7 @@ def historical_issues(index, git_root, base):
         revision = head
         if base:
             revision = base + ".." + head
-        commits = git(git_root, "rev-list", "--reverse", revision, "--", WIKI_ROOT).splitlines()
+        commits = git(git_root, "rev-list", "--full-history", "--reverse", revision, "--", WIKI_ROOT).splitlines()
         for commit in commits:
             previous, known = previous_state(git_root, parents_of(git_root, commit))
             yield from transition_issues(previous, snapshot(git_root, commit), known)

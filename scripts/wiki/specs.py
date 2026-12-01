@@ -34,9 +34,9 @@ def line_issues(index, path, number, line):
             yield Issue("WIKI016", path, number, "unknown AC " + name + "#" + ac.group(1))
     for label, target in LINK.findall(line):
         names = ID.findall(label)
-        if not names:
-            continue
         resolved, _ = local_target(index.root, path, target)
         document = index.by_path.get(resolved)
+        if not names and (document is None or not document.identifier):
+            continue
         if document is None or names != [document.identifier]:
             yield Issue("WIKI016", path, number, "knowledge link does not match ID")

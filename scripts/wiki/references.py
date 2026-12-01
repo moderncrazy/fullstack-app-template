@@ -2,7 +2,7 @@
 import re
 from dataclasses import dataclass
 
-from .documents import ID, LINK, WIKI_ROOT, Issue, local_target
+from .documents import ID, LINK, WIKI_ROOT, Issue, local_target, headings
 from .structure import acceptance_ids, path_type
 
 TECH = re.compile(r"(?<![\w])(?:operationId|table|field):[a-zA-Z_][\w.]*")
@@ -36,18 +36,44 @@ def linked_reference(index, document, number, label, target):
         issues.append(Issue("WIKI006", document.path, number, "missing or external local target " + target))
     other = index.by_path.get(path)
     if other is None:
+        if link_ids(label):
+            issues.append(Issue("WIKI007", document.path, number, "knowledge ID must link to a Wiki document"))
         return None, issues
     if other.identifier:
         if link_ids(label) != [other.identifier]:
             issues.append(Issue("WIKI007", document.path, number, "link label must name " + other.identifier))
-        if fragment.upper().startswith("AC-") and fragment.upper() not in acceptance_ids(other):
-            issues.append(Issue("WIKI011", document.path, number, "unknown AC " + fragment))
-        return Reference(source_key(document), other.identifier, "wiki_link", document.path, number), issues
+        issues.extend(link_acceptance_issues(document, other, number, label, fragment))
+        kind = "wiki_link"
+        if owner_path(other) == document.path:
+            kind = "index_entry"
+        return Reference(source_key(document), other.identifier, kind, document.path, number), issues
     return Reference(source_key(document), other.path, "wiki_link", document.path, number), issues
+
+
+def link_acceptance_issues(document, other, number, label, fragment):
+    ids = acceptance_ids(other)
+    for match in re.finditer(re.escape(other.identifier) + r"#(AC-\d+)", label):
+        if match.group(1) not in ids:
+            yield Issue("WIKI011", document.path, number, "unknown AC " + match.group(1))
+    if fragment.upper().startswith("AC-"):
+        anchor = re.match(r"(?i)AC-\d+", fragment)
+        if anchor is None or anchor.group().upper() not in ids:
+            yield Issue("WIKI011", document.path, number, "unknown AC " + fragment)
+
+
+def plain_references(document, number, line):
+    prose = LINK.sub("", line)
+    for identifier in ID.findall(prose):
+        if identifier == document.identifier:
+            continue
+        yield Issue("WIKI007", document.path, number, "use relative Markdown link for " + identifier)
 
 
 def explicit_references(index, document):
     for number, line in document.lines:
+        problems = list(plain_references(document, number, line))
+        if problems:
+            yield None, problems
         for match in LINK.finditer(line):
             reference, issues = linked_reference(index, document, number, *match.groups())
             if reference is not None:
@@ -79,7 +105,7 @@ def owner_path(document):
 def outgoing_links(references):
     links = {}
     for reference in references:
-        if reference.kind == "wiki_link":
+        if reference.kind in {"wiki_link", "index_entry"}:
             links.setdefault(reference.path, set()).add(reference.target)
     return links
 
@@ -94,11 +120,21 @@ def owner_issues(index, links):
         parent = index.by_path.get(owner)
         if parent and parent.identifier and parent.status != "active":
             yield Issue("WIKI008", document.path, 1, "owner module is not active")
+        if parent and parent.identifier:
+            yield from owner_section_issues(document, parent)
+
+
+def owner_section_issues(document, parent):
+    kind, _ = path_type(document.path)
+    required = {"feature": "功能索引", "flow": "业务流程索引", "rule": "业务规则索引"}
+    section = required.get(kind)
+    if section and section not in {title for _, _, title in headings(parent)}:
+        yield Issue("WIKI005", parent.path, 1, "missing active knowledge index " + section)
 
 
 def status_issues(index, references):
     for reference in references:
-        if reference.kind != "wiki_link":
+        if reference.kind not in {"wiki_link", "index_entry"}:
             continue
         target = index.by_id.get(reference.target)
         source = index.by_path.get(reference.path)
