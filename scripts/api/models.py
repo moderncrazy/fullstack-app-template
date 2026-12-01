@@ -3,7 +3,7 @@ import ast
 
 from scripts.checks.python_imports import load_modules, module_aliases, class_graph, local_symbols, dereference, qualified
 from scripts.checks.python_dependencies import ancestors
-from .documents import Issue
+from .documents import Issue, dereference as contract_ref
 from .operations import PATH, TECHNICAL, HTTP
 
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -137,12 +137,13 @@ def request_issues(node, method, identifier, location, aliases, symbols, graph):
             yield Issue("API007", location, "request must use " + expected + " inheriting " + parent.split(".")[-1])
 
 
-def response_issues(raw, identifier, path, location, aliases, symbols, graph):
+def response_issues(raw, identifier, path, location, aliases, symbols, graph, json_response=False):
     if raw is None:
         yield Issue("API009", location, "response_model must be explicit")
         return
     if isinstance(raw, ast.Constant) and raw.value is None:
-        # Media policy checks whether a non-JSON response is actually declared.
+        if json_response:
+            yield Issue("API009", location, "JSON response requires an explicit response model")
         return
     name = model_name(raw, aliases, symbols)
     expected = "".join(word.capitalize() for word in identifier.split("_")) + "Response"
@@ -153,7 +154,19 @@ def response_issues(raw, identifier, path, location, aliases, symbols, graph):
         yield Issue("API009", location, "response model must use the declared SuccessResponse specialization")
 
 
-def inspect_route(module, node, call, method, prefix, aliases, symbols, graph):
+def declares_json_success(document, path, method):
+    if document is None:
+        return False
+    item = contract_ref(document, document.get("paths", {}).get(path, {}))
+    operation = item.get(method, {})
+    for status in ("200", "202"):
+        response = contract_ref(document, operation.get("responses", {}).get(status, {}))
+        if "application/json" in response.get("content", {}):
+            return True
+    return False
+
+
+def inspect_route(module, node, call, method, prefix, aliases, symbols, graph, document):
     path = route_path(call, prefix)
     location = route_location(module, node)
     yield from path_owner_issues(module, path, location)
@@ -164,10 +177,11 @@ def inspect_route(module, node, call, method, prefix, aliases, symbols, graph):
     if not identifier:
         yield Issue("API005", location, "explicit literal operation_id required")
     yield from request_issues(node, method, identifier, location, aliases, symbols, graph)
-    yield from response_issues(values.get("response_model"), identifier, path, location, aliases, symbols, graph)
+    json_response = declares_json_success(document, path, method)
+    yield from response_issues(values.get("response_model"), identifier, path, location, aliases, symbols, graph, json_response)
 
 
-def source_model_issues(root):
+def source_model_issues(root, document=None):
     modules = load_modules(root)
     graph = class_graph(modules)
     symbols = {}
@@ -177,4 +191,4 @@ def source_model_issues(root):
         aliases = module_aliases(module, modules)
         prefixes = router_prefixes(module, aliases)
         for node, call, method, prefix in route_decorators(module, prefixes):
-            yield from inspect_route(module, node, call, method, prefix, aliases, symbols, graph)
+            yield from inspect_route(module, node, call, method, prefix, aliases, symbols, graph, document)

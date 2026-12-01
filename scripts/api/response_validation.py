@@ -1,4 +1,7 @@
 """Validate an explicitly obtained HTTP response against the authority contract."""
+import re
+from datetime import time
+
 from jsonschema import Draft202012Validator, FormatChecker
 
 from .documents import Issue, dereference
@@ -8,11 +11,36 @@ def validation_issue(location, message):
     return Issue("API-RUNTIME", location, message)
 
 
+def valid_local_time(value):
+    if not isinstance(value, str):
+        return True
+    if not re.fullmatch(r"\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?", value):
+        return False
+    try:
+        time.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def valid_bigint(value):
+    if not isinstance(value, str):
+        return True
+    return bool(re.fullmatch(r"[1-9][0-9]{0,18}", value)) and int(value) <= 9223372036854775807
+
+
+def format_checker():
+    checker = FormatChecker()
+    checker.checks("time")(valid_local_time)
+    checker.checks("bigint-id")(valid_bigint)
+    return checker
+
+
 def json_schema_issues(document, schema, value, location):
     # Local references resolve against the same authoritative components.
     root_schema = dict(schema)
     root_schema["components"] = document.get("components", {})
-    validator = Draft202012Validator(root_schema, format_checker=FormatChecker())
+    validator = Draft202012Validator(root_schema, format_checker=format_checker())
     for problem in validator.iter_errors(value):
         path = "/".join(str(part) for part in problem.absolute_path)
         # Do not echo response values, which may be sensitive.

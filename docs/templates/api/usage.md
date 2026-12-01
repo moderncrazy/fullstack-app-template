@@ -16,7 +16,7 @@ API001 报告 JSON Pointer 路径、MISSING/UNEXPECTED/MISMATCH 及预期/实际
 
 x-public-errors 是唯一 OpenAPI 内公共错误元数据；代码实际定义与该声明比较，前端公共错误常量 PUBLIC_ERRORS 及按 operationId 组织的 OPERATION_ERRORS 均由生成器读 YAML 产生；具体业务错误来自该接口 x-error-codes。BFF 代理不重复硬编码公共错误身份。修改错误编号需评估调用方，不能擅自升级版本。
 
-分页使用 PaginationQuery/PaginatedData、CursorPaginationQuery/CursorPaginatedData；具体 SQL、游标编码与业务上限按业务设计。不引入统一数据库查询或幂等组件。
+分页使用 PaginationQuery/PaginatedData、CursorPaginationQuery/CursorPaginatedData；业务响应可直接以公共泛型特化为 data，识别 Pydantic 的对应生成组件名，普通业务模型仍使用 PascalCase；可选排序字段允许 nullable enum，非空值须全部来自显式枚举。具体 SQL、游标编码与业务上限按业务设计。不引入统一数据库查询或幂等组件。
 
 ## 前端调用
 

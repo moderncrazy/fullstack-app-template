@@ -54,7 +54,7 @@ def error_policy_issues(root, document):
     git_root = repository(root)
     base = resolve_base(git_root)
     yield from historical_issues(git_root, base, entries)
-    yield from source_model_issues(root)
+    yield from source_model_issues(root, document)
     yield from error_source_issues(root)
 
 

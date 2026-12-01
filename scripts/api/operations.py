@@ -13,7 +13,8 @@ TECHNICAL_SEGMENTS = {"controller", "service", "repository"}
 
 
 def operations(document):
-    for path, item in document.get("paths", {}).items():
+    for path, raw in document.get("paths", {}).items():
+        item = dereference(document, raw)
         if not isinstance(item, dict):
             continue
         for method, operation in item.items():

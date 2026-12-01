@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Annotated, Literal
+from datetime import time
 
 from fastapi import Query
 from fastapi.testclient import TestClient
@@ -49,7 +50,8 @@ def example_app(directory):
                         500: error_declaration(INTERNAL_ERROR)})
     def orders(request: Annotated[OrderListRequest, Query()]):
         data = PaginatedData[OrderItem](
-            items=[], pagination=Pagination(page=request.page, page_size=request.page_size, total=0, total_pages=0))
+            items=[OrderItem(order_id=9223372036854775807, local_time=time(10, 30))],
+            pagination=Pagination(page=request.page, page_size=request.page_size, total=1, total_pages=1))
         return success_response(OrderListResponse, data)
 
     return app
@@ -64,6 +66,7 @@ class FinalReviewTests(unittest.TestCase):
             with TestClient(app) as client:
                 response = client.get("/api/v1/order/list?page=1")
                 self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()["data"]["items"][0], {"order_id": "9223372036854775807", "local_time": "10:30:00"})
                 self.assertEqual(list(response_issues(document, "/api/v1/order/list", "get", response)), [])
 
     def test_untyped_success_data_and_inline_enum_are_rejected(self):

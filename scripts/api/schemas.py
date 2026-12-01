@@ -6,6 +6,7 @@ from .operations import operations, TECHNICAL, FIELD
 from .pagination_policy import paginated_responses
 from .protocol_policy import multipart_names, multipart_issues, transfer_issues
 from .request_policy import input_shape_issues, query_shape_issues
+from .output_policy import output_shape_issues, component_name_valid, enum_branches
 
 ERROR_STATUS = {400, 401, 403, 404, 405, 409, 413, 415, 422, 429, 500, 502, 503, 504}
 ENVELOPE = {"code", "data", "error", "message"}
@@ -22,7 +23,7 @@ def property_issues(name, schema, location):
     if not FIELD.fullmatch(name):
         yield error("API008", location, "field must use snake_case")
     kind = schema.get("type")
-    if schema.get("format") in EXACT_FORMATS and kind != "string":
+    if schema.get("format") in EXACT_FORMATS | {"int64"} and kind != "string":
         yield error("API016", location, "exact or temporal type must use string")
     enum = schema.get("enum")
     if isinstance(enum, list):
@@ -33,6 +34,7 @@ def property_issues(name, schema, location):
 def schema_fields(schema, location):
     if not isinstance(schema, dict):
         return
+    yield from property_issues("value", schema, location)
     for name, field in schema.get("properties", {}).items():
         if not isinstance(field, dict):
             continue
@@ -50,11 +52,9 @@ def component_issues(document):
     multipart = multipart_names(document)
     for name, schema in document.get("components", {}).get("schemas", {}).items():
         location = "/components/schemas/" + name
-        if not PASCAL.fullmatch(name) and name not in multipart:
+        if not component_name_valid(name, schema, multipart):
             yield error("API006", location, "component name must use PascalCase")
         yield from schema_fields(schema, location)
-        if isinstance(schema, dict):
-            yield from property_issues("value", schema, location)
 
 
 def schema_ref_name(raw):
@@ -114,6 +114,8 @@ def response_json_issues(document, path, operation, code, raw, location):
     if 200 <= code < 300:
         if not success_shape(schema):
             yield error("API010", location, "success response must contain exact four-field envelope")
+        else:
+            yield from output_shape_issues(document, schema["properties"]["data"], location + "/data", set())
         allowed = {model_prefix(operation) + "Response", "EmptySuccessResponse"}
         if path in TECHNICAL:
             allowed.add("StatusResponse")
@@ -181,9 +183,9 @@ def query_policy(fields, location):
                 yield error("API014", location, "page_size must have a positive maximum")
     if "sort_by" in fields:
         schema = fields["sort_by"]
-        if schema.get("type") != "string" or not schema.get("enum"):
+        if not enum_branches(schema):
             yield error("API015", location, "sort_by must declare allowed string values")
-    if "sort_order" in fields and set(fields["sort_order"].get("enum", [])) != {"asc", "desc"}:
+    if "sort_order" in fields and enum_branches(fields["sort_order"]) != {"asc", "desc"}:
         yield error("API015", location, "sort_order must be asc/desc")
 
 
@@ -195,6 +197,7 @@ def operation_schema_issues(document, path, method, operation, item):
         if param.get("in") == "query":
             fields[param["name"]] = dereference(document, param.get("schema", {}))
             yield from query_shape_issues(document, param, location + "/parameters/" + param["name"])
+            yield from schema_fields(fields[param["name"]], location + "/parameters/" + param["name"])
     yield from query_policy(fields, location)
     if "requestBody" in operation:
         body = dereference(document, operation["requestBody"])
