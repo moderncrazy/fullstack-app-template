@@ -182,5 +182,9 @@ if __name__ == "__main__":
             run({"wiki"}, ROOT)
         elif mode == "test":
             run(set(TESTS), ROOT)
+        elif mode == "test-backend":
+            run({"backend-tests"}, ROOT)
+        elif mode == "test-frontend":
+            run({"frontend-tests"}, ROOT)
     except subprocess.CalledProcessError as exc:
         sys.exit(exc.returncode)

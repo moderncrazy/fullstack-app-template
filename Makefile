@@ -1,5 +1,5 @@
 COMPOSE ?= docker compose
-.PHONY: test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
+.PHONY: test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
 init: deps
 	sh scripts/setup/init-config.sh
 	git config --local core.hooksPath .githooks
@@ -28,6 +28,15 @@ check:
 	python3 scripts/checks/run.py check
 test:
 	python3 scripts/checks/run.py test
+test-backend:
+	python3 scripts/checks/run.py test-backend
+test-frontend:
+	python3 scripts/checks/run.py test-frontend
+coverage: coverage-backend coverage-frontend
+coverage-backend:
+	cd backend && .venv/bin/python -m pytest --cov=app --cov-branch --cov-report=term-missing --cov-report=html:coverage -q
+coverage-frontend:
+	npm --prefix frontend run coverage
 test-integration:
 	COMPOSE="$(COMPOSE)" sh tests/e2e/integration.sh
 build:
