@@ -33,7 +33,9 @@ function conditionalPlaywright(call, role) {
   if (!/\.(skip|fixme|fail)$/.test(role)) return false
   const condition = call.arguments[0]
   const reason = literal(call.arguments[1])
-  if (!condition || literal(condition).known) return false
+  if (!condition) return false
+  const value = literal(condition)
+  if (value.known) return value.value === false
   return reason.known && typeof reason.value === 'string' && reason.value.trim().length > 0
 }
 

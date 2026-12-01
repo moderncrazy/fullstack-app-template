@@ -106,12 +106,37 @@ def valid_conditional_skip(node, name):
                and reason.value.strip() for reason in reasons)
 
 
-def skip_rule(node, aliases):
+def explicit_reason(node):
+    reasons = [item.value for item in node.keywords if item.arg == "reason"]
+    if node.args:
+        reasons.append(node.args[0])
+    return any(isinstance(reason, ast.Constant) and isinstance(reason.value, str)
+               and reason.value.strip() for reason in reasons)
+
+
+def guarded_runtime_skip(node, parents):
+    if not isinstance(node, ast.Call) or not explicit_reason(node):
+        return False
+    child = node
+    while child in parents:
+        parent = parents[child]
+        if isinstance(parent, (*FUNCTIONS, ast.ClassDef, ast.Lambda)):
+            return False
+        if isinstance(parent, ast.If) and not isinstance(parent.test, ast.Constant):
+            if child in parent.body or child in parent.orelse:
+                return True
+        child = parent
+    return False
+
+
+def skip_rule(node, aliases, parents):
     target = node
     if isinstance(node, ast.Call):
         target = node.func
     name = qualified(target, aliases)
-    if name in SKIPS:
+    if name in {"pytest.skip", "self.skipTest"} and guarded_runtime_skip(node, parents):
+        return None
+    if name in SKIPS or name == "self.skipTest":
         return "TEST006: unconditional skip or expected failure is not allowed"
     if name in CONDITIONAL and not valid_conditional_skip(node, name):
         return "TEST006: conditional skip requires a nonconstant condition and explicit reason"
@@ -130,8 +155,6 @@ def assertion_diagnostics(function, is_unittest):
                 message = unittest_rule(node)
             if message:
                 yield node.lineno, message
-            if is_unittest and isinstance(node, ast.Call) and qualified(node.func, {}) == "self.skipTest":
-                yield node.lineno, "TEST006: runtime skip is not allowed"
 
 
 def bare_decorators(node):
@@ -142,18 +165,40 @@ def bare_decorators(node):
             yield decorator
 
 
+def bare_marks(node):
+    if isinstance(node, ast.Assign):
+        targets = node.targets
+    elif isinstance(node, ast.AnnAssign):
+        targets = [node.target]
+    else:
+        return
+    if not any(isinstance(target, ast.Name) and target.id == "pytestmark" for target in targets):
+        return
+    value = node.value
+    if isinstance(value, (ast.List, ast.Tuple)):
+        for item in value.elts:
+            if not isinstance(item, ast.Call):
+                yield item
+    elif value is not None and not isinstance(value, ast.Call):
+        yield value
+
+
 def skip_candidates(tree):
-    # Calls cover decorators, pytestmark, parameter marks and fixture/runtime skips.
-    # Bare references are checked only in decorator positions, not arbitrary imports.
+    # Calls and bare decorators/pytestmark entries, not arbitrary imports.
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             yield node
         yield from bare_decorators(node)
+        yield from bare_marks(node)
 
 
 def skip_diagnostics(tree, aliases):
+    parents = {}
+    for parent in ast.walk(tree):
+        for child in ast.iter_child_nodes(parent):
+            parents[child] = parent
     for node in skip_candidates(tree):
-        message = skip_rule(node, aliases)
+        message = skip_rule(node, aliases, parents)
         if message:
             yield node.lineno, message
 
