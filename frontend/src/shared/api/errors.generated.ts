@@ -17,3 +17,13 @@ export const PUBLIC_ERRORS = {
 } as const
 
 export type PublicError = typeof PUBLIC_ERRORS[keyof typeof PUBLIC_ERRORS]
+
+export const OPERATION_ERRORS = {
+  health: {
+    INTERNAL_ERROR: { code: 100009, type: 'INTERNAL_ERROR', httpStatus: 500 },
+  },
+  ready: {
+    INTERNAL_ERROR: { code: 100009, type: 'INTERNAL_ERROR', httpStatus: 500 },
+    SERVICE_UNAVAILABLE: { code: 100010, type: 'SERVICE_UNAVAILABLE', httpStatus: 503 },
+  },
+} as const
