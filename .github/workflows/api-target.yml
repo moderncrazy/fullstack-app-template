@@ -28,12 +28,8 @@ jobs:
         with:
           node-version: '24'
       - run: npm --prefix frontend ci
-      - name: Generate frontend types from design
-        run: |
-          npm --prefix frontend run generate:api
-          echo 'GENERATED_API_BEGIN'
-          cat frontend/src/shared/api/generated.ts
-          echo 'GENERATED_API_END'
+      - run: sh scripts/checks/generated.sh
+      - run: npm --prefix frontend run check
       - run: node --experimental-strip-types --test frontend/tests/apiClient.test.ts
 
   design-target:
