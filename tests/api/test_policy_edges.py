@@ -2,14 +2,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from test_schema_policy import SchemaPolicyTests
+import test_schema_policy
 from scripts.api.schemas import schema_issues
 from scripts.api.error_sources import error_source_issues
 
 
 class PolicyEdgeTests(unittest.TestCase):
     def contract(self):
-        return SchemaPolicyTests().fixture()
+        return test_schema_policy.SchemaPolicyTests().fixture()
 
     def test_paginated_request_requires_matching_response(self):
         contract = self.contract()

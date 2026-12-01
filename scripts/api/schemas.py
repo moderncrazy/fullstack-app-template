@@ -3,6 +3,8 @@ import re
 
 from .documents import Issue, dereference
 from .operations import operations, TECHNICAL, FIELD
+from .pagination_policy import paginated_responses
+from .protocol_policy import multipart_names, multipart_issues, transfer_issues
 
 ERROR_STATUS = {400, 401, 403, 404, 405, 409, 413, 415, 422, 429, 500, 502, 503, 504}
 ENVELOPE = {"code", "data", "error", "message"}
@@ -44,9 +46,10 @@ def schema_fields(schema, location):
 
 
 def component_issues(document):
+    multipart = multipart_names(document)
     for name, schema in document.get("components", {}).get("schemas", {}).items():
         location = "/components/schemas/" + name
-        if not PASCAL.fullmatch(name):
+        if not PASCAL.fullmatch(name) and name not in multipart:
             yield error("API006", location, "component name must use PascalCase")
         yield from schema_fields(schema, location)
         if isinstance(schema, dict):
@@ -106,18 +109,6 @@ def response_json_issues(document, path, operation, code, raw, location):
             yield error("API010", location, "failure response must use ErrorResponse envelope")
 
 
-def protocol_issues(code, method, media, headers, location):
-    if media == "application/json":
-        return
-    if code != 200:
-        yield error("API018", location, "non-JSON responses are allowed only for successful transfer")
-    if media == "text/event-stream":
-        if method not in {"get", "post"} or "cache-control" not in headers:
-            yield error("API018", location, "SSE requires GET/POST and Cache-Control header")
-    elif method == "get" and "content-disposition" not in headers:
-        yield error("API018", location, "download requires Content-Disposition header")
-
-
 def single_response_issues(document, path, method, operation, status, raw):
     location = method.upper() + " " + path + "/responses/" + status
     if not status.isdigit():
@@ -137,7 +128,7 @@ def single_response_issues(document, path, method, operation, status, raw):
         if media == "application/json":
             yield from response_json_issues(document, path, operation, code, declaration.get("schema", {}), location)
         else:
-            yield from protocol_issues(code, method, media, headers, location)
+            yield from transfer_issues(document, code, method, media, declaration, response, headers, location)
 
 
 def json_request_issues(document, operation, body, location):
@@ -193,7 +184,14 @@ def operation_schema_issues(document, path, method, operation, item):
     if "requestBody" in operation:
         body = dereference(document, operation["requestBody"])
         yield from json_request_issues(document, operation, body, location)
-    for status, raw in operation.get("responses", {}).items():
+        raw = body.get("content", {}).get("application/json", {}).get("schema", {})
+        fields.update(dereference(document, raw).get("properties", {}))
+    yield from paginated_responses(document, operation, fields, location)
+    yield from multipart_issues(document, operation, location)
+    responses = operation.get("responses", {})
+    if not {"200", "202"} & set(responses):
+        yield error("API011", location, "missing successful response")
+    for status, raw in responses.items():
         yield from single_response_issues(document, path, method, operation, status, raw)
 
 
