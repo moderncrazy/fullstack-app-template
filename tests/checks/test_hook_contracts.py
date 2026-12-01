@@ -15,7 +15,7 @@ class ApplicationHooks(unittest.TestCase):
         self.repo = Path(scratch.name)
         ignore = shutil.ignore_patterns(".venv", "node_modules", ".output", ".nitro", ".tanstack",
                                         "logs", "__pycache__", ".pytest_cache", ".mypy_cache", "test-results")
-        for name in (".githooks", "scripts", "backend", "frontend", "docs", "development"):
+        for name in (".githooks", "scripts", "backend", "frontend", "docs", "development", "skills"):
             shutil.copytree(ROOT / name, self.repo / name, ignore=ignore)
         for name in ("README.md", "AGENTS.md", ".gitignore", ".gitlab-ci.yml"):
             shutil.copyfile(ROOT / name, self.repo / name)

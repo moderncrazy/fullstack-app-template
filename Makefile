@@ -1,5 +1,5 @@
 COMPOSE ?= docker compose
-.PHONY: init deps browser check test build verify up down config-generate
+.PHONY: init deps browser check test build verify up down config-generate wiki-check
 init: deps
 	sh scripts/setup/init-config.sh
 	git config --local core.hooksPath .githooks
@@ -11,6 +11,8 @@ config-generate:
 	node frontend/scripts/check-config.mjs --generate
 browser:
 	npm --prefix frontend exec -- playwright install chromium
+wiki-check:
+	python3 scripts/checks/run.py wiki
 check:
 	python3 scripts/checks/run.py check
 test:

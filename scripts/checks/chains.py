@@ -6,6 +6,11 @@ from pathlib import Path
 
 import yaml
 
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.wiki.index import KnowledgeIndex
+
 if __package__:
     from .chain_language import validate_markers
     from .python_chain_index import python_records
@@ -13,24 +18,11 @@ else:
     from chain_language import validate_markers
     from python_chain_index import python_records
 
-ROOT = Path(__file__).resolve().parents[2]
 HTTP = {"get", "post", "put", "patch", "delete", "head", "options"}
 
 
 def active_requirements(root):
-    result = set()
-    for path in (root / "docs/requirements").rglob("*.md"):
-        text = path.read_text(encoding="utf-8")
-        if not text.startswith("---\n"):
-            continue
-        parts = text.split("---", 2)
-        if len(parts) != 3:
-            continue
-        data = yaml.safe_load(parts[1])
-        if isinstance(data, dict) and data.get("status") == "active":
-            if isinstance(data.get("id"), str):
-                result.add(data["id"])
-    return result
+    return KnowledgeIndex.load(root).active_ids()
 
 
 def backend_routes(root):

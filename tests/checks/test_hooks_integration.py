@@ -13,8 +13,19 @@ class GitHooksIntegration(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.repo = Path(scratch.name)
-        for folder in (".githooks", "scripts/checks"):
+        for folder in (".githooks", "scripts/checks", "scripts/wiki", "docs/requirements", "backend/config"):
             shutil.copytree(ROOT / folder, self.repo / folder, ignore=shutil.ignore_patterns("__pycache__"))
+        for name in ("pyproject.toml", "uv.lock", ".python-version"):
+            shutil.copyfile(ROOT / "backend" / name, self.repo / "backend" / name)
+        (self.repo / "backend/.venv").symlink_to((ROOT / "backend/.venv").resolve(), target_is_directory=True)
+        (self.repo / "frontend").mkdir()
+        for name in ("package.json", "package-lock.json"):
+            shutil.copyfile(ROOT / "frontend" / name, self.repo / "frontend" / name)
+        (self.repo / "frontend/node_modules").symlink_to((ROOT / "frontend/node_modules").resolve(), target_is_directory=True)
+        shutil.copyfile(ROOT / ".gitignore", self.repo / ".gitignore")
+        (self.repo / "docs/requirements/module-map.yaml").unlink()
+        # No frontend runtime in this fixture; the code-index entry is irrelevant.
+        (self.repo / "scripts/checks/ts_chain_index.mjs").unlink()
         self.git("init", "-q")
         self.git("config", "user.name", "Scaffold Verification")
         self.git("config", "user.email", "verification@example.invalid")
@@ -56,7 +67,7 @@ class GitHooksIntegration(unittest.TestCase):
 
     def test_delete_referenced_document_is_rejected(self):
         docs = self.repo / "docs"
-        docs.mkdir()
+        docs.mkdir(exist_ok=True)
         (docs / "index.md").write_text("# Index\n[Target](target.md)\n")
         target = docs / "target.md"
         target.write_text("# Target\n")

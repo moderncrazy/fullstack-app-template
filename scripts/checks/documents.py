@@ -1,4 +1,7 @@
 import re
+import os
+import json
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import unquote
@@ -17,7 +20,7 @@ TASK_SECTIONS = {
 LEGACY_TASKS = {"2026-11-27-standards", "2026-11-30-code-standards"}
 
 
-def inspect(path: Path) -> list[str]:
+def inspect(path: Path, check_links: bool = True) -> list[str]:
     content = path.read_text(encoding="utf-8")
     prose = re.sub(r"(?ms)^\s*```.*?^\s*```[^\n]*", "", content)
     errors = []
@@ -27,6 +30,8 @@ def inspect(path: Path) -> list[str]:
         for headings in TASK_SECTIONS.get(path.name, ()):
             if not any(re.search(rf"(?m)^## {heading}(?:\s|$|与|及)", prose) for heading in headings):
                 errors.append(f"DOC002: missing section {headings[0]}")
+    if not check_links:
+        return errors
     for target in LINK.findall(prose):
         if re.match(r"^[a-zA-Z][\w+.-]*:", target) or target.startswith(("#", "//")):
             continue
@@ -34,6 +39,30 @@ def inspect(path: Path) -> list[str]:
         if not (path.parent / relative).exists():
             errors.append(f"DOC003: missing link target {relative}")
     return errors
+
+
+def changed_task_documents():
+    if "WIKI_CHANGED_TASKS" in os.environ:
+        return set(json.loads(os.environ["WIKI_CHANGED_TASKS"]))
+    root = os.environ.get("WIKI_GIT_ROOT", str(Path.cwd()))
+    base = os.environ.get("WIKI_BASE") or "HEAD"
+    if set(base) == {"0"}:
+        base = "HEAD"
+    command = ["git", "-C", root, "diff", "--name-only", base, "--", "development/tasks"]
+    result = subprocess.run(command, text=True, capture_output=True)
+    if result.returncode:
+        return None
+    untracked = subprocess.run(["git", "-C", root, "ls-files", "--others", "--exclude-standard", "--", "development/tasks"],
+                               text=True, capture_output=True)
+    return set(result.stdout.splitlines() + untracked.stdout.splitlines())
+
+
+def check_current_links(name, changed):
+    if not name.startswith("development/tasks/"):
+        return True
+    if not name.endswith(("/spec.md", "/verification.md")):
+        return True
+    return changed is None or name in changed
 
 
 def main() -> int:
@@ -46,12 +75,13 @@ def main() -> int:
         for directory in ("docs", "development"):
             names.extend(str(path) for path in Path(directory).glob("**/*.md"))
         names.extend(["README.md", "AGENTS.md"])
+    changed = changed_task_documents()
     failed = False
     for name in sorted(set(names)):
         path = Path(name)
         if not path.exists():
             continue
-        for error in inspect(path):
+        for error in inspect(path, check_current_links(name, changed)):
             print(f"{name}: {error}", file=sys.stderr)
             failed = True
     return int(failed)

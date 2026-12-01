@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
@@ -28,3 +30,5 @@ jobs:
       - run: make init
       - run: npm --prefix frontend exec -- playwright install --with-deps chromium
       - run: make verify
+        env:
+          WIKI_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
