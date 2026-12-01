@@ -33,6 +33,8 @@ class PythonTestRules(unittest.TestCase):
 
     def test_unapproved_skips_and_expected_failures_are_rejected(self):
         for source in (
+            "import pytest\npytestmark = pytest.mark.skip\ndef test_behavior():\n    verify()",
+            "import pytest\npytestmark = [pytest.mark.xfail]\ndef test_behavior():\n    verify()",
             "import pytest as p\n@p.mark.skip(reason='disabled')\ndef test_behavior():\n    verify()",
             "from pytest import mark as m\n@m.xfail(reason='broken')\ndef test_behavior():\n    verify()",
             "import pytest\n@pytest.mark.skipif(True, reason='disabled')\ndef test_behavior():\n    verify()",
@@ -63,6 +65,11 @@ class Cases(TestCase):
 
 @pytest.mark.skipif(not supported(), reason="Requires a supported environment")
 def test_supported():
+    verify()
+
+def test_runtime_environment():
+    if not supported():
+        pytest.skip("Requires a supported environment")
     verify()
 """
         self.assertEqual(inspect_source(source), [])

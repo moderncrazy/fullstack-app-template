@@ -76,6 +76,7 @@ test('test quality gate permits meaningful tests and unrelated calls', () => {
     })
     test.each([1, 2])('parameter', (value) => { expect(actual(value)).toBe(value) })
     browser('environment', () => {
+      browser.skip(false, 'Environment is supported')
       browser.skip(!supported(), 'Requires a supported environment')
       verifyContract()
     })
