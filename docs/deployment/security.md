@@ -43,3 +43,7 @@ CI #133（46804816102）已完成实际镜像扫描：后端 Critical 0、High 5
 | libseccomp2 | TEMP-0000000-402D17/414660/43231F/AE2C66/ED49F3/F88C7E/FCA4C0 | 未知严重度及临时 ID；与系统调用安全边界有关，不能按无风险处理 |
 
 无修复版本或未知项仍需负责人依据实际环境、最新 Debian/上游公告、可达性和运行权限决定是否接受残余风险；复核条件为基础镜像/漏洞库更新、每次正式发布及暴露面变化。这里是基于扫描元数据和已验证运行边界的分组评估，不是逐 CVE 利用可达性证明，不代表豁免或批准。无自动忽略项。本轮定向升级和精简运行镜像后必须重新构建、运行完整工程验收及扫描。若软件源尚未提供修复版本或存在其他消费者，记录实际结果，禁止伪造修复状态。
+
+### CI #168 安全整改复核（2026-12-02）
+
+[最终镜像扫描报告](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46860554557/artifacts/15592933573)；[实际构建及集成日志](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46860554557/job/143388397494)。两端实际升级 libzstd1 至 1.5.7+dfsg-1+deb13u1；前端运行镜像移除全局 npm/npx 后通过生产产物及运行验收。后端 High 54→53，前端 68→50；此前 libzstd1 与 tar 的 High 记录均不再出现。Critical 均为 0，Unknown 后端12、前端11；Python/npm 锁文件扫描无发现。剩余 High/Unknown 沿用 #167 分组评估及复核条件，未设置忽略规则，未获得负责人残余风险接受授权。最终拟发布制品仍需重新扫描与复核。具体风险和交付状态见当前 Task Verification。

@@ -74,3 +74,7 @@ GitHub 影响分析直接读取实际事件中的目标基线与来源 SHA，并
 正式发布及回退参见 [发布与回退 SOP](release.md)，故障定位参见 [故障排查 SOP](troubleshooting.md)。
 
 2026-12-02 Review 通过 GitHub branches API 查询 dev/test/uat/main，四个分支均返回 protected=false，rulesets 列表为空。平台保护是未完成的实际交付条件；管理员须配置并核对生效。当前未进行任何权限修改。
+
+## 交付前平台配置核对
+
+当前已验证 GitHub 四个阶段分支存在，但 branches API 均返回 protected=false，rulesets 列表为空。由有管理权限的负责人在仓库 Settings → Rules → Rulesets 配置四阶段分支适用规则：要求 PR/MR、最新 verify 必需检查、与目标分支同步、禁止常规直推/强推/删除，审批及绕过权限按实际治理明确；先核对该分支实际可用的检查名和批准策略，避免锁死初始化。配置后重新查询实际保护状态及规则，并确认当前 PR 满足要求。当前未执行平台权限修改；不得以仓库内流程文档代替实际配置。
