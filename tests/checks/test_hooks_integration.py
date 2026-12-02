@@ -104,5 +104,37 @@ class GitHooksIntegration(unittest.TestCase):
         self.assertIn("DOC002", result.stderr)
 
 
+    def test_linked_worktree_uses_its_own_index_and_preserves_primary_checkout(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        worktree = Path(scratch.name) / "task"
+        baseline = self.git("rev-parse", "HEAD").stdout.strip()
+        self.git("worktree", "add", "-b", "feat/fixture-worktree", str(worktree), baseline)
+        self.assertTrue((worktree / ".git").is_file())
+        self.addCleanup(self.git, "worktree", "remove", "--force", str(worktree))
+        name = "docs/worktree-fixture.md"
+        path = worktree / name
+        path.write_text("# Valid staged document\n")
+        self.git("-C", str(worktree), "add", name)
+        path.write_text("Invalid unstaged document")
+        result = self.git("-C", str(worktree), "commit", "-m", "docs: worktree fixture")
+        self.assertIn("[checks] docs", result.stderr)
+        self.assertEqual(self.git("-C", str(worktree), "show", "HEAD:" + name).stdout,
+                         "# Valid staged document\n")
+        self.git("-C", str(worktree), "add", name)
+        path.write_text("# Valid worktree document\n")
+        invalid = self.git("-C", str(worktree), "commit", "-m", "docs: reject invalid staged fixture", check=False)
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertIn("DOC001", invalid.stderr)
+        secret = worktree / ".env"
+        secret.write_text("FIXTURE=not-a-secret\n")
+        self.git("-C", str(worktree), "add", "-f", ".env")
+        invalid = self.git("-C", str(worktree), "commit", "-m", "chore: reject tracked environment", check=False)
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertIn("CFG009", invalid.stderr)
+        self.assertEqual(self.git("rev-parse", "HEAD").stdout.strip(), baseline)
+        self.assertFalse((self.repo / name).exists())
+
+
 if __name__ == "__main__":
     unittest.main()
