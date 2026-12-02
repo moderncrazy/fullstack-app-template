@@ -10,6 +10,15 @@ for service in frontend backend; do
     printf 'Verified SIGTERM cleanup for %s in %ss\n' "$service" "$elapsed"
 done
 compose start backend frontend
+# Ephemeral host port mappings may change when a container is restarted.
+# Resolve both endpoints again from this isolated Compose project.
+backend_address=$(compose port backend 8100)
+frontend_address=$(compose port frontend 3100)
+test -n "$backend_address"
+test -n "$frontend_address"
+backend="http://$backend_address"
+export FRONTEND_ORIGIN="http://$frontend_address"
+printf 'Resolved restarted application endpoints: backend=%s frontend=%s\n' "$backend" "$FRONTEND_ORIGIN"
 wait_for "$backend/ready"
 wait_for "$FRONTEND_ORIGIN/api/status"
 echo 'Verified application restart after SIGTERM'
