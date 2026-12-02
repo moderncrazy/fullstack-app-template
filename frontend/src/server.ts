@@ -1,7 +1,7 @@
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry'
 import { context, propagation, SpanKind, trace } from '@opentelemetry/api'
 import { randomUUID } from 'node:crypto'
-import { logEvent, logRequest, safeStack, startLogMaintenance } from './infrastructure/logging/requestLog.server'
+import { logEvent, logRequest, safeStack } from './infrastructure/logging/requestLog.server'
 import { captureBody, redactUrl } from './infrastructure/logging/parameters.server'
 import { requestHttp } from './infrastructure/http/client'
 import { unexpectedErrorResponse } from './infrastructure/http/responses'
@@ -47,15 +47,6 @@ export default createServerEntry({
   /**
    * @flow
    *   step frontend.infrastructure.config.settings.server.getServerSettings
-   *   step frontend.infrastructure.logging.requestLog.server.startLogMaintenance
-   *     step frontend.infrastructure.logging.requestLog.server.maintainLogs
-   *       step frontend.infrastructure.logging.requestLog.server.enqueue
-   *         step frontend.infrastructure.logging.requestLog.server.maintainAndWrite
-   *           step frontend.infrastructure.logging.requestLog.server.rotate
-   *             step frontend.infrastructure.config.settings.server.getServerSettings
-   *           step frontend.infrastructure.logging.requestLog.server.prune
-   *         step frontend.infrastructure.logging.requestLog.server.reportFailure
-   *     boundary Node timer schedules periodic maintenance
    *   step frontend.infrastructure.logging.parameters.server.redactUrl
    *     step frontend.infrastructure.logging.parameters.server.maskMode
    *       step frontend.infrastructure.logging.parameters.server.normalize
@@ -153,7 +144,6 @@ export default createServerEntry({
    */
   async fetch(request, options) {
     const settings = getServerSettings()
-    startLogMaintenance()
     const url = new URL(request.url)
     const metadata = redactUrl(url, settings.logging)
     const captured = captureBody(request, metadata.params, settings.logging)

@@ -54,3 +54,7 @@ make verify
 Linux runner 如缺少 Chromium 系统依赖，可执行 `npm --prefix frontend exec -- playwright install --with-deps chromium`。验收使用独立 Compose 项目和临时数据卷，结束后清理。Podman 可通过 `DOCKER_BUILDKIT=0 make verify COMPOSE='podman compose'` 使用。GitLab runner 配齐相同的 Node、Python、uv、Chromium 和容器工具后，可复用这些 Make 目标。
 
 Trace 自动插桩的原始 HTTP URL/query、Header、SQL 文本及异常消息不作为后端导出字段；OTLP 导出前保留稳定路由、方法、状态、DB 类型/操作与安全异常类型，Trace/Span/Parent ID 及采样关系不变。浏览器 Faro 发送前剥离页面 URL 的 query/fragment。手工 Span 使用固定语义名称，禁止用户输入或凭据作为名称；最终隐私验证以真实接收端证据为准，不将日志脱敏等同于 Trace 脱敏。
+
+## 应用生命周期
+
+后端使用 FastAPI Lifespan 关闭维护任务、数据库连接池、Trace Provider 和日志；Uvicorn 请求排空预算20秒、连接池关闭预算4秒、Trace 等待最多5秒。前端由 Nitro runtime plugin 初始化日志维护，使用 close hook 停止定时器、等待 Trace 关闭（最多5秒）并刷新日志；不额外注册提前终止 Trace 的独立信号处理器。Nitro node-server 默认30秒停机预算，Compose 应用 stop_grace_period 为40秒。后端预算为正常关闭目标，异常 IO、线程退出及整体30秒上限须以真实运行验证为准。正常完成输出 shutdown_complete，超时另行记录；该事件不等同于所有 Trace 已成功送达。通过隔离容器的真实 SIGTERM 验证及重启确认资源释放。PG 启动时不可用的编排调整留至07.10/07.13。

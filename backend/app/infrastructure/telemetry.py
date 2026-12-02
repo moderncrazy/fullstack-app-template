@@ -13,7 +13,7 @@ from app.infrastructure.trace_privacy import SafeSpanExporter
 def configure_tracing(app: FastAPI, settings: TelemetrySettings, environment: str) -> TracerProvider | None:
     if not settings.enabled:
         return None
-    provider = TracerProvider(sampler=ParentBased(TraceIdRatioBased(settings.traces.sampling_rate)), resource=Resource.create({
+    provider = TracerProvider(shutdown_on_exit=False, sampler=ParentBased(TraceIdRatioBased(settings.traces.sampling_rate)), resource=Resource.create({
         "service.name": settings.service_name, "deployment.environment.name": environment,
     }))
     exporter = SafeSpanExporter(endpoint=settings.traces.endpoint, timeout=settings.traces.timeout_seconds)

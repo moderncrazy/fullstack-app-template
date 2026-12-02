@@ -21,6 +21,7 @@ services:
     volumes:
       - ${ALLOY_CONFIG:-./docs/deployment/alloy.alloy}:/etc/alloy/config.alloy:ro
   backend:
+    stop_grace_period: 40s
     env_file:
       - path: ${BACKEND_ENV_FILE:-./backend/.env}
         required: false
@@ -43,6 +44,7 @@ services:
       db:
         condition: service_healthy
   frontend:
+    stop_grace_period: 40s
     env_file:
       - path: ${FRONTEND_ENV_FILE:-./frontend/.env}
         required: false

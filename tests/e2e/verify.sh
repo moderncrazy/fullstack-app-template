@@ -79,6 +79,7 @@ assert.ok(archives.some((name) =>
   unzipSync(readFileSync(`logs/${name}`))['app.log'].byteLength === 20_000_000))
 assert.equal(JSON.parse(readFileSync('logs/app.log', 'utf8')).status_code, 200)
 JS
+. tests/e2e/lifecycle.sh
 if [ "${SCAN_IMAGES:-0}" = 1 ]; then
     normalize_image_id() {
         digest=${1#sha256:}

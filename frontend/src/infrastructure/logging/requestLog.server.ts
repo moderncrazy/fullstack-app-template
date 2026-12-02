@@ -9,7 +9,7 @@ import { redactFields } from './parameters.server.ts'
 
 const LEVELS = ['DEBUG','INFO','WARNING','ERROR','CRITICAL']
 let queue = Promise.resolve()
-let maintenanceStarted = false
+let maintenanceTimer: ReturnType<typeof setInterval> | undefined
 
 function compress(input: Uint8Array, filename: string): Promise<Uint8Array> {
   return new Promise(function archive(resolve, reject) {
@@ -95,10 +95,16 @@ export function flushLogs() {
 }
 
 export function startLogMaintenance() {
-  if (maintenanceStarted) return
-  maintenanceStarted = true
+  if (maintenanceTimer) return
   void maintainLogs()
-  setInterval(function maintain() { void maintainLogs() }, getServerSettings().logging.maintenance_interval_seconds * 1000).unref()
+  maintenanceTimer = setInterval(function maintain() { void maintainLogs() }, getServerSettings().logging.maintenance_interval_seconds * 1000)
+  maintenanceTimer.unref()
+}
+
+export function stopLogMaintenance() {
+  if (!maintenanceTimer) return
+  clearInterval(maintenanceTimer)
+  maintenanceTimer = undefined
 }
 
 export function logEvent(event: string, message: string, fields: Record<string, unknown> = {}, level?: LoggingSettings['level']) {

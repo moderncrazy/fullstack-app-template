@@ -6,7 +6,7 @@ import { defineConfig } from 'vite'
 import { getServerSettings } from './src/infrastructure/config/settings.server.ts'
 
 export default defineConfig(function configuration({ command }) {
-  const plugins = [tanstackStart(), nitro({ preset: 'node-server' }), react()]
+  const plugins = [tanstackStart(), nitro({ preset: 'node-server', plugins: ['./src/infrastructure/lifecycle/runtime.server.ts'] }), react()]
   if (command === 'serve') {
     const settings = getServerSettings()
     return { plugins, server: { host: settings.app.host, port: settings.app.port, strictPort: true } }
