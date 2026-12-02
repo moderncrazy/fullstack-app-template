@@ -131,16 +131,16 @@ def workflow_errors(workflow):
     errors = trigger_errors(workflow.get("on", workflow.get(True, {})))
     jobs = workflow.get("jobs", {})
     required = {
-        "quality": ("make init", "make check"),
-        "application": ("make init", "make test"),
-        "security": ("make security-check",),
-        "integration": ("make init", "make verify-integration"),
+        "quality": ("make init", "python3 -m scripts.ci.execute quality"),
+        "application": ("make init", "python3 -m scripts.ci.execute application"),
+        "security": ("python3 -m scripts.ci.execute security",),
+        "integration": ("make init", "python3 -m scripts.ci.execute integration"),
     }
     for name, commands in required.items():
         errors.extend(verification_job_errors(name, jobs.get(name, {}), commands))
-    step = required_step(jobs.get("integration", {}).get("steps", []), "make verify-integration")
-    if str(step.get("env", {}).get("SCAN_IMAGES")) != "1":
-        errors.append("ENG012: integration must scan the verified images")
+    step = required_step(jobs.get("verify", {}).get("steps", []), 'python3 -m scripts.ci.execution_evidence > "$RUNNER_TEMP/ci-verification.json"')
+    if not step:
+        errors.append("ENG012: verify must reconcile actual suite evidence")
     errors.extend(aggregate_errors(jobs.get("verify", {}), set(required)))
     return errors
 

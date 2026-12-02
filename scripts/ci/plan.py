@@ -1,4 +1,4 @@
-"""Compute evidence-rich CI plans; shadow mode never suppresses a required job."""
+"""Compute evidence-rich deterministic CI plans from actual Git changes."""
 import json
 import os
 import sys
@@ -66,6 +66,8 @@ def build_plan(registry, entries, comparison, stage):
         path_selection(path, registry, entries, reasons)
     stage_selection(stage, entries, reasons)
     propagate(reasons, entries)
+    if "container" in reasons:
+        add(reasons, "database-real", "covered by full container verification")
     suites = {}
     for name in sorted(entries):
         required = name in reasons
@@ -73,7 +75,7 @@ def build_plan(registry, entries, comparison, stage):
         if required:
             detail = sorted(reasons[name])
         suites[name] = {"required": required, "reasons": detail}
-    return {"mode": "shadow", "stage": stage, **comparison, "suites": suites}
+    return {"mode": "impact", "stage": stage, **comparison, "suites": suites}
 
 
 def context(environment):
@@ -85,12 +87,24 @@ def context(environment):
     return stage or "unknown", base
 
 
+def current_plan(root=ROOT, environment=None):
+    if environment is None:
+        environment = os.environ
+    registry, entries = load(root)
+    stage, base = context(environment)
+    comparison = change_paths(root, base, "HEAD")
+    if not environment.get("CI"):
+        import subprocess
+        dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=root)
+        if dirty:
+            comparison["reliable"] = False
+            comparison["fallback_reason"] = "dirty local tree; complete verification required"
+    return build_plan(registry, entries, comparison, stage)
+
+
 def main():
     try:
-        registry, entries = load(ROOT)
-        stage, base = context(os.environ)
-        comparison = change_paths(ROOT, base, "HEAD")
-        print(json.dumps(build_plan(registry, entries, comparison, stage), ensure_ascii=False, indent=2))
+        print(json.dumps(current_plan(), ensure_ascii=False, indent=2))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print("Invalid impact plan: " + str(exc), file=sys.stderr)
         return 1

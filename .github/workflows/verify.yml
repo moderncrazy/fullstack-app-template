@@ -13,7 +13,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# All stages still run every gate until impact-based scheduling is verified.
+# All jobs run; each fixed dispatcher executes the required suites from the same Git plan.
+env:
+  IMPACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+  WIKI_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+  CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -45,15 +49,12 @@ jobs:
         run: |
           sh scripts/setup/install-security-tools.sh "$RUNNER_TEMP/security-tools"
           echo "$RUNNER_TEMP/security-tools" >> "$GITHUB_PATH"
-      - run: make check
-      - name: Compute impact plan (shadow; full CI remains mandatory)
-        run: make --no-print-directory -s impact > "$RUNNER_TEMP/impact-plan.json"
-        env:
-          IMPACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      - run: python3 -m scripts.ci.execute quality
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: impact-plan
-          path: ${{ runner.temp }}/impact-plan.json
+          name: ci-evidence-quality
+          path: ${{ runner.temp }}/ci-evidence/quality.json
           if-no-files-found: error
           retention-days: 7
   application:
@@ -75,13 +76,14 @@ jobs:
         with:
           version: '0.12.2'
       - run: make init
-      - run: make test
-      - name: Validate classified non-resource suite entrypoints
-        run: |
-          make test-business
-          for suite in configuration logging database api lifecycle; do
-            make test-engineering SUITE="$suite" || exit 1
-          done
+      - run: python3 -m scripts.ci.execute application
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-evidence-application
+          path: ${{ runner.temp }}/ci-evidence/application.json
+          if-no-files-found: error
+          retention-days: 7
   security:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -104,9 +106,14 @@ jobs:
         run: |
           sh scripts/setup/install-security-tools.sh "$RUNNER_TEMP/security-tools"
           echo "$RUNNER_TEMP/security-tools" >> "$GITHUB_PATH"
-      - run: make security-check
-        env:
-          SECURITY_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '0000000000000000000000000000000000000000' }}
+      - run: python3 -m scripts.ci.execute security
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-evidence-security
+          path: ${{ runner.temp }}/ci-evidence/security.json
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -139,10 +146,14 @@ jobs:
           sh scripts/setup/install-security-tools.sh "$RUNNER_TEMP/security-tools"
           echo "$RUNNER_TEMP/security-tools" >> "$GITHUB_PATH"
       - run: npm --prefix frontend exec -- playwright install --with-deps chromium
-      - run: make verify-integration
-        env:
-          SCAN_IMAGES: '1'
-          WIKI_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+      - run: python3 -m scripts.ci.execute integration
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-evidence-integration
+          path: ${{ runner.temp }}/ci-evidence/integration.json
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -159,21 +170,22 @@ jobs:
     needs: [quality, application, security, integration]
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - run: python3 scripts/ci/quality_gate.py
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
       - uses: actions/download-artifact@v4
         with:
-          name: impact-plan
-          path: ${{ runner.temp }}
-      - name: Reconcile shadow plan with actual full CI results
-        run: python3 -m scripts.ci.shadow_evidence > "$RUNNER_TEMP/shadow-evidence.json"
+          pattern: ci-evidence-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/ci-evidence
+      - run: python3 -m scripts.ci.execution_evidence > "$RUNNER_TEMP/ci-verification.json"
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
-          IMPACT_PLAN_FILE: ${{ runner.temp }}/impact-plan.json
       - uses: actions/upload-artifact@v4
         with:
-          name: shadow-evidence
-          path: ${{ runner.temp }}/shadow-evidence.json
+          name: ci-verification
+          path: ${{ runner.temp }}/ci-verification.json
           if-no-files-found: error
           retention-days: 7

@@ -175,6 +175,9 @@ if __name__ == "__main__":
             run({"api", "types-generated", "frontend-types", "typescript-dependencies"}, ROOT)
         elif mode == "wiki":
             run({"wiki"}, ROOT)
+        elif mode == "static-quality":
+            reject_tracked_dotenv()
+            run(set(STATIC) - {"checker-tests", "wiki-tests", "api-tests"}, ROOT)
         elif mode == "checker-regression":
             run({"checker-tests", "wiki-tests", "api-tests"}, ROOT)
         elif mode == "test":

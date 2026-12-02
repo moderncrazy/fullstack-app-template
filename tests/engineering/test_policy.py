@@ -91,7 +91,7 @@ class EngineeringPolicyTests(unittest.TestCase):
         triggers["pull_request"]["paths-ignore"] = ["**"]
         self.assertTrue(policy.workflow_errors(workflow))
         triggers["pull_request"].pop("paths-ignore")
-        step = next(step for step in workflow["jobs"]["integration"]["steps"] if step.get("run") == "make verify-integration")
+        step = next(step for step in workflow["jobs"]["integration"]["steps"] if step.get("run") == "python3 -m scripts.ci.execute integration")
         step["continue-on-error"] = True
         self.assertTrue(policy.workflow_errors(workflow))
 

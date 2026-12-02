@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMANDS = {
-    "quality": "check", "application": "test", "credentials": "secret-check",
+    "quality": "ci-static", "application": "test-business", "credentials": "secret-check",
     "dependency-audit": "dependency-audit", "configuration": "test-engineering-config",
     "logging": "test-engineering-logging", "database": "test-engineering-database",
     "api": "test-engineering-api", "lifecycle": "test-engineering-lifecycle",

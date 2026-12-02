@@ -16,7 +16,11 @@
     "backend/.python-version",
     "frontend/package.json",
     "frontend/package-lock.json",
-    "frontend/.node-version"
+    "frontend/.node-version",
+    "frontend/tests/setup.ts",
+    "backend/tests/integration/conftest.py",
+    "frontend/vitest.config.ts",
+    "frontend/playwright.config.ts"
   ],
   "ordinary_paths": [
     "README.md",
@@ -29,7 +33,7 @@
       "environment": "static",
       "command": [
         "make",
-        "check"
+        "ci-static"
       ],
       "paths": [],
       "test_paths": [],
@@ -40,7 +44,7 @@
       "environment": "unit",
       "command": [
         "make",
-        "test"
+        "test-business"
       ],
       "paths": [],
       "test_paths": [],
