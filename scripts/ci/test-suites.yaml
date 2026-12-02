@@ -50,7 +50,11 @@
     "frontend/src/features/*/api/*",
     "frontend/src/features/*/index.ts",
     "frontend/src/styles/*",
-    "frontend/tests/*"
+    "frontend/tests/*",
+    "docs/*.md",
+    "development/*.md",
+    "backend/*.md",
+    "frontend/*.md"
   ],
   "suites": [
     {

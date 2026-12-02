@@ -29,6 +29,13 @@ class HookImpactTests(unittest.TestCase):
         self.assertEqual(select("abc/notes.md", "abc/install.sh", "unclassified.file"), set())
         self.assertEqual(select("abc/install.sh", "README.md"), {"docs"})
 
+    def test_managed_document_scope_matches_existing_doc_gate(self):
+        for path in ("docs/target.md", "docs/worktree-fixture.md", "docs/design/notes/target.md",
+                     "development/notes.md", "backend/README.md", "frontend/README.md"):
+            with self.subTest(path=path):
+                self.assertEqual(select(path), {"docs"})
+        self.assertEqual(select("abc/notes.md", "abc/install.sh"), set())
+
     def test_global_mapping_applies_to_hooks(self):
         tasks = select("frontend/tests/setup.ts")
         self.assertTrue({"engineering-static", "toolchain", "dependency-lock"} <= tasks)
