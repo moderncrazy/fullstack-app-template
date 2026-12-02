@@ -42,6 +42,6 @@ GitHub CI 的 `ci-verification` 产物关联实际专项命令、执行状态、
 
 GitHub CI 的每个 Job 独立计算相同的计划，执行固定入口，并留存逐专项命令、退出码及耗时；最终 verify 重新计算计划后核对全部证据。容器专项已经执行真实数据库验收时，不重复运行 database-real。Chromium 只在容器专项需要执行时准备。
 
-影响分析的路径归属与反向依赖闭包由 `scripts/ci/impact.py` 提供；Hooks 复用登记表的直接归属，对跨端配置、API 及 DB 增加对应静态检查，保持既有语言级检查。明确归类的业务领域代码及业务单元测试走常规 CI，无法识别归属的代码仍完整回归。
+影响分析的路径归属与反向依赖闭包由 `scripts/ci/impact.py` 提供；Hooks 复用登记表的直接归属，对跨端配置、API 及 DB 增加对应静态检查，保持既有语言级检查。明确归类的普通业务单元测试走常规 CI；业务实现没有明确的真实资源依赖归属时保守完整回归。
 
 工程任务按影响使用 [engineering-design](skills/engineering-design/SKILL.md) 和 [engineering-review](skills/engineering-review/SKILL.md)，Git 工作流、发布及排障见 [AGENTS](AGENTS.md) 与 [运行与部署](docs/deployment/README.md)。

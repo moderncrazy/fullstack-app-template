@@ -3,6 +3,13 @@
 compose stop alloy
 wait_for "$backend/ready"
 wait_for "$FRONTEND_ORIGIN/api/status"
+# Verify startup, not only requests from already-running applications.
+compose up --no-build --no-deps --force-recreate -d backend frontend
+backend="http://$(compose port backend 8100)"
+export FRONTEND_ORIGIN="http://$(compose port frontend 3100)"
+wait_for "$backend/ready"
+wait_for "$FRONTEND_ORIGIN/api/status"
+echo 'Verified application startup while collector is unavailable'
 compose start alloy
 wait_for "$backend/ready"
 wait_for "$FRONTEND_ORIGIN/api/status"
