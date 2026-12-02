@@ -40,3 +40,31 @@ def test_request_logging_preserves_non_sensitive_values_and_rejects_unknown_fiel
     }
     assert requests[3]["params"] == {"_body": "[OMITTED: size limit]"}
     assert "private" not in (tmp_path / "logs/app.log").read_text()
+
+
+def test_patch_request_logs_query_and_body_without_changing_application_input(tmp_path) -> None:
+    settings = Settings.load(environ={
+        "DATABASE_URL": "postgresql://127.0.0.1:1/no_database", "TELEMETRY_ENABLED": "false",
+        "LOG_DIRECTORY": str(tmp_path / "logs"),
+    })
+    app = create_app(settings)
+
+    @app.patch("/example")
+    def update_example(body: ExampleBody) -> dict:
+        return body.model_dump()
+
+    payload = {"name": "order", "nested": {"phone": "12345678", "token": "private-value"}, "tags": ["a"]}
+    with TestClient(app) as client:
+        response = client.patch("/example?phone=1234567&token=private-value", json=payload)
+        assert response.status_code == 200
+        assert response.json() == payload
+    records = [json.loads(line) for line in (tmp_path / "logs/app.log").read_text().splitlines()]
+    requests = [item for item in records if item["event"] == "http_request"]
+    assert len(requests) == 1
+    assert requests[0]["method"] == "PATCH"
+    assert requests[0]["params"] == {
+        "query": {"phone": ["123***567"], "token": ["***"]},
+        "body": {"name": "order", "nested": {"phone": "123***678", "token": "***"}, "tags": ["a"]},
+    }
+    assert "private-value" not in requests[0]["url"]
+    assert "private-value" not in (tmp_path / "logs/app.log").read_text()

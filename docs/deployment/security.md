@@ -17,3 +17,10 @@ Critical 阻断，High 必须评估且记录，Medium 预警，Low 记录，未�
 ## 基础镜像安全修复记录
 
 CI #133（46804816102）已完成实际镜像扫描：后端 Critical 0、High 54、Unknown 12；前端 Critical 1、High 39、Unknown 9。前端 Critical 为 Debian 12 bookworm 的 zlib1g 1:1.2.13.dfsg-1，CVE-2023-45853，Trivy 状态 will_not_fix。Debian 官方安全跟踪说明 bookworm 源包的 contrib/minizip 未构建，trixie 源包已修复（https://security-tracker.debian.org/tracker/CVE-2023-45853）。本次不豁免，前端构建及运行阶段均切换官方 node:24-trixie-slim，Node 24、非 root 用户、应用声明及锁文件保持不变；以新镜像实际扫描及完整回归为准。后端不因本次单个 Critical 变更。High/Unknown 必须按最终实际产物报告评估并记录于 Verification，不因 CI 无 Critical 即视为风险关闭。
+
+
+### CI #134 风险初步评估（2026-12-02）
+
+实际扫描报告：[security-reports](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46805721050/artifacts/15567449968)。Python/npm 锁文件无漏洞，两端镜像 Critical 均为 0；后端 54 High、12 Unknown，前端 52 High、11 Unknown。两个运行镜像均为 Debian 13.8。High/Unknown 均为 Debian 系统软件包，只有前端一项为 Node 全局 npm 自带包。系统项主要涉及 util-linux 系列（bsdutils、libblkid、libmount 等）、SQLite、OpenSSL、ncurses、libacl、systemd/udev、Perl、libseccomp、dpkg。报告条目含同一源包多个二进制包，不能将条目数量等同于独立 CVE 数。
+
+明确给出修复版本的项：两端 libzstd1 CVE-2026-124851（1.5.7+dfsg-1 → 1.5.7+dfsg-1+deb13u1）；前端全局 npm 内部 tar CVE-2026-140252（7.5.22 → 8.0.0，路径 /usr/local/lib/node_modules/npm/node_modules/tar/package.json，并非应用锁文件依赖）。计划在 07.12 镜像专项验证针对 libzstd1 的安全更新、仅在运行镜像移除无消费者 npm CLI 及其内部依赖的可行性；不手改 npm 内部包或擅自进行主版本升级。其他 High/Unknown 记录无 FixedVersion（affected 或 fix_deferred），不能凭无修复版本断言不受影响。运行用户非 root、生产最小暴露是缓解因素，不是漏洞关闭依据。当前评估属于组件/修复状态分组，尚未完成逐漏洞实际适用性评估。最终交付前重新扫描及评估剩余项，若无法修复，明确风险并由负责人决定；无自动忽略或风险豁免。
