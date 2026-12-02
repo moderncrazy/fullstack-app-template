@@ -6,7 +6,7 @@
 
 唯一 HTTP 接口设计契约为 `docs/design/api/openapi.yaml`，OpenAPI 3.1，单个 YAML，使用 tags、paths、components 组织；先确认设计再实现。禁止维护另一份接口 Markdown 定义、JSON 快照或反向生成 YAML 的脚本。FastAPI /openapi.json 是运行时实际契约，前端类型从权威 YAML 单向生成。WebSocket 双向消息的边界见 API-12。
 
-业务路径固定为 /api/v1/{module}/{action} 或 /api/v1/{module}/{resource}/{action}；花括号仅为命名占位，不是 path parameter。module 对应业务模块，采用单数业务名称；resource 按需选择，action 明确业务操作。路径小写 kebab-case，无路径参数、尾部斜杠、文件扩展名及技术实现层名称。GET /health、GET /ready 保留技术例外。业务模块映射遵循需求规范；业务名称及粒度由 Review 判断，不建立业务动词白名单。
+业务路径固定为 /api/v1/{module}/{action} 或 /api/v1/{module}/{resource}/{action}；花括号仅为命名占位，不是 path parameter。module 对应业务模块，采用单数业务名称；resource 按需选择，action 明确业务操作。路径小写 kebab-case，无路径参数、尾部斜杠、文件扩展名及技术实现层名称。GET /health、GET /ready、GET /version 保留技术例外；/version 遵循工程规范 ENG-13。业务模块映射遵循需求规范；业务名称及粒度由 Review 判断，不建立业务动词白名单。
 
 ## API-02 HTTP Method 与请求（Q2、Q4）
 
@@ -25,7 +25,7 @@
 
 ## API-03 operationId（Q3）
 
-operationId 全局唯一、显式声明、snake_case，与路径除版本外的模块、资源、操作对应，例如 order_confirm_receipt、order_item_list。FastAPI 必须显式指定 operation_id，不使用自动生成名称。Python 方法名遵循开发规范（动词优先），不必同 operationId；内部方法重命名不改变接口 ID。兼容字段新增保留 ID；业务语义根本变化分配新 ID，路径调整先影响分析并同步引用；废弃清理当前有效引用，Git 保留历史。多版本规则见 API-10。健康接口保留 health、ready。
+operationId 全局唯一、显式声明、snake_case，与路径除版本外的模块、资源、操作对应，例如 order_confirm_receipt、order_item_list。FastAPI 必须显式指定 operation_id，不使用自动生成名称。Python 方法名遵循开发规范（动词优先），不必同 operationId；内部方法重命名不改变接口 ID。兼容字段新增保留 ID；业务语义根本变化分配新 ID，路径调整先影响分析并同步引用；废弃清理当前有效引用，Git 保留历史。多版本规则见 API-10。技术接口保留 health、ready、version。
 
 Wiki 以 operationId:order_cancel 引用现行接口，复用 WIKI013；不复制契约的完整定义。
 

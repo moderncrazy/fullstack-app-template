@@ -5,7 +5,7 @@ from app.core.config import Settings
 from app.infrastructure.database import transaction
 from app.infrastructure.database.pool import create_pool
 
-pytestmark = pytest.mark.real_resources
+pytestmark = [pytest.mark.real_resources, pytest.mark.engineering, pytest.mark.eng_database_real]
 
 
 def test_commit_rollback_and_connection_reuse(isolated_database_url):

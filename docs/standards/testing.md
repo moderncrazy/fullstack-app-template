@@ -40,7 +40,7 @@ tests/{checks,api,database,wiki,e2e}/
 
 ## TEST-04 验证决策及永久测试准入（Q4）
 
-沿用 grilling → test-design → to-spec → 独立 Wiki/Spec 基线 → 适用专项设计与 Review → tdd（适用时）→ test-review → Verification → PR/main CI。Spec 记录测试依据、行为、层级、复用、新增理由、数据/依赖和未验证范围，不新增独立测试计划文档。
+沿用 grilling → test-design → to-spec → 独立 Wiki/Spec 基线 → 适用专项设计与 Review → tdd（适用时）→ test-review → Verification → 四阶段 PR/分支 CI（执行范围见 TEST-17）。Spec 记录测试依据、行为、层级、复用、新增理由、数据/依赖和未验证范围，不新增独立测试计划文档。
 
 | 变更 | 验证 | 永久测试 |
 |---|---|---|
@@ -63,7 +63,7 @@ tests/{checks,api,database,wiki,e2e}/
 
 优先公开 API/Service/消息/定时任务入口验证实际协作及结果；复杂 SQL、资源生命周期可在 Repository/Infrastructure 公开入口测试。内部模块使用真实实现；PG 和实际使用的 Redis 用真实隔离资源，消息中间件按目标决定；第三方 HTTP、OAuth、AI 默认外部边界 Mock，不默认访问真实第三方。涉及业务要求的并发、事务、约束及一致性才专项验证，不为每个方法写测试。验证实际结果及必要数据变化，不断言全部字段。
 
-复用隔离 Compose，不接日常开发、共享测试或生产库；当前 schema.sql 初始化。数据自主准备、互不依赖，按需回滚、清理或独立数据库；真实提交/并发/连接池行为不得被外层事务掩盖。真实资源测试在 PR/main CI 完整执行，pre-commit 不启动外部资源；无外部资源集成可纳入常规 test。
+复用隔离 Compose，不接日常开发、共享测试或生产库；当前 schema.sql 初始化。数据自主准备、互不依赖，按需回滚、清理或独立数据库；真实提交/并发/连接池行为不得被外层事务掩盖。真实资源测试按 TEST-17 的影响范围及阶段门禁执行；涉及真实资源的业务变更必须执行相应真实测试，pre-commit 不启动外部资源；无外部资源集成可纳入常规 test。
 
 ## TEST-07 API（Q7）
 
@@ -75,7 +75,7 @@ Vitest 测独有逻辑、转换、校验、业务状态与公共 HTTP 机制；R
 
 ## TEST-09 工程验收（Q9）
 
-保留现有 make verify、tests/e2e/、frontend/tests/e2e/，验证前后端镜像、启动、Health/Readiness、目标 Schema、DB 断开恢复、安全配置、非 root、API 连通、日志双写/脱敏/轮转/清理，以及真实 Browser/Faro → Frontend Server → FastAPI → Psycopg Span 父子关系。现有 Playwright 状态页面及 Trace 验收保留；不增加业务 UI、页面跳转、表单、审批、样式或默认多浏览器测试。普通业务功能不扩充工程验收；公共基础设施变化按需维护。PR/main 完整运行，pre-commit 不运行。
+保留现有 make verify、tests/e2e/、frontend/tests/e2e/，验证前后端镜像、启动、Health/Readiness、目标 Schema、DB 断开恢复、安全配置、非 root、API 连通、日志双写/脱敏/轮转/清理，以及真实 Browser/Faro → Frontend Server → FastAPI → Psycopg Span 父子关系。现有 Playwright 状态页面及 Trace 验收保留；不增加业务 UI、页面跳转、表单、审批、样式或默认多浏览器测试。普通业务功能不扩充工程验收；公共基础设施变化按需维护。工程专项按 TEST-17 的影响范围及阶段门禁运行，完整验收入口始终保留，pre-commit 不运行。
 
 ## TEST-10 测试数据及 Fixture（Q10）
 
@@ -135,7 +135,14 @@ Python AST 与现有 TS AST、Wiki 索引复用；输出 ID、文件及位置。
 | make test-frontend | 前端 unit/component 及保留有效测试 |
 | make test-integration | 独立真实资源集成，复用隔离 Compose，不要求前端构建/浏览器 |
 | make coverage / coverage-backend / coverage-frontend | 按需覆盖率 |
-| make check | 全量静态和工程检查器测试 |
+| make check | 全量静态和工程检查器测试（完整本地入口；常规 CI 可单独执行静态门禁） |
 | make verify | check、test、build、隔离真实资源测试及工程验收 |
+| make ci | 常规质量门禁及确定性影响范围/阶段专项调度（事项07目标） |
+| make impact | 输出必需套件、跳过套件及触发依据（事项07目标） |
+| make test-engineering SUITE=名称 | 指定工程专项；不传 SUITE 时运行全部工程专项（事项07目标） |
 
-统一隔离环境，verify 内不重复启动容器、不重复执行相同测试，成功失败清理。真实资源测试不混入普通 pytest/Hooks；不新增业务 UI E2E、性能测试或独立 CI。PR/main CI 继续 make init、浏览器工程验收必要准备、make verify，全量不主观跳过。pre-commit 暂存快照动态调度：文档/Skill/Prompt 适用文档检查，Spec/Verification 文档和引用，Wiki 结构及知识/AC 引用；后端/前端变更执行对应静态与无外部资源测试，测试代码执行专项检查及相应测试，API/DB 契约执行既有适用检查与测试，检查器变更执行受影响规则和检查器测试，混合并集去重。不得在 Hooks 启真实资源、构建镜像、运行 Playwright 或覆盖率；commit-msg 不变，pre-push 停用。AGENTS 与开发规范引用本规范及 Skills，避免重复正文。Verification 记录验证方式、永久测试变更理由、实际红绿/临时证据、Review、CI 及未验证范围。无需每任务新增测试，不把测试数量增长当成验收标准。
+统一隔离环境，verify 内不重复启动容器、不重复执行相同测试，成功失败清理。真实资源测试不混入普通 pytest/Hooks；不新增业务 UI E2E、性能测试或独立 CI。常规 CI 执行全量静态质量检查、全部无真实资源业务功能测试、敏感凭据扫描及适用阶段的确定性门禁；工程专项回归由统一确定性影响检测器调度（见 ENG-15），不能由 Agent 或 PR 标签主观跳过。Test → UAT 执行完整工程验收，其他阶段按 ENG-14 规则。make verify 始终执行完整验收，不受影响范围限制。新调度器经真实减量回归及完整门禁验收后按计划执行；公共调度规则变更、无可靠基线或 UAT 保守完整回归；管理范围外自定义路径不追加专项。pre-commit 暂存快照动态调度：受管理文档/Skill 适用 DOC 检查（范围见开发规范；自定义资料不强制格式，删除或重命名触发链接目标复核），Spec/Verification 文档和引用，Wiki 结构及知识/AC 引用；后端/前端变更执行对应静态与无外部资源测试，测试代码执行专项检查及相应测试，API/DB 契约执行既有适用检查与测试，检查器变更执行受影响规则和检查器测试，混合并集去重。不得在 Hooks 启真实资源、构建镜像、运行 Playwright 或覆盖率；commit-msg 不变，pre-push 停用。AGENTS 与开发规范引用本规范及 Skills，避免重复正文。Verification 记录验证方式、永久测试变更理由、实际红绿/临时证据、Review、CI 及未验证范围。无需每任务新增测试，不把测试数量增长当成验收标准。
+
+### 事项07补充决策：业务测试与工程专项分离
+
+测试分类按实际验证职责，不按成本、通过率或 Agent 判断：业务行为及公开业务契约测试为常规测试；配置、日志、Trace、生命周期、数据库基础设施、检查器/Hooks 自身回归为工程专项；实际镜像/真实资源/浏览器跨服务链路/持久化/停机为工程集成验收。后端按 pytest marker 组织，前端按测试文件分组，现有测试可调整归类，不删除有效覆盖；静态检查器每次运行与检查器自身回归测试是不同职责。禁止因归类导致业务测试漏执行；未归类或多归属测试按保守规则执行，不能静默排除。真实资源业务测试按实际影响触发，缺失或冲突的测试归属阻断；无法可靠计算变更影响时保守全量，管理范围外路径不单独触发专项。分类及测试入口维护在统一套件映射中（ENG-15），保证全量入口覆盖现有全部有效测试。新增/移动/删除测试与测试归属须同步审查及验证。Verification 记录分类、影响计划、实际执行与明确跳过原因；跳过不得冒充测试通过。

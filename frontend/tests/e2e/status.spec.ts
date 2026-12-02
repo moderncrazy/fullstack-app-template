@@ -10,7 +10,7 @@ test('status page reports real readiness, a request ID and a trace header', asyn
     await gate
     await route.continue()
   })
-  await page.goto('/')
+  await page.goto('/?token=trace-private-fixture-value')
   await expect(page.getByRole('heading', { name: '检查中' })).toBeVisible()
   releaseRequest()
   const response = await proxyResponse
@@ -32,18 +32,19 @@ test('status page reports real readiness, a request ID and a trace header', asyn
     const [, traceId, browserId] = traceparent.split('-')
     const url = `${process.env.TRACE_EVIDENCE_ORIGIN}/traces/${traceId}`
     await expect.poll(async () => {
-      const spans: Array<{ service: string; id: string; parent: string; scope: string; name: string }> =
+      const spans: Array<{ service: string; id: string; parent: string; scope: string; name: string; sensitive_marker_present: boolean }> =
         await (await fetch(url)).json()
       const browser = spans.find((span) => span.id === browserId && span.service === 'frontend-browser')
       const frontend = spans.find((span) => span.parent === browserId && span.service === 'frontend-server')
-      const http = spans.find((span) => span.parent === frontend?.id && span.name === 'GET /ready')
+      const http = spans.find((span) => span.parent === frontend?.id && span.name === 'GET /api/v1/system/status')
       const backend = spans.find((span) => span.parent === http?.id && span.service === 'backend')
       const db = spans.find((span) => span.parent === backend?.id && span.scope.includes('psycopg'))
       return { browser: Boolean(browser), frontend: Boolean(frontend), http: Boolean(http),
-        backend: Boolean(backend), db: Boolean(db), services: [...new Set(spans.map((span) => span.service))].sort() }
+        backend: Boolean(backend), db: Boolean(db), services: [...new Set(spans.map((span) => span.service))].sort(),
+        sensitiveMarkerPresent: spans.some((span) => span.sensitive_marker_present) }
     }, { timeout: 20_000 }).toEqual({
       browser: true, frontend: true, http: true, backend: true, db: true,
-      services: ['backend', 'frontend-browser', 'frontend-server'],
+      services: ['backend', 'frontend-browser', 'frontend-server'], sensitiveMarkerPresent: false,
     })
     console.log(`Verified browser, frontend server, FastAPI and psycopg trace ${traceId}`)
   }

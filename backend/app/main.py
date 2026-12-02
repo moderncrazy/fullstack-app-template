@@ -1,6 +1,6 @@
 import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
@@ -14,6 +14,7 @@ from app.infrastructure.telemetry import configure_tracing
 from app.infrastructure.openapi import ContractApplication
 from app.infrastructure.errors.exceptions import BusinessError
 from app.infrastructure.database.pool import create_pool
+from app.infrastructure.lifecycle import close_resources
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -29,13 +30,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
-            await asyncio.to_thread(pool.close)
-            maintenance.cancel()
-            with suppress(asyncio.CancelledError):
-                await maintenance
-            await asyncio.to_thread(logger.maintain)
-            if provider is not None:
-                provider.shutdown()
+            await close_resources(pool, maintenance, provider, logger)
 
     docs_url: str | None = None
     redoc_url: str | None = None

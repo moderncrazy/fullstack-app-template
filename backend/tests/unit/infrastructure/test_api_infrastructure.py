@@ -16,6 +16,9 @@ from app.infrastructure.schemas.data_types import BigIntId, BigIntIdResponse, De
 from pydantic import Field
 
 
+pytestmark = [pytest.mark.engineering, pytest.mark.eng_api]
+
+
 class ExampleRequest(RequestBody):
     count: int
     enabled: bool

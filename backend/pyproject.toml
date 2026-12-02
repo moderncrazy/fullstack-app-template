@@ -32,7 +32,16 @@ dev = [
 pythonpath = [".", ".."]
 testpaths = ["tests"]
 addopts = "-m 'not real_resources' --strict-markers"
-markers = ["real_resources: requires isolated external resources; run explicitly with -m real_resources"]
+markers = [
+    "real_resources: requires isolated external resources; run explicitly with -m real_resources",
+    "engineering: template infrastructure and engineering regression",
+    "eng_configuration: configuration engineering suite",
+    "eng_logging: logging engineering suite",
+    "eng_database: database engineering suite",
+    "eng_api: api engineering suite",
+    "eng_lifecycle: lifecycle engineering suite",
+    "eng_database_real: database-real engineering suite",
+]
 
 [tool.mypy]
 python_version = "3.12"
@@ -42,5 +51,5 @@ show_error_codes = true
 files = ["app"]
 
 [[tool.mypy.overrides]]
-module = ["opentelemetry.instrumentation.fastapi", "opentelemetry.instrumentation.psycopg"]
+module = ["opentelemetry.instrumentation.fastapi", "opentelemetry.instrumentation.psycopg", "opentelemetry.instrumentation.utils"]
 ignore_missing_imports = true

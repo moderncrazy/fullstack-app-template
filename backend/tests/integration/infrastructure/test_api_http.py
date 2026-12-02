@@ -1,4 +1,5 @@
 """HTTP integration of the shared API error envelope and validation."""
+import pytest
 from typing import Annotated
 
 from fastapi import Query
@@ -9,6 +10,9 @@ from app.main import create_app
 from app.infrastructure.schemas.requests import RequestQuery
 from app.infrastructure.errors.definitions import VALIDATION_ERROR, INTERNAL_ERROR, SERVICE_UNAVAILABLE
 from app.infrastructure.errors.exceptions import BusinessError
+
+
+pytestmark = [pytest.mark.engineering, pytest.mark.eng_api]
 
 
 class ExampleQuery(RequestQuery):

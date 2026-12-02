@@ -1,3 +1,4 @@
+import pytest
 import json
 import os
 from datetime import UTC, datetime, timedelta
@@ -5,6 +6,10 @@ from zipfile import ZipFile
 
 from app.core.config import Settings
 from app.infrastructure.logging.request_log import JsonLines
+from app.infrastructure.logging.parameters import redact
+
+
+pytestmark = [pytest.mark.engineering, pytest.mark.eng_logging]
 
 
 def make_log(directory) -> JsonLines:
@@ -50,3 +55,22 @@ def test_idle_maintenance_uses_original_age(tmp_path) -> None:
     log.maintain()
     assert not log.path.exists()
     assert not list(tmp_path.glob("app-*.zip"))
+
+
+def test_sensitive_value_masking_preserves_structure_and_short_value_boundaries() -> None:
+    settings = Settings.load(environ={
+        "CFG__LOGGING__SENSITIVE_FIELDS__PARTIAL": '["phone","email","token"]',
+        "CFG__LOGGING__SENSITIVE_FIELDS__FULL": "[]",
+    }).logging
+    values = ["", "1", "12", "123", "1234", "12345", "123456", "1234567", "12345678", None, "测试字符甲乙丙丁"]
+    source = {
+        "PHONE": values,
+        "nested": {"password": ["", None, "1", {"value": "private-value"}], "ordinary": "unchanged"},
+        "email": {"token": "private-value", "value": "abcdefgh"},
+    }
+    assert redact(source, settings) == {
+        "PHONE": ["", "1***", "12***", "123***", "123***4", "123***45", "123***456",
+                  "123***567", "123***678", None, "测试字***乙丙丁"],
+        "nested": {"password": ["", None, "***", {"value": "***"}], "ordinary": "unchanged"},
+        "email": {"token": "***", "value": "abc***fgh"},
+    }
