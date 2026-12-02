@@ -19,3 +19,5 @@ playwright-report/
 .coverage
 .coverage.*
 coverage/
+
+.security-reports/

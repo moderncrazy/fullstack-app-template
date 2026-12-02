@@ -78,4 +78,11 @@ assert.ok(archives.some((name) =>
   unzipSync(readFileSync(`logs/${name}`))['app.log'].byteLength === 20_000_000))
 assert.equal(JSON.parse(readFileSync('logs/app.log', 'utf8')).status_code, 200)
 JS
+if [ "${SCAN_IMAGES:-0}" = 1 ]; then
+    backend_image=$(compose images -q backend)
+    frontend_image=$(compose images -q frontend)
+    test -n "$backend_image"
+    test -n "$frontend_image"
+    make image-scan IMAGES="$backend_image $frontend_image"
+fi
 echo 'Verified images, database recovery, browser, trace, dual logging and log rotation'

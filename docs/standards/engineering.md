@@ -10,7 +10,7 @@ Node.js 24.x、Python 3.12.x、PostgreSQL 17.x、npm、uv（当前 0.12.2）、T
 
 前后端独立维护 pyproject.toml/uv.lock、package.json/package-lock.json；使用 uv add/remove、npm install/uninstall 等真实工具维护，不手改解析锁文件。确定性安装 uv sync --locked、npm ci，声明及锁文件同步提交。优先已有依赖及标准库；按实际使用与生产/开发职责引入，评估维护、安全、许可证及兼容性。常规必要依赖 Agent 可自主引入，核心技术栈变更、重大架构影响或特殊许可证需确认。普通任务不升级无关依赖，Patch/Minor 维护独立任务，Major 需确认，安全修复按实际风险；删除无消费者依赖需影响分析。无人工全量白名单、自动升级/合并平台。
 
-Python 使用经核实兼容 uv 锁文件的成熟审计工具（优先 uv audit，实际能力不足时选择适配工具）；npm audit、Trivy 镜像扫描。Critical 阻断、High 预警且必须评估、Medium 预警、Low 记录；确认不受影响或暂无修复的具体漏洞处理须经授权并记录原因、范围、期限或复核条件，不默认忽略。扫描不可用不得标记通过。Hooks 检查锁文件一致性但不联网扫描；依赖变更运行对应审计，PR/阶段 CI 全量依赖一致性检查，镜像验收及发布扫描；日常巡检按需。提供 deps-check/security-check/image-scan。
+Python 使用 Trivy 解析 uv.lock（包含开发依赖），采用其成熟漏洞分级；uv audit 为备选，不重复门禁。npm audit、Trivy 镜像扫描。Critical 阻断、High 预警且必须评估、Medium 预警、Low 记录；确认不受影响或暂无修复的具体漏洞处理须经授权并记录原因、范围、期限或复核条件，不默认忽略。扫描不可用不得标记通过。Hooks 检查锁文件一致性但不联网扫描；依赖变更运行对应审计，PR/阶段 CI 全量依赖一致性检查，镜像验收及发布扫描；日常巡检按需。提供 deps-check/security-check/image-scan。
 
 ## ENG-03 配置及环境（Q3）
 

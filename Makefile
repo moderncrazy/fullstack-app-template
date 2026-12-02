@@ -1,5 +1,5 @@
 COMPOSE ?= docker compose
-.PHONY: deps-check test-check test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
+.PHONY: security-check image-scan deps-check test-check test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
 init: deps
 	sh scripts/setup/init-config.sh
 	git config --local core.hooksPath .githooks
@@ -29,6 +29,11 @@ test-check:
 deps-check:
 	backend/.venv/bin/python scripts/checks/toolchain.py
 	cd backend && uv lock --check --offline
+security-check:
+	sh scripts/security/secrets.sh
+	python3 scripts/security/audit.py dependencies
+image-scan:
+	python3 scripts/security/audit.py images $(IMAGES)
 check: deps-check
 	python3 scripts/checks/run.py check
 test:
