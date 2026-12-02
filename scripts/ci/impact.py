@@ -118,7 +118,9 @@ def selected_hook_tasks(paths, commands, backend, frontend, root=None):
         # Unknown language paths retain the existing conservative end-level
         # hook policy; CI expands them to every engineering suite.
         if kind in {"global", "matched"}:
-            tasks.update(hook_capability_tasks(kind, capabilities))
+            reasons = {name: set() for name in capabilities}
+            propagate(reasons, entries)
+            tasks.update(hook_capability_tasks(kind, set(reasons)))
     # Tests that themselves execute Git hooks belong to complete CI, not a
     # nested invocation of a real hook. All ordinary static gates remain.
     tasks.discard("checker-tests")

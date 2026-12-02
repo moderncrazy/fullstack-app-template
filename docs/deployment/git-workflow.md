@@ -66,3 +66,5 @@ git branch -d feat/order-create
 ENG011 在 CI 的实际 PR 事件中检查源、目标分支和同仓库晋级关系；本地检查不推断授权。特殊晋级在可信授权机制落地前失败关闭，不接受 PR 文本、标签或分支名作为批准证据。正常晋级方向通过也不代表用户已授权。ENG012 检查仓库内 CI 触发与必需门禁，平台分支保护仍需管理员独立配置；GitHub 的 quality/application/security/integration 四个独立 Job 按确定性计划执行，verify 汇总实际 Job 结果与逐专项命令证据，任何失败、缺失、取消或跳过均不通过。保留 verify 作为必需检查名称。GitLab 提供对应全量 Job 与依赖门禁，实际 Runner 尚需验收。特殊晋级的可信授权需由仓库管理员配置并验证独立受保护审批机制，在此之前继续失败关闭，不以可修改变量或 PR 文本绕过。
 
 GitLab 应启用 merged results pipelines 并核对实际待合并树，普通 detached MR pipeline 不等价于目标分支合并后的验收；当前未连接实际 GitLab Runner，不宣称已完成该平台验收。GitHub 阶段 push 与手动运行使用独立并发组，PR 更新仅取消同 PR 旧运行。
+
+减量回归使用一次性 detached Worktree，真实提交文档变更及合成的非真实资源业务单元测试，执行真实 Hooks 与 make ci；核对执行/跳过证据及耗时。该测试不修改任务分支或实际运行数据，不代表目标分支晋级或生产验收。
