@@ -13,11 +13,12 @@ class ApplicationHooks(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.repo = Path(scratch.name)
-        ignore = shutil.ignore_patterns(".venv", "node_modules", ".output", ".nitro", ".tanstack",
+        ignore = shutil.ignore_patterns(".env", ".venv", "node_modules", ".output", ".nitro", ".tanstack",
                                         "logs", "__pycache__", ".pytest_cache", ".mypy_cache", "test-results")
         for name in (".githooks", ".github", "scripts", "backend", "frontend", "docs", "development", "skills"):
             shutil.copytree(ROOT / name, self.repo / name, ignore=ignore)
-        shutil.copytree(ROOT / "tests/e2e", self.repo / "tests/e2e", ignore=ignore)
+        for name in ("e2e", "wiki", "api"):
+            shutil.copytree(ROOT / "tests" / name, self.repo / "tests" / name, ignore=ignore)
         for name in ("README.md", "AGENTS.md", ".gitignore", ".dockerignore", ".gitlab-ci.yml", "compose.yaml", "Makefile", ".env.example"):
             shutil.copyfile(ROOT / name, self.repo / name)
         self.git("init", "-q")
@@ -96,6 +97,21 @@ class ApplicationHooks(unittest.TestCase):
         result = self.git("commit", "-m", "feat: require dependencies", check=False, extra_env=environment)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("fixture: dependency preparation failed", result.stderr)
+
+    def test_real_hook_rejects_staged_secret_not_worktree(self):
+        fixture = self.repo / "fixture.md"
+        # Deliberately synthetic token matching the scanner's GitHub rule.
+        token = "gh" + "p_" + "0123456789abcdefghijklmnopqrstuvwxyz"
+        fixture.write_text("# Fixture\n" + token + "\n")
+        self.git("add", "fixture.md")
+        fixture.write_text("# Fixture\nSafe working tree content.\n")
+        result = self.git("commit", "-m", "docs: staged credential fixture", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("github-pat", result.stderr.lower())
+        self.assertNotIn(token, result.stderr)
+        self.git("add", "fixture.md")
+        result = self.git("commit", "-m", "docs: safe staged content", check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_local_dotenv_cannot_be_committed(self):
         (self.repo / "backend/.env").write_text("DATABASE_URL=private-fixture\n")

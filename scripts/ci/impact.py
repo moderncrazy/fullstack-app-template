@@ -40,8 +40,6 @@ def path_tasks(path, commands, backend, frontend):
         tasks.update(backend | frontend)
     elif path.startswith("docs/design/database/"):
         tasks.update(backend)
-    elif matches_path(path, ENGINEERING_PATHS):
-        tasks.update({"engineering-static", "toolchain", "dependency-lock", "python-rules", "docs"})
     else:
         tasks.update(commands)
     if matches_path(path, ENGINEERING_PATHS):
