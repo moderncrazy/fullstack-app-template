@@ -61,7 +61,7 @@ def build_plan(registry, entries, comparison, stage):
     for name in registry["always"]:
         add(reasons, name, "mandatory regular CI")
     if not comparison["reliable"]:
-        all_suites(reasons, entries, "unavailable or non-ancestor Git baseline")
+        all_suites(reasons, entries, comparison.get("fallback_reason", "unavailable or non-ancestor Git baseline"))
     for path in comparison["paths"]:
         path_selection(path, registry, entries, reasons)
     stage_selection(stage, entries, reasons)
