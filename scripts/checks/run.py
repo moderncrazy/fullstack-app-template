@@ -130,6 +130,7 @@ def staged() -> None:
         environment = snapshot_environment(paths)
         environment.pop("GITHUB_EVENT_NAME", None)
         environment.pop("GITHUB_EVENT_PATH", None)
+        environment.pop("GITLAB_CI", None)
         plan = subprocess.check_output(
             [PYTHON, "-m", "scripts.checks.run", "plan", json.dumps(paths)],
             cwd=snapshot, env=environment, text=True,

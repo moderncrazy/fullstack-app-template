@@ -91,6 +91,23 @@ class EngineeringPolicyTests(unittest.TestCase):
         triggers["pull_request"]["paths-ignore"] = ["**"]
         self.assertTrue(policy.workflow_errors(workflow))
         triggers["pull_request"].pop("paths-ignore")
-        step = next(step for step in workflow["jobs"]["verify"]["steps"] if step.get("run") == "make verify")
+        step = next(step for step in workflow["jobs"]["integration"]["steps"] if step.get("run") == "make verify-integration")
         step["continue-on-error"] = True
+        self.assertTrue(policy.workflow_errors(workflow))
+
+    def test_gitlab_direction_requires_same_project(self):
+        environment = {
+            "GITLAB_CI": "true", "CI_PIPELINE_SOURCE": "merge_request_event",
+            "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "10",
+            "CI_MERGE_REQUEST_TARGET_PROJECT_ID": "10",
+            "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "test",
+            "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "uat",
+        }
+        self.assertEqual(policy.event_errors(environment), [])
+        environment["CI_MERGE_REQUEST_SOURCE_PROJECT_ID"] = "11"
+        self.assertTrue(policy.event_errors(environment))
+
+    def test_aggregate_must_include_all_jobs(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/verify.yml").read_text())
+        workflow["jobs"]["verify"]["needs"].remove("security")
         self.assertTrue(policy.workflow_errors(workflow))

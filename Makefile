@@ -1,5 +1,5 @@
 COMPOSE ?= docker compose
-.PHONY: build-backend build-frontend engineering-check restart ps logs security-check image-scan deps-check test-check test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
+.PHONY: verify-integration build-backend build-frontend engineering-check restart ps logs security-check image-scan deps-check test-check test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
 init: deps
 	sh scripts/setup/init-config.sh
 	git config --local core.hooksPath .githooks
@@ -58,7 +58,8 @@ build-backend:
 build-frontend:
 	$(COMPOSE) build frontend
 # The isolated integration entry builds and verifies the production images once.
-verify: check test
+verify: check test verify-integration
+verify-integration:
 	COMPOSE="$(COMPOSE)" sh tests/e2e/verify.sh
 up:
 	COMPOSE="$(COMPOSE)" sh scripts/setup/up.sh

@@ -59,7 +59,19 @@ def direction_errors(base, head, same_repository):
     return ["ENG011: invalid PR direction; exceptional promotion requires independent trusted authorization"]
 
 
+def gitlab_event_errors(environment):
+    if environment.get("CI_PIPELINE_SOURCE") != "merge_request_event":
+        return []
+    source = environment.get("CI_MERGE_REQUEST_SOURCE_PROJECT_ID")
+    target = environment.get("CI_MERGE_REQUEST_TARGET_PROJECT_ID")
+    return direction_errors(environment.get("CI_MERGE_REQUEST_TARGET_BRANCH_NAME", ""),
+                            environment.get("CI_MERGE_REQUEST_SOURCE_BRANCH_NAME", ""),
+                            bool(source and target and source == target))
+
+
 def event_errors(environment):
+    if environment.get("GITLAB_CI") == "true":
+        return gitlab_event_errors(environment)
     event_name = environment.get("GITHUB_EVENT_NAME")
     if not event_name:
         return []  # Local static check cannot infer promotion authorization.
@@ -84,25 +96,52 @@ def trigger_errors(triggers):
     return errors
 
 
-def verification_step_errors(steps):
+def required_step(steps, command):
+    for step in steps:
+        if step.get("run", "").strip() != command:
+            continue
+        if not step.get("if") and not step.get("continue-on-error"):
+            return step
+    return {}
+
+
+def verification_job_errors(name, job, commands):
     errors = []
-    for command in ("make init", "make security-check", "make verify"):
-        matches = [step for step in steps if step.get("run", "").strip() == command]
-        if not any(not step.get("if") and not step.get("continue-on-error") for step in matches):
-            errors.append(f"ENG012: required unconditional CI step missing: {command}")
-    verify = next((step for step in steps if step.get("run", "").strip() == "make verify"), {})
-    if str(verify.get("env", {}).get("SCAN_IMAGES")) != "1":
-        errors.append("ENG012: full CI must scan the verified images")
+    if job.get("if") or job.get("continue-on-error") or job.get("needs"):
+        errors.append(f"ENG012: {name} must run independently and fail closed")
+    steps = job.get("steps", [])
+    for command in commands:
+        if not required_step(steps, command):
+            errors.append(f"ENG012: {name} missing required step: {command}")
+    return errors
+
+
+def aggregate_errors(job, required):
+    errors = []
+    if set(job.get("needs", [])) != required or job.get("if") != "always()" or job.get("continue-on-error"):
+        errors.append("ENG012: verify must aggregate every required job even on failure")
+    step = required_step(job.get("steps", []), "python3 scripts/ci/quality_gate.py")
+    expected = "$"+"{{ toJSON(needs) }}"
+    if step.get("env", {}).get("NEEDS_JSON") != expected:
+        errors.append("ENG012: verify must use actual job results")
     return errors
 
 
 def workflow_errors(workflow):
     errors = trigger_errors(workflow.get("on", workflow.get(True, {})))
-    # Transitional full CI; later DAG changes must validate the required graph.
-    job = workflow.get("jobs", {}).get("verify", {})
-    errors.extend(verification_step_errors(job.get("steps", [])))
-    if job.get("if") or job.get("continue-on-error"):
-        errors.append("ENG012: required verification job cannot be conditional or fail-open")
+    jobs = workflow.get("jobs", {})
+    required = {
+        "quality": ("make init", "make check"),
+        "application": ("make init", "make test"),
+        "security": ("make security-check",),
+        "integration": ("make init", "make verify-integration"),
+    }
+    for name, commands in required.items():
+        errors.extend(verification_job_errors(name, jobs.get(name, {}), commands))
+    step = required_step(jobs.get("integration", {}).get("steps", []), "make verify-integration")
+    if str(step.get("env", {}).get("SCAN_IMAGES")) != "1":
+        errors.append("ENG012: integration must scan the verified images")
+    errors.extend(aggregate_errors(jobs.get("verify", {}), set(required)))
     return errors
 
 

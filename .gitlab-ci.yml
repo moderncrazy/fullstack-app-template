@@ -1,12 +1,62 @@
-# Future GitLab runners may invoke the same platform-independent acceptance entry.
-# Configure the runner with Node.js 24, Python 3.12, uv, Chromium and Docker Compose.
-stages:
-  - verify
+# Runner must provide Node 24, Python 3.12, uv 0.12.2, pinned security
+# tools, Docker Compose and Chromium system dependencies. No real deployment.
+workflow:
+  auto_cancel:
+    on_new_commit: none
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(dev|test|uat|main)$/'
+      auto_cancel:
+        on_new_commit: conservative
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^(dev|test|uat|main)$/'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - when: never
+
+stages: [checks, verify]
+variables:
+  GIT_DEPTH: '0'
+
+default:
+  interruptible: true
+
+quality:
+  stage: checks
+  script:
+    - make init
+    - WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" make check
+  allow_failure: false
+
+application:
+  stage: checks
+  script:
+    - make init
+    - make test
+  allow_failure: false
+
+security:
+  stage: checks
+  script:
+    - SECURITY_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-0000000000000000000000000000000000000000}}" make security-check
+  allow_failure: false
+  artifacts:
+    when: always
+    paths: [.security-reports/]
+    expire_in: 7 days
+
+integration:
+  stage: checks
+  script:
+    - make init
+    - npm --prefix frontend exec -- playwright install chromium
+    - SCAN_IMAGES=1 WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" make verify-integration
+  allow_failure: false
+  artifacts:
+    when: always
+    paths: [.security-reports/]
+    expire_in: 7 days
 
 verify:
   stage: verify
-  variables:
-    GIT_DEPTH: '0'
+  needs: [quality, application, security, integration]
   script:
-    - make init
-    - WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" make verify
+    - echo "All required full-verification jobs succeeded"
+  allow_failure: false
