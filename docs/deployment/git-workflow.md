@@ -39,7 +39,7 @@ BACKEND_PORT=18000
 POSTGRES_PORT=15432
 ```
 
-以上为本地示例，不保证端口空闲。另一个 Worktree 使用不同项目名和端口。若宿主机直接运行应用，分别调整各应用 APP_PORT、DATABASE_URL、BACKEND_URL 等实际地址；不能默认访问另一工作区的数据库。启动前检查有效 Compose 配置及现有容器/端口，禁止误操作同名项目。日常 pgdata/logs 挂载按 ENG-10 实施；本阶段尚未改变原有 Compose 数据存储。CI 资源另行隔离，不复用日常数据。
+以上为本地示例，不保证端口空闲。另一个 Worktree 使用不同项目名和端口。若宿主机直接运行应用，分别调整各应用 APP_PORT、DATABASE_URL、BACKEND_URL 等实际地址；不能默认访问另一工作区的数据库。启动前检查有效 Compose 配置及现有容器/端口，禁止误操作同名项目。日常 pgdata/logs 按 ENG-10 使用各 Worktree 的绑定目录；旧卷迁移见运行和部署说明。CI 资源另行隔离，不复用日常数据。
 
 ## 实施与合并
 
@@ -63,4 +63,4 @@ git branch -d feat/order-create
 
 仓库管理员为 dev/test/uat/main 配置分支保护或 Rulesets：必须 PR、最新必需 CI 通过、禁止直推/强推/删除，人工审批人数由项目治理确定，未关闭 Review BLOCKER 不得合并。保护规则应适用于实际开发身份，不配置常规绕过。GitHub 使用 Settings → Rules → Rulesets（或 Branches）；GitLab 使用 Protected branches 及 Merge request checks。先确认实际 CI 汇总检查名称再设为必需检查，避免保护指向不存在的 Job。由有管理权限的负责人配置并核对实际生效，仓库内 Markdown 不代替平台配置。现有 GitHub 连接器没有保护规则管理或读取能力，未验证前不得宣称已启用。
 
-特殊晋级的授权与 CI 例外处理在 ENG011/012 实施时核对，不能以任意可修改文本放行。当前阶段只建立正常工作流程与模板，具体强制检查随 07.14/07.16 落地。
+ENG011 在 CI 的实际 PR 事件中检查源、目标分支和同仓库晋级关系；本地检查不推断授权。特殊晋级在可信授权机制落地前失败关闭，不接受 PR 文本、标签或分支名作为批准证据。正常晋级方向通过也不代表用户已授权。ENG012 检查仓库内 CI 触发与必需门禁，平台分支保护仍需管理员独立配置；07.16 继续接入阶段汇总及受保护授权机制。
