@@ -6,7 +6,7 @@ from app.features.system.services.readiness import DatabaseUnavailable, database
 from app.infrastructure.responses import REQUEST_ID, error_declaration, success_response
 from app.infrastructure.errors.definitions import INTERNAL_ERROR, SERVICE_UNAVAILABLE
 from app.infrastructure.errors.exceptions import BusinessError
-from app.infrastructure.build_info import read_build_info
+from app.features.system.services.version import get_application_version
 
 router = APIRouter()
 COMMON_RESPONSES: dict[int | str, dict[str, object]] = {
@@ -90,12 +90,13 @@ def system_status(request: Request) -> SystemStatusResponse:
 )
 def version() -> VersionResponse:
     """@chain
-      step app.infrastructure.build_info.read_build_info
-        boundary Read immutable build metadata or local project manifest
+      step app.features.system.services.version.get_application_version
+        step app.infrastructure.build_info.read_build_info
+          boundary Read immutable build metadata or local project manifest
       step app.infrastructure.schemas.responses.success_response
       result HTTP 200
     """
-    application_version, commit_sha = read_build_info()
+    application_version, commit_sha = get_application_version()
     return success_response(VersionResponse, VersionData(
         service="backend", version=application_version, commit_sha=commit_sha,
     ))
