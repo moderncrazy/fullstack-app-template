@@ -1,5 +1,5 @@
 COMPOSE ?= docker compose
-.PHONY: security-check image-scan deps-check test-check test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
+.PHONY: restart ps logs security-check image-scan deps-check test-check test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
 init: deps
 	sh scripts/setup/init-config.sh
 	git config --local core.hooksPath .githooks
@@ -54,6 +54,12 @@ build:
 verify: check test build
 	COMPOSE="$(COMPOSE)" sh tests/e2e/verify.sh
 up:
-	$(COMPOSE) up --build -d
+	COMPOSE="$(COMPOSE)" sh scripts/setup/up.sh
 down:
 	$(COMPOSE) down
+restart:
+	$(COMPOSE) restart $(SERVICES)
+ps:
+	$(COMPOSE) ps
+logs:
+	$(COMPOSE) logs -f $(SERVICES)

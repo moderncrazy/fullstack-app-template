@@ -11,7 +11,7 @@ make init
 make up
 ```
 
-前端默认在 http://localhost:3000，后端默认在 http://localhost:8000。使用 `make down` 停止。使用 Podman 时执行 `make up COMPOSE='podman compose'`。
+前端默认在 http://localhost:3000，后端默认在 http://localhost:8000。使用 `make down` 停止。数据库和应用日志分别保存在 ./pgdata、./backend/logs、./frontend/logs；旧 Named Volume 的迁移及权限要求见运行和部署文档。使用 Podman 时执行 `make up COMPOSE='podman compose'`。
 
 `make init` 同时安装原生 Hooks；pre-commit 按暂存区内容执行适用门禁，commit-msg 校验提交消息；不使用 pre-push。`make deps-check` 校验运行时、镜像及 CI 版本声明、锁文件一致性（初始化依赖后离线执行）；`make check` 运行规范和契约检查，`make test` 运行前后端无真实资源正式测试，`make test-integration` 独立执行真实资源集成及数据库验证，`make test-check` 执行测试专项静态检查，`make coverage` 按需生成报告（无强制阈值）。安装 Chromium 后，`make verify` 验证生产镜像、真实数据库、浏览器、追踪和 Hooks。CI 使用同一入口。
 

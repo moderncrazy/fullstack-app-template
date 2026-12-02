@@ -3,7 +3,9 @@ set -eu
 . tests/e2e/environment.sh
 ALLOY_CONFIG=./docs/deployment/alloy.alloy compose run --rm --no-deps alloy     validate --stability.level=experimental /etc/alloy/config.alloy
 export ALLOY_CONFIG=./tests/e2e/alloy.alloy
-compose up --build -d
+compose build
+prepare_log_permissions
+compose up --no-build -d
 . tests/e2e/images.sh
 backend="http://$(compose port backend 8100)"
 export FRONTEND_ORIGIN="http://$(compose port frontend 3100)"
@@ -90,6 +92,7 @@ assert.ok(archives.some((name) =>
 assert.equal(JSON.parse(readFileSync('logs/app.log', 'utf8')).status_code, 200)
 JS
 . tests/e2e/lifecycle.sh
+. tests/e2e/persistence.sh
 if [ "${SCAN_IMAGES:-0}" = 1 ]; then
     normalize_image_id() {
         digest=${1#sha256:}

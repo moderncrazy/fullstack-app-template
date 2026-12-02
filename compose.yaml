@@ -1,14 +1,19 @@
 services:
   db:
+    restart: unless-stopped
     image: docker.io/library/postgres:17-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-template}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-template}
       POSTGRES_DB: ${POSTGRES_DB:-template}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "${COMPOSE_PORT_PREFIX:-}${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - type: bind
+        source: ./pgdata
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
       - ./docs/design/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
@@ -16,11 +21,13 @@ services:
       timeout: 3s
       retries: 25
   alloy:
+    restart: unless-stopped
     image: docker.io/grafana/alloy:v1.16.1
     command: ["run", "--stability.level=experimental", "/etc/alloy/config.alloy"]
     volumes:
       - ${ALLOY_CONFIG:-./docs/deployment/alloy.alloy}:/etc/alloy/config.alloy:ro
   backend:
+    restart: unless-stopped
     stop_grace_period: 40s
     env_file:
       - path: ${BACKEND_ENV_FILE:-./backend/.env}
@@ -41,11 +48,21 @@ services:
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-http://alloy:4318/v1/traces}
       TELEMETRY_ENABLED: ${TELEMETRY_ENABLED:-true}
     ports:
-      - "127.0.0.1:${BACKEND_PORT:-8000}:${BACKEND_INTERNAL_PORT:-8000}"
-    depends_on:
-      db:
-        condition: service_healthy
+      - "${COMPOSE_PORT_PREFIX:-}${BACKEND_PORT:-8000}:${BACKEND_INTERNAL_PORT:-8000}"
+    volumes:
+      - type: bind
+        source: ./backend/logs
+        target: /app/logs
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ['APP_PORT'] + '/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
   frontend:
+    restart: unless-stopped
     stop_grace_period: 40s
     env_file:
       - path: ${FRONTEND_ENV_FILE:-./frontend/.env}
@@ -67,6 +84,16 @@ services:
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-http://alloy:4318/v1/traces}
       TELEMETRY_ENABLED: ${TELEMETRY_ENABLED:-true}
     ports:
-      - "127.0.0.1:${FRONTEND_PORT:-3000}:${FRONTEND_INTERNAL_PORT:-3000}"
-volumes:
-  pgdata:
+      - "${COMPOSE_PORT_PREFIX:-}${FRONTEND_PORT:-3000}:${FRONTEND_INTERNAL_PORT:-3000}"
+    volumes:
+      - type: bind
+        source: ./frontend/logs
+        target: /app/logs
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.APP_PORT + '/health', {signal: AbortSignal.timeout(2000)}).then(r => {if (!r.ok) process.exit(1)}).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s

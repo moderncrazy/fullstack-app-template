@@ -1,5 +1,16 @@
 services:
+  db:
+    restart: 'no'
+    volumes:
+      - type: bind
+        source: ${VERIFY_PGDATA:?isolated data directory required}
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+  alloy:
+    restart: 'no'
   trace-evidence:
+    restart: 'no'
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -9,10 +20,24 @@ services:
     ports:
       - "127.0.0.1::4319"
   backend:
+    restart: 'no'
+    volumes:
+      - type: bind
+        source: ${VERIFY_BACKEND_LOGS:?isolated log directory required}
+        target: /app/logs
+        bind:
+          create_host_path: false
     environment:
       SOURCE_COMMIT: runtime-override-not-allowed
       APP_VERSION: runtime-override-not-allowed
   frontend:
+    restart: 'no'
+    volumes:
+      - type: bind
+        source: ${VERIFY_FRONTEND_LOGS:?isolated log directory required}
+        target: /app/logs
+        bind:
+          create_host_path: false
     environment:
       SOURCE_COMMIT: runtime-override-not-allowed
       APP_VERSION: runtime-override-not-allowed
