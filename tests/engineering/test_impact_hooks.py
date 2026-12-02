@@ -25,8 +25,9 @@ class HookImpactTests(unittest.TestCase):
         self.assertIn("dependency-lock", select("backend/uv.lock"))
         self.assertIn("backend-tests", select("compose.yaml"))
 
-    def test_unknown_path_is_conservative(self):
-        self.assertEqual(select("unclassified.file"), set(COMMANDS) - {"checker-tests"})
+    def test_unmatched_extensions_have_no_extra_hook_tasks(self):
+        self.assertEqual(select("abc/notes.md", "abc/install.sh", "unclassified.file"), set())
+        self.assertEqual(select("abc/install.sh", "README.md"), {"docs"})
 
     def test_global_mapping_applies_to_hooks(self):
         tasks = select("frontend/tests/setup.ts")

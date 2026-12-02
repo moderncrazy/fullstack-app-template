@@ -23,13 +23,32 @@
     "frontend/playwright.config.ts",
     "backend/tests/*/conftest.py",
     "backend/tests/conftest.py",
-    "frontend/tsconfig*.json"
+    "frontend/tsconfig*.json",
+    "scripts/checks/run.py",
+    ".githooks/*"
   ],
   "ordinary_paths": [
     "README.md",
     "docs/requirements/*",
     "development/tasks/*/*.md",
-    "backend/tests/unit/features/*"
+    "backend/tests/unit/features/*",
+    ".github/pull_request_template.md",
+    "docs/templates/*",
+    "docs/deployment/*.md",
+    "backend/app/features/*/domain/*",
+    "backend/app/features/*/__init__.py",
+    "backend/tests/*",
+    "frontend/src/features/*/pages/*",
+    "frontend/src/features/*/components/*",
+    "frontend/src/features/*/hooks/*",
+    "frontend/src/features/*/stores/*",
+    "frontend/src/features/*/domain/*",
+    "frontend/src/features/*/types/*",
+    "frontend/src/features/*/constants/*",
+    "frontend/src/features/*/api/*",
+    "frontend/src/features/*/index.ts",
+    "frontend/src/styles/*",
+    "frontend/tests/*"
   ],
   "suites": [
     {
@@ -50,7 +69,9 @@
         "make",
         "test-business"
       ],
-      "paths": [],
+      "paths": [
+        "frontend/tests/components/features/*"
+      ],
       "test_paths": [
         "frontend/tests/unit/features/*"
       ],
@@ -228,7 +249,9 @@
         "docs/standards/*",
         "skills/*",
         "AGENTS.md",
-        "frontend/scripts/*"
+        "frontend/scripts/*",
+        "backend/AGENTS.md",
+        "frontend/AGENTS.md"
       ],
       "test_paths": [
         "tests/checks/*",
@@ -253,7 +276,11 @@
         "scripts/database/*",
         "docs/design/database/*",
         "backend/app/features/*/repositories/*",
-        "tests/database/*"
+        "tests/database/*",
+        "backend/app/features/*/services/*",
+        "backend/app/features/*/clients/*",
+        "backend/app/infrastructure/database/dao/*",
+        "backend/app/shared/*"
       ],
       "test_paths": [
         "backend/tests/integration/infrastructure/test_database_transactions.py",
@@ -278,7 +305,6 @@
         "frontend/Dockerfile",
         "scripts/setup/*",
         "tests/e2e/*",
-        "docs/deployment/*",
         "backend/app/infrastructure/telemetry.py",
         "backend/app/infrastructure/trace_privacy.py",
         "backend/app/infrastructure/build_info.py",
@@ -288,7 +314,10 @@
         "frontend/vite.config.ts",
         "frontend/src/router.tsx",
         "frontend/src/routes/*",
-        "frontend/src/routeTree.gen.ts"
+        "frontend/src/routeTree.gen.ts",
+        "docs/deployment/alloy.alloy",
+        "frontend/src/features/*/index.server.ts",
+        "frontend/public/*"
       ],
       "test_paths": [
         "frontend/tests/e2e/*",
@@ -304,5 +333,10 @@
         "dependency-audit"
       ]
     }
+  ],
+  "runtime_paths": [
+    "backend/app/*",
+    "frontend/src/*",
+    "frontend/public/*"
   ]
 }

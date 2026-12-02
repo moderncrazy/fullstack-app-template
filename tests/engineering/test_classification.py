@@ -24,6 +24,8 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(frontend_issues(ROOT, self.entries), [])
         self.assertEqual(owners("frontend/tests/requestLog.test.ts", self.entries), {"logging"})
         self.assertEqual(executor("frontend/tests/e2e/status.spec.ts"), "playwright")
+        self.assertEqual(owners("frontend/tests/components/features/order/Order.test.tsx", self.entries), {"application"})
+        self.assertEqual(owners("frontend/tests/components/features/system/StatusPage.test.tsx", self.entries), {"lifecycle"})
         entries = copy.deepcopy(self.entries)
         entries["application"]["test_paths"].append("frontend/tests/requestLog.test.ts")
         self.assertTrue(frontend_issues(ROOT, entries))

@@ -76,20 +76,37 @@ class ReducedExecutionTests(unittest.TestCase):
         print("Reduced fixture " + label + " CI seconds: " + str(elapsed), flush=True)
         return result.stdout
 
-    def test_real_document_and_business_unit_changes(self):
+    def test_real_document_extensions_and_business_source_changes(self):
         readme = self.worktree / "README.md"
         readme.write_text(readme.read_text() + "\n<!-- Isolated impact regression fixture -->\n")
-        log = self.commit("README.md", "docs: isolated impact regression")
+        custom = self.worktree / "abc"
+        custom.mkdir()
+        (custom / "notes.md").write_text("# Fixture notes\n")
+        (custom / "install.sh").write_text("#!/bin/sh\necho fixture\n")
+        self.git(self.worktree, "add", "abc")
+        log = self.commit("README.md", "docs: isolated extension regression")
         self.assertIn("[checks] docs", log)
         self.assertNotIn("[checks] backend-tests", log)
         self.reduced_ci(self.base, "documentation")
         base = self.git(self.worktree, "rev-parse", "HEAD").stdout.strip()
+        self.create_business_source()
         name = "backend/tests/unit/features/fixture/test_order.py"
         path = self.worktree / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("def subtotal(quantity: int, price: int) -> int:\n    return quantity * price\n\n"
+        path.write_text("from app.features.fixture.domain.order import subtotal\n\n"
                         "def test_subtotal():\n    assert subtotal(3, 7) == 21\n")
         log = self.commit(name, "test: isolated business unit regression")
         self.assertIn("[checks] backend-tests", log)
         result = self.reduced_ci(base, "business-unit")
         self.assertIn("1 passed", result)
+
+    def create_business_source(self):
+        feature = self.worktree / "backend/app/features/fixture"
+        domain = feature / "domain"
+        domain.mkdir(parents=True)
+        (feature / "__init__.py").write_text("")
+        (domain / "__init__.py").write_text("")
+        (domain / "order.py").write_text("def subtotal(quantity: int, price: int) -> int:\n    return quantity * price\n")
+        mapping = self.worktree / "docs/requirements/module-map.yaml"
+        mapping.write_text(mapping.read_text().replace("frontend:", "  fixture:\n    technical: Isolated synthetic regression fixture.\nfrontend:"))
+        self.git(self.worktree, "add", "backend/app/features/fixture", "docs/requirements/module-map.yaml")

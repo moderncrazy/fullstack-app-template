@@ -34,7 +34,7 @@ class ImpactPlanTests(unittest.TestCase):
         self.assertIn("depends on: configuration", plan["suites"]["logging"]["reasons"])
 
     def test_fallback_and_stage_policies(self):
-        for paths in (["unclassified/new.py"], ["backend/app/shared/new.py"], ["backend/uv.lock"], ["scripts/ci/test-suites.yaml"]):
+        for paths in (["backend/uv.lock"], ["scripts/ci/test-suites.yaml"], [".githooks/pre-commit"], ["scripts/checks/run.py"]):
             self.assertEqual(selected(self.plan(paths)), set(self.entries))
         self.assertEqual(selected(self.plan([], reliable=False)), set(self.entries))
         self.assertEqual(selected(self.plan(["README.md"], "uat")), set(self.entries))
@@ -89,4 +89,24 @@ class ImpactPlanTests(unittest.TestCase):
         paths = ["backend/tests/unit/features/order/test_order.py",
                  "frontend/tests/unit/features/order/order.test.ts"]
         self.assertEqual(selected(self.plan(paths)), set(self.registry["always"]))
-        self.assertEqual(selected(self.plan(["backend/app/features/order/domain/order.py"])), set(self.entries))
+        sources = ["backend/app/features/order/domain/order.py", "frontend/src/features/order/pages/Order.tsx",
+                   "frontend/src/features/order/components/OrderItem.tsx", "frontend/src/styles/global.css"]
+        self.assertEqual(selected(self.plan(sources)), set(self.registry["always"]))
+        for path in ("backend/app/features/order/services/create.py", "backend/app/features/order/repositories/order.py",
+                     "backend/app/infrastructure/database/dao/order.py", "backend/app/shared/connection.py"):
+            plan = self.plan([path])
+            self.assertIn("database-real", selected(plan))
+            self.assertNotIn("checkers", selected(plan))
+
+    def test_positive_matching_extensions_and_runtime_fallback(self):
+        paths = ["abc/README.md", "abc/install.sh", "abc/custom.py", "unclassified.file"]
+        plan = self.plan(paths)
+        self.assertEqual(selected(plan), set(self.registry["always"]))
+        self.assertIn("unmatched extension; regular gates only: abc/install.sh", plan["suites"]["quality"]["reasons"])
+        managed = self.plan(["backend/app/infrastructure/new.py"])
+        self.assertIn("container", selected(managed))
+        self.assertNotIn("checkers", selected(managed))
+        mixed = self.plan(paths + ["scripts/checks/python_rules.py"])
+        self.assertIn("checkers", selected(mixed))
+        self.assertEqual(selected(self.plan(paths, reliable=False)), set(self.entries))
+        self.assertEqual(selected(self.plan(paths, "uat")), set(self.entries))

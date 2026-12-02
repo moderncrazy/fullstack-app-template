@@ -17,7 +17,10 @@ def test_files(root):
 
 
 def owners(path, entries):
-    return {name for name, entry in entries.items() if matches_path(path, entry["test_paths"])}
+    groups = {name for name, entry in entries.items() if matches_path(path, entry["test_paths"])}
+    if not groups and matches_path(path, entries["application"]["paths"]):
+        return {"application"}
+    return groups
 
 
 def executor(path):

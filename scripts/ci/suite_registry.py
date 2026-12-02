@@ -55,7 +55,7 @@ def validate(registry):
         raise ValueError("Incomplete suite registry")
     for name in entries:
         visit(name, entries, set(), set())
-    for field in ("global_paths", "ordinary_paths"):
+    for field in ("global_paths", "ordinary_paths", "runtime_paths"):
         paths = registry[field]
         if not isinstance(paths, list) or not all(isinstance(path, str) and path for path in paths):
             raise ValueError("Invalid path mapping: " + field)

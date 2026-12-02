@@ -26,7 +26,12 @@ def classify_path(path, registry, entries):
         return "matched", matched
     if matches_path(path, registry["ordinary_paths"]):
         return "ordinary", set()
-    return "unknown", set(entries)
+    if matches_path(path, registry["runtime_paths"]):
+        # Managed runtime inputs may need engineering validation, not
+        # unrelated regression tests of the checking machinery itself.
+        names = {name for name, entry in entries.items() if entry["environment"] in {"unit", "resources"}}
+        return "runtime", names
+    return "unmanaged", set()
 
 
 def add(reasons, name, reason):
@@ -40,8 +45,10 @@ def all_suites(reasons, entries, reason):
 
 def path_selection(path, registry, entries, reasons):
     kind, names = classify_path(path, registry, entries)
-    labels = {"global": "global change: ", "unknown": "unclassified change: ",
+    labels = {"global": "global change: ", "runtime": "unclassified managed runtime: ",
               "matched": "changed path: "}
+    if kind == "unmanaged":
+        add(reasons, "quality", "unmatched extension; regular gates only: " + path)
     for name in names:
         add(reasons, name, labels[kind] + path)
 
@@ -113,11 +120,12 @@ def selected_hook_tasks(paths, commands, backend, frontend, root=None):
     registry, entries = load(root)
     tasks = set()
     for path in paths:
-        tasks.update(path_tasks(path, commands, backend, frontend))
         kind, capabilities = classify_path(path, registry, entries)
-        # Unknown language paths retain the existing conservative end-level
-        # hook policy; CI expands them to every engineering suite.
-        if kind in {"global", "matched"}:
+        if kind == "unmanaged":
+            # The real staged credential scan happens before dispatch.
+            continue
+        tasks.update(path_tasks(path, commands, backend, frontend))
+        if kind in {"global", "matched", "runtime"}:
             reasons = {name: set() for name in capabilities}
             propagate(reasons, entries)
             tasks.update(hook_capability_tasks(kind, set(reasons)))
