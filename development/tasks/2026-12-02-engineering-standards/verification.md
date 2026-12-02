@@ -86,14 +86,14 @@
 
 ## 未验证范围
 
-- 当前 PR 的 Verification 提交尚无 CI 结果；未关闭 BLOCKER 前保持 Draft，不合并。最终 PR 最新候选树 CI、Review 关闭、任务合并授权及 dev push CI 必须以实际记录补充，不预填通过。
+- 前序 Verification 提交已通过 #169，后续正向匹配与 DOC 收缩已通过 #172；本次证据补记提交仍需最新 CI。未关闭 BLOCKER 前保持 Draft，不合并。最终 PR 最新候选树 CI、Review 关闭、任务合并授权及 dev push CI 必须以实际记录补充，不预填通过。
 - 四阶段平台保护未启用，当前连接能力未提供管理操作。管理员按 [Git 工作流](../../../docs/deployment/git-workflow.md) 配置并核对，独立晋级授权不得通过 PR 文本代替。
 - GitLab Runner/merged results pipeline、Podman 兼容、两个日常 Worktree 并发全栈运行、旧 Named Volume 实际迁移、任意异常停机及 Runner 被强制终止后的清理未单独验收。
 - 正式 Registry、镜像不可变 Digest/可信来源、跨阶段正式制品复用、发布/回退及目标环境未授权或未配置。按 [发布 SOP](../../../docs/deployment/release.md) 证据不足时重建；没有创建 Tag、推送镜像、执行实际部署或迁移。
 - 未在用户本机创建 Worktree；实际 GitHub 连接器维护任务分支，真实 Worktree 测试在 Runner 的隔离 fixture 中完成。没有以远程 CI 代替所有 Harness 或人工业务验收。
 - 目前未满足最终合并条件，不能宣布事项07已全部关闭。
 
-## 2026-12-02 后续调度策略修订（待最新 CI 验证）
+## 2026-12-02 后续调度策略修订（#172 已验证）
 
 #169 已通过原有实现及 Verification 文档的完整验收。用户随后确认取消仅因未知路径触发的全量回归，改为已定义管理范围正向匹配。保留常规静态门禁、无真实资源业务测试、整个提交范围凭据扫描及 Hooks 暂存凭据扫描；管理范围外自定义文件不追加专项。明确归类纯业务领域及前端页面/组件等路径；业务服务、客户端及 DAO/Repository 等可能影响真实资源的变更保留适用数据库/容器专项，但不因业务代码变化触发检查器自身回归。管理范围内未细分的运行输入保守执行适用运行能力回归，现有架构规则及测试归属阻断不变。调度器、公共门禁、可靠基线缺失及 UAT 仍触发完整回归。补充真实 Worktree 自定义 Markdown/Shell 与业务源代码/单元测试回归；上述新策略的实际执行结果以此次修订后的最新 CI 为准，前文历史全量回退描述仅对应当时的实现。检查器专项内部进一步拆分未在本次实施。
 
@@ -104,3 +104,18 @@
 ### CI #171 与 DOC 范围后续修订
 
 [CI #171](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46869427896) 完整通过正向匹配与原 DOC 兼容修复。用户随后确认仅对已定义文档体系执行 DOC001–003，取消对 docs/abc 等自定义文档内容的强制格式检查；受管理文档引用任意目标仍校验存在性，删除/重命名触发暂存快照链接复核。管理范围由 DOC 检查器和路径匹配共用定义；历史 Task 策略、凭据扫描和 Wiki/契约等独立门禁不变。真实 Hooks 反例仍验证受管理文档缺标题、引用目标删除阻断，新增自定义无标题且自身断链资料允许、删除无引用资料允许，以及混合 Worktree 常规 CI。此次范围变更的实际最新 CI 尚待核对，不以 #171 冒充新实现通过。
+
+### CI #172 最终技术复核
+
+[CI #172](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46870673183) 对实现提交 e45f4c76a330744cc224e14ea1fa0f141e1ad60d 完整通过，Quality/Application/Security/Integration/Verify 五个 Job 均成功。[Quality 日志](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46870673183/job/143423688731) 确认工程回归35项、Wiki 32项、通用检查器/Hooks 81项、API检查器40项、前端检查器15项通过；实际静态门禁22.721秒、检查器回归267.027秒。真实 Git Hooks 验证自定义资料无标题/自身断链可提交、删除无引用资料允许、删除受管理文档引用的自定义目标被 DOC003 阻断、受管理文档暂存内容与工作区隔离、Worktree 检查与凭据阻断均通过。#170 的 DOC 漏触发已在 #171 修复；#172 按用户确认的管理范围调整 fixture 路径，保留原行为断言并增加自定义文档正例。
+
+| 实际隔离 Worktree | Hook | make ci |
+|---|---:|---:|
+| 普通文档、根及 docs/abc 自定义 Markdown/Shell 混合提交 | 0.712 s | 20.059 s |
+| 普通后端领域源文件、单元测试及映射 | 18.699 s | 16.559 s |
+
+真实调度仅执行 quality/application/credentials，证据确认无关 checkers/container 等跳过。测试使用已安装依赖，不含远端 Job 环境准备及上传；不推算为已实测普通 PR 的完整端到端耗时。当前 PR 累计 diff 含调度器改动，完整 Quality 属预期。
+
+[Integration 日志](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46870673183/job/143423689220) 再次验证真实失败清理、非 root 镜像、数据库初始化/恢复、探针、版本、Collector 故障启动、隐私、Browser→BFF→FastAPI→PG Trace、SIGTERM、持久化及日志轮转。实际容器专项270.795秒，最终清理成功。[安全报告](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46870673183/artifacts/15598970679)：两端 Critical 0，后端 High53/Unknown12，前端 High50/Unknown11，与 #168 一致；Python/npm 锁文件无发现。[最终汇总证据](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46870673183/artifacts/15597562779) 与 [镜像证据](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46870673183/artifacts/15598870802) 已实际上传。
+
+Review：正向路径匹配和 DOC 管理范围的技术回归 PASS；当前四分支实际 protected=false，尚无残余风险接受授权、未执行合并。检查器集合内部进一步拆分、GitLab 真实 Runner、跨阶段 Registry 复用及正式发布仍未验证。本次仅补记实际证据，不变更运行逻辑、测试、门禁或批准状态。最终最新候选树 CI 仍需核对。
