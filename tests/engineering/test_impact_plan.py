@@ -34,7 +34,7 @@ class ImpactPlanTests(unittest.TestCase):
         self.assertIn("depends on: configuration", plan["suites"]["logging"]["reasons"])
 
     def test_fallback_and_stage_policies(self):
-        for paths in (["unclassified/new.py"], ["backend/uv.lock"], ["scripts/ci/test-suites.yaml"]):
+        for paths in (["unclassified/new.py"], ["backend/app/shared/new.py"], ["backend/uv.lock"], ["scripts/ci/test-suites.yaml"]):
             self.assertEqual(selected(self.plan(paths)), set(self.entries))
         self.assertEqual(selected(self.plan([], reliable=False)), set(self.entries))
         self.assertEqual(selected(self.plan(["README.md"], "uat")), set(self.entries))

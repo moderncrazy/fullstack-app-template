@@ -77,7 +77,7 @@ def build_plan(registry, entries, comparison, stage):
 
 
 def context(environment):
-    stage = environment.get("GITHUB_BASE_REF") or environment.get("GITHUB_REF_NAME")
+    stage = environment.get("GITHUB_BASE_REF") or environment.get("GITHUB_REF_NAME") or environment.get("IMPACT_STAGE")
     base = environment.get("IMPACT_BASE")
     if environment.get("GITLAB_CI") == "true":
         stage = environment.get("CI_MERGE_REQUEST_TARGET_BRANCH_NAME") or environment.get("CI_COMMIT_BRANCH")

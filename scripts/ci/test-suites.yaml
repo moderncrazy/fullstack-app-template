@@ -21,12 +21,7 @@
   "ordinary_paths": [
     "README.md",
     "docs/requirements/*",
-    "development/tasks/*/*.md",
-    "backend/app/features/*/domain/*",
-    "backend/app/features/*/services/*",
-    "backend/app/shared/*",
-    "frontend/src/features/*/pages/*",
-    "frontend/src/styles/*"
+    "development/tasks/*/*.md"
   ],
   "suites": [
     {

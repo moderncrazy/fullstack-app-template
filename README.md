@@ -34,4 +34,4 @@ make up
 - [测试使用说明](docs/templates/testing/usage.md)
 - [事项 01 规格](development/tasks/2026-11-30-fullstack-scaffold/spec.md)
 
-`make impact` 根据真实 Git 基线输出专项影响计划（当前 shadow 模式；CI 仍全量）。本地可指定 `IMPACT_BASE` 为有效祖先提交；缺失或不可验证基线保守全量。CI 留存计划，不以计划替代实际验证结果。
+`make impact` 根据真实 Git 基线输出专项影响计划（当前 shadow 模式；CI 仍全量）。本地可指定 `IMPACT_STAGE=dev IMPACT_BASE=<有效祖先提交>`；缺失或不可验证基线保守全量。CI 留存计划，不以计划替代实际验证结果。`make test-engineering SUITE=logging` 单独执行专项，未指定 SUITE 时依次执行全部工程专项；`make ci` 在过渡阶段仍执行完整安全扫描和验收，不依据计划跳过。
