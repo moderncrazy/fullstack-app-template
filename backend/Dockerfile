@@ -4,7 +4,7 @@ COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy
 COPY backend/pyproject.toml backend/uv.lock backend/.python-version ./
-RUN uv sync --locked --no-dev --no-install-project
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-install-project
 ARG SOURCE_COMMIT=unknown
 RUN python -c 'import json, re, sys, tomllib; from pathlib import Path; sha=sys.argv[1]; assert re.fullmatch(r"(?:[0-9a-f]{40}|unknown)", sha); version=tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]; Path("build-info.json").write_text(json.dumps(dict(service="backend", version=version, commit_sha=sha)))' "$SOURCE_COMMIT"
 

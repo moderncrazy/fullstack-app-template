@@ -1,7 +1,7 @@
 FROM node:24-trixie-slim AS build
 WORKDIR /app
 COPY frontend/package*.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/ .
 RUN npm run build && npm prune --omit=dev
 ARG SOURCE_COMMIT=unknown

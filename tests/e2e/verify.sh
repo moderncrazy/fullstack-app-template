@@ -4,6 +4,7 @@ set -eu
 ALLOY_CONFIG=./docs/deployment/alloy.alloy compose run --rm --no-deps alloy     validate --stability.level=experimental /etc/alloy/config.alloy
 export ALLOY_CONFIG=./tests/e2e/alloy.alloy
 compose up --build -d
+. tests/e2e/images.sh
 backend="http://$(compose port backend 8100)"
 export FRONTEND_ORIGIN="http://$(compose port frontend 3100)"
 export TRACE_EVIDENCE_ORIGIN="http://$(compose port trace-evidence 4319)"
