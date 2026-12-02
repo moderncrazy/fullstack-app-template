@@ -21,40 +21,65 @@ def instructions(source):
             and not parts[0].startswith("#")]
 
 
-def docker_errors(service, source):
+def base_image_errors(service, commands):
     errors = []
     stages = set()
-    stage = []
-    commands = instructions(source)
+    for op, value in commands:
+        if op != "FROM":
+            continue
+        fields = value.split()
+        image = next((part for part in fields if not part.startswith("--")), "")
+        if image.lower() not in stages and image != "scratch" and not pinned_image(image):
+            errors.append(f"ENG003: {service} base image must have an explicit non-latest reference")
+        if len(fields) >= 3 and fields[-2].lower() == "as":
+            stages.add(fields[-1].lower())
+    return errors
+
+
+def backend_locked(runs):
+    locked = any(re.search(r"\buv\s+sync\b", run) and
+                 {"--locked", "--no-dev", "--no-install-project"} <= set(run.split())
+                 for run in runs)
+    mutable = any(re.search(r"\b(?:pip(?:3)?\s+install|uv\s+pip\s+install|uv\s+add)\b", run)
+                  or (re.search(r"\buv\s+sync\b", run) and "--locked" not in run.split())
+                  for run in runs)
+    return locked and not mutable
+
+
+def frontend_locked(runs):
+    locked = any(re.search(r"\bnpm\s+ci(?:\s|$)", run) for run in runs)
+    mutable = any(re.search(r"\bnpm\s+(?:install|i|update|add)(?:\s|$)", run) for run in runs)
+    return locked and not mutable
+
+
+def dependency_errors(service, commands):
+    runs = [value for op, value in commands if op == "RUN"]
+    if service == "backend":
+        locked = backend_locked(runs)
+    else:
+        locked = frontend_locked(runs)
+    if not locked:
+        return [f"ENG004: {service} must install production dependencies from its lock"]
+    return []
+
+
+def runtime_user_errors(service, commands):
+    users = []
     for op, value in commands:
         if op == "FROM":
-            fields = value.split()
-            image = next((part for part in fields if not part.startswith("--")), "")
-            if image.lower() not in stages and image != "scratch" and not pinned_image(image):
-                errors.append(f"ENG003: {service} base image must have an explicit non-latest reference")
-            if len(fields) >= 3 and fields[-2].lower() == "as":
-                stages.add(fields[-1].lower())
-            stage = []
-        else:
-            stage.append((op, value))
-    runs = [value for op, value in commands if op == "RUN"]
-    # Recognize the supported locked install commands, including BuildKit
-    # mount options. Reject alternate mutable install commands in this template.
-    if service == "backend":
-        locked = any(re.search(r"\buv\s+sync\b", run) and
-                     {"--locked", "--no-dev", "--no-install-project"} <= set(run.split())
-                     for run in runs)
-        mutable = any(re.search(r"\b(?:pip(?:3)?\s+install|uv\s+pip\s+install|uv\s+add)\b", run)
-                      or (re.search(r"\buv\s+sync\b", run) and "--locked" not in run.split())
-                      for run in runs)
-    else:
-        locked = any(re.search(r"\bnpm\s+ci(?:\s|$)", run) for run in runs)
-        mutable = any(re.search(r"\bnpm\s+(?:install|i|update|add)(?:\s|$)", run) for run in runs)
-    if not locked or mutable:
-        errors.append(f"ENG004: {service} must install production dependencies from its lock")
-    users = [value for op, value in stage if op == "USER"]
+            users = []
+        elif op == "USER":
+            users.append(value)
     if not users or not non_root(users[-1]):
-        errors.append(f"ENG005: {service} final stage requires an explicit non-root user")
+        return [f"ENG005: {service} final stage requires an explicit non-root user"]
+    return []
+
+
+def docker_errors(service, source):
+    commands = instructions(source)
+    errors = base_image_errors(service, commands)
+    errors.extend(dependency_errors(service, commands))
+    errors.extend(runtime_user_errors(service, commands))
     return errors
 
 

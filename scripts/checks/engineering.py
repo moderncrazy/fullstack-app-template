@@ -73,19 +73,19 @@ def event_errors(environment):
                             pr["base"]["repo"]["full_name"] == pr["head"]["repo"]["full_name"])
 
 
-def workflow_errors(workflow):
+def trigger_errors(triggers):
     errors = []
-    triggers = workflow.get("on", workflow.get(True, {}))
     for event in ("push", "pull_request"):
         configuration = triggers.get(event, {})
         if not isinstance(configuration, dict) or set(configuration.get("branches", [])) != STAGES or any(key in configuration for key in ("paths", "paths-ignore", "branches-ignore", "types")):
             errors.append(f"ENG012: {event} must cover every stage without path/event filtering")
     if "workflow_dispatch" not in triggers:
         errors.append("ENG012: manual verification trigger missing")
-    # This is the transitional full-verification workflow; later DAG changes
-    # must replace this rule with validation of its required job graph.
-    job = workflow.get("jobs", {}).get("verify", {})
-    steps = job.get("steps", [])
+    return errors
+
+
+def verification_step_errors(steps):
+    errors = []
     for command in ("make init", "make security-check", "make verify"):
         matches = [step for step in steps if step.get("run", "").strip() == command]
         if not any(not step.get("if") and not step.get("continue-on-error") for step in matches):
@@ -93,6 +93,14 @@ def workflow_errors(workflow):
     verify = next((step for step in steps if step.get("run", "").strip() == "make verify"), {})
     if str(verify.get("env", {}).get("SCAN_IMAGES")) != "1":
         errors.append("ENG012: full CI must scan the verified images")
+    return errors
+
+
+def workflow_errors(workflow):
+    errors = trigger_errors(workflow.get("on", workflow.get(True, {})))
+    # Transitional full CI; later DAG changes must validate the required graph.
+    job = workflow.get("jobs", {}).get("verify", {})
+    errors.extend(verification_step_errors(job.get("steps", [])))
     if job.get("if") or job.get("continue-on-error"):
         errors.append("ENG012: required verification job cannot be conditional or fail-open")
     return errors
