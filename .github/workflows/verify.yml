@@ -76,6 +76,12 @@ jobs:
           version: '0.12.2'
       - run: make init
       - run: make test
+      - name: Validate classified non-resource suite entrypoints
+        run: |
+          make test-business
+          for suite in configuration logging database api lifecycle; do
+            make test-engineering SUITE="$suite" || exit 1
+          done
   security:
     runs-on: ubuntu-latest
     timeout-minutes: 25
