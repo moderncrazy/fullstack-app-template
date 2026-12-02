@@ -20,12 +20,17 @@
     "frontend/tests/setup.ts",
     "backend/tests/integration/conftest.py",
     "frontend/vitest.config.ts",
-    "frontend/playwright.config.ts"
+    "frontend/playwright.config.ts",
+    "backend/tests/*/conftest.py",
+    "backend/tests/conftest.py",
+    "frontend/tsconfig*.json"
   ],
   "ordinary_paths": [
     "README.md",
     "docs/requirements/*",
-    "development/tasks/*/*.md"
+    "development/tasks/*/*.md",
+    "backend/app/features/*/domain/*",
+    "backend/tests/unit/features/*"
   ],
   "suites": [
     {
@@ -47,7 +52,9 @@
         "test-business"
       ],
       "paths": [],
-      "test_paths": [],
+      "test_paths": [
+        "frontend/tests/unit/features/*"
+      ],
       "depends_on": []
     },
     {

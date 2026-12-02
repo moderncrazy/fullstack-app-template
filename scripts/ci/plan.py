@@ -6,45 +6,11 @@ import sys
 from pathlib import Path
 
 from scripts.ci.git_diff import change_paths
-from scripts.ci.impact import matches_path
+from scripts.ci.impact import add, all_suites, path_selection, propagate
 from scripts.ci.suite_registry import load
 
 ROOT = Path(__file__).resolve().parents[2]
 STAGES = {"dev", "test", "uat", "main"}
-
-
-def add(reasons, name, reason):
-    reasons.setdefault(name, set()).add(reason)
-
-
-def all_suites(reasons, entries, reason):
-    for name in entries:
-        add(reasons, name, reason)
-
-
-def path_selection(path, registry, entries, reasons):
-    if matches_path(path, registry["global_paths"]):
-        all_suites(reasons, entries, "global change: " + path)
-        return
-    matched = False
-    for name, entry in entries.items():
-        if matches_path(path, entry["paths"] + entry["test_paths"]):
-            add(reasons, name, "changed path: " + path)
-            matched = True
-    if not matched and not matches_path(path, registry["ordinary_paths"]):
-        all_suites(reasons, entries, "unclassified change: " + path)
-
-
-def propagate(reasons, entries):
-    pending = list(reasons)
-    while pending:
-        dependency = pending.pop()
-        for name, entry in entries.items():
-            if dependency in entry["depends_on"]:
-                fresh = name not in reasons
-                add(reasons, name, "depends on: " + dependency)
-                if fresh:
-                    pending.append(name)
 
 
 def stage_selection(stage, entries, reasons):

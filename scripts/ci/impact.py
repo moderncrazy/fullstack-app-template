@@ -1,4 +1,4 @@
-"""Shared deterministic path selection for staged checks; CI extends this core."""
+"""Shared path classification and capability closure for CI and staged checks."""
 import fnmatch
 
 ENGINEERING_PATHS = (
@@ -15,6 +15,48 @@ LOCK_PATHS = (
 
 def matches_path(path, patterns):
     return any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)
+
+
+def classify_path(path, registry, entries):
+    if matches_path(path, registry["global_paths"]):
+        return "global", set(entries)
+    matched = {name for name, entry in entries.items()
+               if matches_path(path, entry["paths"] + entry["test_paths"])}
+    if matched:
+        return "matched", matched
+    if matches_path(path, registry["ordinary_paths"]):
+        return "ordinary", set()
+    return "unknown", set(entries)
+
+
+def add(reasons, name, reason):
+    reasons.setdefault(name, set()).add(reason)
+
+
+def all_suites(reasons, entries, reason):
+    for name in entries:
+        add(reasons, name, reason)
+
+
+def path_selection(path, registry, entries, reasons):
+    kind, names = classify_path(path, registry, entries)
+    labels = {"global": "global change: ", "unknown": "unclassified change: ",
+              "matched": "changed path: "}
+    for name in names:
+        add(reasons, name, labels[kind] + path)
+
+
+def propagate(reasons, entries):
+    pending = list(reasons)
+    while pending:
+        dependency = pending.pop()
+        for name, entry in entries.items():
+            if dependency not in entry["depends_on"]:
+                continue
+            fresh = name not in reasons
+            add(reasons, name, "depends on: " + dependency)
+            if fresh:
+                pending.append(name)
 
 
 def document_tasks(path):
@@ -49,10 +91,34 @@ def path_tasks(path, commands, backend, frontend):
     return tasks
 
 
-def selected_hook_tasks(paths, commands, backend, frontend):
+def hook_capability_tasks(kind, capabilities):
+    # Static checks for infrastructure changes must not depend on the path's
+    # top-level language. Real resource and network suites stay in CI.
+    tasks = set()
+    if kind == "global":
+        tasks.update({"engineering-static", "toolchain", "dependency-lock"})
+    if "configuration" in capabilities:
+        tasks.update({"config-python", "config-backend", "config-frontend", "config-typescript"})
+    if "api" in capabilities:
+        tasks.update({"api", "types-generated", "frontend-types"})
+    if "database" in capabilities:
+        tasks.add("schema")
+    return tasks
+
+
+def selected_hook_tasks(paths, commands, backend, frontend, root=None):
+    from scripts.ci.suite_registry import ROOT, load
+    if root is None:
+        root = ROOT
+    registry, entries = load(root)
     tasks = set()
     for path in paths:
         tasks.update(path_tasks(path, commands, backend, frontend))
+        kind, capabilities = classify_path(path, registry, entries)
+        # Unknown language paths retain the existing conservative end-level
+        # hook policy; CI expands them to every engineering suite.
+        if kind in {"global", "matched"}:
+            tasks.update(hook_capability_tasks(kind, capabilities))
     # Tests that themselves execute Git hooks belong to complete CI, not a
     # nested invocation of a real hook. All ordinary static gates remain.
     tasks.discard("checker-tests")

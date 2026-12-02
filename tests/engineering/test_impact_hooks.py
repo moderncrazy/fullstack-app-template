@@ -27,3 +27,13 @@ class HookImpactTests(unittest.TestCase):
 
     def test_unknown_path_is_conservative(self):
         self.assertEqual(select("unclassified.file"), set(COMMANDS) - {"checker-tests"})
+
+    def test_global_mapping_applies_to_hooks(self):
+        tasks = select("frontend/tests/setup.ts")
+        self.assertTrue({"engineering-static", "toolchain", "dependency-lock"} <= tasks)
+        self.assertIn("schema", tasks)
+
+    def test_configuration_capability_crosses_language_boundary(self):
+        tasks = select("frontend/config/application.yaml")
+        self.assertIn("config-backend", tasks)
+        self.assertIn("config-frontend", tasks)

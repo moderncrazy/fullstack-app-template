@@ -49,7 +49,7 @@ FRONTEND = {"wiki", "chains", "api", "typescript-rules", "typescript-tests", "ty
 def selected(paths: list[str]) -> set[str]:
     # This function executes only inside the staged snapshot for real hooks.
     from scripts.ci.impact import selected_hook_tasks
-    return selected_hook_tasks(paths, COMMANDS, BACKEND, FRONTEND)
+    return selected_hook_tasks(paths, COMMANDS, BACKEND, FRONTEND, ROOT)
 
 
 def run(tasks: set[str], root: Path, documents: list[str] | None = None) -> None:
