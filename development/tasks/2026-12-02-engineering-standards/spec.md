@@ -82,3 +82,11 @@ CI：触发与分支方向 → Git Diff 及影响闭包、阶段计划 → 锁�
 ### 07.10 探针与可追踪状态接口设计
 
 后端 OpenAPI 仍是唯一契约。GET /health 返回 healthy，GET /ready 返回 ready 或公共 503（无实际地址及内部信息）。前端同名探针复用 StatusResponse/ErrorResponse 语义，自身 health 不依赖后端，ready 请求后端 /ready，网络、超时或非就绪结果归一为503；不新增前端独立契约文件。为使机器探针静默与状态页真实链路验证相互独立，新增后端 GET /api/v1/system/status（operationId system_status，SystemStatusResponse，复用 StatusData 和原有数据库检查），前端现有 /api/status 保持对浏览器的状态、错误及 Request ID 语义，内部改为该正常可追踪接口。无新增业务规则或数据库表。原 health 的 ok 改为已确认 healthy，属于技术探针响应字段兼容调整，同步调用方、契约、生成类型和现有断言，不自动升 API 版本。正常机器探针不记请求 INFO、不导出 Trace，失败/恢复记录必要状态变化；状态页及普通非探针请求保留实际 HTTP 日志、Browser→Frontend→Backend→PG Trace。验收覆盖数据库不可用时两端健康与就绪分离、恢复、前端后端不可达、正常探针静默及真实状态页 Trace 隐私。Compose 默认健康检查使用 /health，最终编排与独立启动验证在07.13收口。先独立提交设计契约，临时 CI 执行设计检查、正式生成类型并保留产物；实施后删除临时 workflow，原完整 CI 始终保留，设计未实施期间预期 runtime 契约比较失败，不冒充目标行为 TDD RED。
+
+### 07.11 独立版本与构建来源设计
+
+GET /version 为两端同名技术接口，后端 OpenAPI operationId version，VersionResponse 复用 SuccessResponse[VersionData]；data 仅 service（backend/frontend 固定标识）、version（各端独立 SemVer）、commit_sha（完整40位小写 Git SHA；无构建来源的本地开发为明确 unknown），成功200、内部异常500、X-Request-ID。前端复用生成契约，不代理后端版本，不另建契约。现有后端 pyproject.toml 0.1.0 保持不变；前端尚无版本，初始化 package.json version 为0.1.0，由 npm 正式工具同步 lock 根版本，不变更其他依赖，不代表发布。OpenAPI info.version 仍是 API 契约版本，不因应用版本变化自动升级。/version 非健康探针，网络访问由部署限制。
+
+镜像在 build 阶段从各端权威 manifest 读取 version，从显式 SOURCE_COMMIT 构建参数读取实际构建来源；生成仅含 service/version/commit_sha 的只读 build-info.json，随产物进入 runtime（不是额外版本维护源）。不使用运行时环境变量决定返回版本或 SHA，不运行 git 获取生产来源，不复制 .git。日常未注入来源的直接构建可明确 unknown；正式构建和 CI 须注入实际检出的完整 SHA，unknown 禁止作为正式发布证据。开发未生成构建信息时读取本端 manifest 并标记 unknown；无效构建信息不得静默退回开发模式。镜像 OCI revision 标签与 SHA 采用同一构建参数，完整 SHA 与实际 Digest 关联；CI 复用阶段不重写原构建来源。后续 07.14 增加 ENG010 SemVer 门禁，07.16/17 集成镜像产物来源校验。正式发布版本、Tag、Registry 及部署仍需用户授权，不创建任何正式 Tag 或 release。
+
+验收：独立设计检查、正式生成两份前端接口文件；通过 npm 正式工具生成前端版本与 lock 根元数据，核对无依赖变化；实际镜像 /version 与 manifest/构建 SHA/OCI label 一致，运行时环境变量不能覆盖，前后端版本互不依赖，原有 Health/Ready/Trace 与镜像安全验收不退化。设计提交暂时与运行时不一致，保留完整 CI；临时生成工作流输出真实生成结果及 npm 变更 diff，实施提交后移除。

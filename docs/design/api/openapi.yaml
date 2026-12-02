@@ -126,6 +126,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /version:
+    get:
+      summary: Version
+      description: 查询当前应用版本及构建来源
+      operationId: version
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            X-Request-ID:
+              description: 请求标识
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionResponse'
+        '500':
+          description: Internal Server Error
+          x-error-codes:
+          - code: 100009
+            type: INTERNAL_ERROR
+          headers:
+            X-Request-ID:
+              description: 请求标识
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     ErrorDetail:
@@ -242,6 +273,49 @@ components:
       - error
       - message
       title: SystemStatusResponse
+
+    VersionData:
+      properties:
+        service:
+          type: string
+          enum:
+          - backend
+          - frontend
+          title: Service
+        version:
+          type: string
+          title: Version
+        commit_sha:
+          type: string
+          pattern: '^(?:[0-9a-f]{40}|unknown)$'
+          title: Commit Sha
+      type: object
+      required:
+      - service
+      - version
+      - commit_sha
+      title: VersionData
+    VersionResponse:
+      properties:
+        code:
+          type: integer
+          const: 0
+          title: Code
+        data:
+          $ref: '#/components/schemas/VersionData'
+        error:
+          type: 'null'
+          title: Error
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - code
+      - data
+      - error
+      - message
+      title: VersionResponse
 
 x-public-errors:
 - code: 100001
