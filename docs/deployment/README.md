@@ -20,9 +20,11 @@ cd frontend && npm run dev
 
 ## 统一配置
 
-make init 初始化缺失的三份 .env。根目录 .env 仅为 Compose 插值；前后端各有 config/application.yaml 与独立 .env。YAML 是全量配置入口，只有占位符声明为常规环境配置。系统环境变量优先于应用 .env，再回退 YAML 默认值。必填配置缺失或非法将阻断启动；应用 .env.example 由 make config-generate 生成并经 make check 校验。详见 [配置管理规范](../standards/configuration.md)。
+make init 初始化缺失的三份 .env。根目录 .env 仅为 Compose 插值；前后端各有 config/application.yaml 与独立 .env。YAML 是全量配置入口，只有占位符声明为常规环境配置。系统环境变量优先于应用 .env，再回退 YAML 默认值。无默认值的变量只要在对应应用 .env 或系统环境变量中有效配置即可，无需重复设置；缺失、空值或非法配置将阻断启动。固定 YAML 策略的 CFG__ 覆盖仅用于临时调试，不作为常规部署方式。应用 .env.example 由 make config-generate 生成并经 make check 校验。详见 [配置管理规范](../standards/configuration.md)。
 
 本地宿主机连接 PostgreSQL 可通过 Compose 暴露的回环端口 POSTGRES_PORT（默认 5432）；Collector 需要独立配置可达端点。容器内部监听端口由 APP_PORT 决定，Compose 可分别配置 BACKEND_INTERNAL_PORT/FRONTEND_INTERNAL_PORT，外部端口由 BACKEND_PORT/FRONTEND_PORT 决定。Compose 通过 BACKEND_ENV_FILE、FRONTEND_ENV_FILE（默认各应用 .env）提供其余运行策略；根目录 .env 中的编排连接覆盖应用文件中的本机连接地址。Compose 默认派生服务地址及本地示例 DSN，可用 DATABASE_URL、BACKEND_URL、OTEL_EXPORTER_OTLP_TRACES_ENDPOINT、FARO_COLLECTOR_URL 显式覆盖。带特殊字符的数据库密码应提供已 URL 编码的 DSN。生产部署必须注入真实凭据，APP_ENV=production。
+
+各阶段部署及 Worktree 使用独立配置、运行资源和日志目录；CI 使用隔离环境，禁止连接长期环境数据库。应用镜像不包含实际 .env，运行时注入环境差异，不为各环境复制完整 YAML。修改环境变量或 env_file 后重新创建受影响的容器（例如 make up），而非仅执行容器 restart。变更基础固定 YAML 后重新构建并验收。前端部署凭据及私有配置不得进入浏览器构建产物。详见 [Git 工作流](git-workflow.md) 及 [工程化规范](../standards/engineering.md)。
 
 ## 独立镜像
 
