@@ -190,6 +190,7 @@ jobs:
           SECURITY_DOWNLOAD_CACHE="$RUNNER_TEMP/security-downloads" sh scripts/setup/install-security-tools.sh "$RUNNER_TEMP/security-tools"
           echo "$RUNNER_TEMP/security-tools" >> "$GITHUB_PATH"
       - uses: actions/cache@v4
+        if: steps.container-plan.outputs.required == 'true'
         with:
           path: ${{ runner.temp }}/trivy-cache/db
           key: trivy-db-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/setup/install-security-tools.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}

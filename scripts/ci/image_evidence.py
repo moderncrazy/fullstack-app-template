@@ -1,4 +1,5 @@
 """Record actual scanned image identity and source tree after integration succeeds."""
+import hashlib
 import json
 import os
 import re
@@ -15,21 +16,31 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def image_record(service, image, revision, report_path):
+def validate_image(service, image, revision, details):
     if not IMAGE_ID.fullmatch(image):
         raise ValueError("Invalid local image ID")
-    raw = subprocess.check_output(["docker", "image", "inspect", image], cwd=ROOT, text=True)
-    details = json.loads(raw)[0]
     if details["Id"] != image or details["Config"]["Labels"]["org.opencontainers.image.revision"] != revision:
         raise ValueError("Image revision or ID does not match build source: " + service)
-    report = json.loads(report_path.read_text(encoding="utf-8"))
+
+
+def validate_report(service, image, report):
     if report["Metadata"]["ImageID"] != image or not report["Results"]:
         raise ValueError("Image security report does not match image: " + service)
     for target in report["Results"]:
         if any(item.get("Severity") == "CRITICAL" for item in target.get("Vulnerabilities") or []):
             raise ValueError("Critical finding in image evidence: " + service)
+
+
+def image_record(service, image, revision, report_path):
+    raw = subprocess.check_output(["docker", "image", "inspect", image], cwd=ROOT, text=True)
+    details = json.loads(raw)[0]
+    validate_image(service, image, revision, details)
+    report_bytes = report_path.read_bytes()
+    report = json.loads(report_bytes)
+    validate_report(service, image, report)
     return {"service": service, "image_id": image, "source_commit": revision,
-            "platform": details["Os"] + "/" + details["Architecture"]}
+            "platform": details["Os"] + "/" + details["Architecture"],
+            "security_report_sha256": hashlib.sha256(report_bytes).hexdigest()}
 
 
 def create(backend, frontend):

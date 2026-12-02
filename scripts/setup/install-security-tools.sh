@@ -8,12 +8,12 @@ mkdir -p "$target"
 target=$(cd "$target" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-cd "$tmp"
 archive_cache=${SECURITY_DOWNLOAD_CACHE:-}
 if [ -n "$archive_cache" ]; then
     mkdir -p "$archive_cache"
     archive_cache=$(cd "$archive_cache" && pwd)
 fi
+cd "$tmp"
 fetch() {
     curl --fail --silent --show-error --location --retry 2 --output "$2" "$1"
 }
