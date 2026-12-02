@@ -1,10 +1,14 @@
 """Application lifespan integration with an isolated pool boundary."""
+import pytest
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
 from app.main import create_app
+
+
+pytestmark = [pytest.mark.engineering, pytest.mark.eng_database]
 
 
 def test_app_lifespan_opens_and_closes_one_pool(tmp_path):

@@ -5,6 +5,9 @@ from app.core.config import Settings
 from app.main import create_app
 
 
+pytestmark = [pytest.mark.engineering, pytest.mark.eng_api]
+
+
 @pytest.mark.parametrize("environment,enabled,expected", [
     ("development", None, True),
     ("test", None, True),

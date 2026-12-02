@@ -19,7 +19,10 @@ export const loggingSchema = z.strictObject({
   retention_days: positive,
   maintenance_interval_seconds: positive,
   max_request_body_bytes: positive.max(10485760),
-  sensitive_fields: z.array(z.string().trim().min(1)).min(1).readonly(),
+  sensitive_fields: z.strictObject({
+    partial: z.array(z.string().trim().min(1).regex(/[^_-]/)).readonly(),
+    full: z.array(z.string().trim().min(1).regex(/[^_-]/)).readonly(),
+  }).readonly(),
 }).refine(function hasOutput(value) {
   return value.stdout_enabled || value.file_enabled
 }).readonly()

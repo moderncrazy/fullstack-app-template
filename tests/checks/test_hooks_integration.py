@@ -13,7 +13,7 @@ class GitHooksIntegration(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.repo = Path(scratch.name)
-        for folder in (".githooks", "scripts/checks", "scripts/wiki", "scripts/database", "docs/requirements", "backend/config"):
+        for folder in (".githooks", "scripts/checks", "scripts/ci", "scripts/wiki", "scripts/database", "docs/requirements", "backend/config"):
             shutil.copytree(ROOT / folder, self.repo / folder, ignore=shutil.ignore_patterns("__pycache__"))
         for name in ("pyproject.toml", "uv.lock", ".python-version"):
             shutil.copyfile(ROOT / "backend" / name, self.repo / "backend" / name)
@@ -68,10 +68,13 @@ class GitHooksIntegration(unittest.TestCase):
 
     def test_delete_referenced_document_is_rejected(self):
         docs = self.repo / "docs"
-        docs.mkdir(exist_ok=True)
-        (docs / "index.md").write_text("# Index\n[Target](target.md)\n")
-        target = docs / "target.md"
-        target.write_text("# Target\n")
+        managed = docs / "templates"
+        managed.mkdir()
+        custom = docs / "abc"
+        custom.mkdir()
+        (managed / "index.md").write_text("# Index\n[Target](../abc/target.md)\n")
+        target = custom / "target.md"
+        target.write_text("Custom notes without a heading.\n[Private reference](missing.md)\n")
         self.git("add", ".")
         self.git("commit", "-m", "docs: add linked documents")
         target.unlink()
@@ -79,6 +82,19 @@ class GitHooksIntegration(unittest.TestCase):
         result = self.git("commit", "-m", "docs: delete target", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("DOC003", result.stderr)
+
+    def test_custom_documents_are_not_format_checked(self):
+        custom = self.repo / "docs/abc"
+        custom.mkdir()
+        name = custom / "notes.md"
+        name.write_text("No heading.\n[Missing personal note](absent.md)\n")
+        self.git("add", ".")
+        result = self.git("commit", "-m", "docs: custom notes")
+        self.assertNotIn("[checks] docs", result.stderr)
+        name.unlink()
+        self.git("add", "-A")
+        result = self.git("commit", "-m", "docs: delete unreferenced notes")
+        self.assertIn("[checks] docs", result.stderr)
 
     def test_missing_acceptance_criteria_is_rejected(self):
         self.spec.write_text(self.valid_spec.split("## 验收标准")[0])
@@ -102,6 +118,39 @@ class GitHooksIntegration(unittest.TestCase):
         result = self.git("commit", "-m", "docs: incomplete verification", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("DOC002", result.stderr)
+
+
+    def test_linked_worktree_uses_its_own_index_and_preserves_primary_checkout(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        worktree = Path(scratch.name) / "task"
+        baseline = self.git("rev-parse", "HEAD").stdout.strip()
+        self.git("worktree", "add", "-b", "feat/fixture-worktree", str(worktree), baseline)
+        self.assertTrue((worktree / ".git").is_file())
+        self.addCleanup(self.git, "worktree", "remove", "--force", str(worktree))
+        name = "docs/templates/worktree-fixture.md"
+        path = worktree / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# Valid staged document\n")
+        self.git("-C", str(worktree), "add", name)
+        path.write_text("Invalid unstaged document")
+        result = self.git("-C", str(worktree), "commit", "-m", "docs: worktree fixture")
+        self.assertIn("[checks] docs", result.stderr)
+        self.assertEqual(self.git("-C", str(worktree), "show", "HEAD:" + name).stdout,
+                         "# Valid staged document\n")
+        self.git("-C", str(worktree), "add", name)
+        path.write_text("# Valid worktree document\n")
+        invalid = self.git("-C", str(worktree), "commit", "-m", "docs: reject invalid staged fixture", check=False)
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertIn("DOC001", invalid.stderr)
+        secret = worktree / ".env"
+        secret.write_text("FIXTURE=not-a-secret\n")
+        self.git("-C", str(worktree), "add", "-f", ".env")
+        invalid = self.git("-C", str(worktree), "commit", "-m", "chore: reject tracked environment", check=False)
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertIn("CFG009", invalid.stderr)
+        self.assertEqual(self.git("rev-parse", "HEAD").stdout.strip(), baseline)
+        self.assertFalse((self.repo / name).exists())
 
 
 if __name__ == "__main__":

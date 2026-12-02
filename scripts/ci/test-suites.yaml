@@ -1,0 +1,342 @@
+{
+  "version": 1,
+  "always": [
+    "quality",
+    "application",
+    "credentials"
+  ],
+  "global_paths": [
+    "Makefile",
+    ".github/workflows/*",
+    ".gitlab-ci.yml",
+    "scripts/ci/*",
+    "tests/engineering/test_impact*",
+    "backend/uv.lock",
+    "backend/pyproject.toml",
+    "backend/.python-version",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/.node-version",
+    "frontend/tests/setup.ts",
+    "backend/tests/integration/conftest.py",
+    "frontend/vitest.config.ts",
+    "frontend/playwright.config.ts",
+    "backend/tests/*/conftest.py",
+    "backend/tests/conftest.py",
+    "frontend/tsconfig*.json",
+    "scripts/checks/run.py",
+    ".githooks/*",
+    "frontend/.npmrc",
+    "backend/uv.toml"
+  ],
+  "ordinary_paths": [
+    "docs/requirements/*",
+    "backend/tests/unit/features/*",
+    ".github/pull_request_template.md",
+    "docs/templates/*",
+    "backend/app/features/*/domain/*",
+    "backend/app/features/*/__init__.py",
+    "backend/tests/*",
+    "frontend/src/features/*/pages/*",
+    "frontend/src/features/*/components/*",
+    "frontend/src/features/*/hooks/*",
+    "frontend/src/features/*/stores/*",
+    "frontend/src/features/*/domain/*",
+    "frontend/src/features/*/types/*",
+    "frontend/src/features/*/constants/*",
+    "frontend/src/features/*/api/*",
+    "frontend/src/features/*/index.ts",
+    "frontend/src/styles/*",
+    "frontend/tests/*"
+  ],
+  "suites": [
+    {
+      "id": "quality",
+      "environment": "static",
+      "command": [
+        "make",
+        "ci-static"
+      ],
+      "paths": [],
+      "test_paths": [],
+      "depends_on": []
+    },
+    {
+      "id": "application",
+      "environment": "unit",
+      "command": [
+        "make",
+        "test-business"
+      ],
+      "paths": [
+        "frontend/tests/components/features/*"
+      ],
+      "test_paths": [
+        "frontend/tests/unit/features/*"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "credentials",
+      "environment": "security",
+      "command": [
+        "make",
+        "secret-check"
+      ],
+      "paths": [],
+      "test_paths": [],
+      "depends_on": []
+    },
+    {
+      "id": "dependency-audit",
+      "environment": "security",
+      "command": [
+        "make",
+        "dependency-audit"
+      ],
+      "paths": [
+        "backend/uv.lock",
+        "backend/pyproject.toml",
+        "backend/.python-version",
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "frontend/.node-version",
+        "scripts/security/*"
+      ],
+      "test_paths": [],
+      "depends_on": []
+    },
+    {
+      "id": "configuration",
+      "environment": "unit",
+      "command": [
+        "make",
+        "test-engineering-config"
+      ],
+      "paths": [
+        "backend/app/core/config*",
+        "backend/app/infrastructure/config/*",
+        "backend/config/*",
+        "backend/.env.example",
+        "frontend/src/infrastructure/config/*",
+        "frontend/config/*",
+        "frontend/.env.example",
+        ".env.example"
+      ],
+      "test_paths": [
+        "backend/tests/unit/infrastructure/test_configuration.py",
+        "frontend/tests/configuration.test.ts"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "logging",
+      "environment": "unit",
+      "command": [
+        "make",
+        "test-engineering-logging"
+      ],
+      "paths": [
+        "backend/app/infrastructure/logging/*",
+        "frontend/src/infrastructure/logging/*"
+      ],
+      "test_paths": [
+        "backend/tests/unit/infrastructure/test_request_log.py",
+        "backend/tests/integration/infrastructure/test_request_parameters.py",
+        "frontend/tests/parameters.test.ts",
+        "frontend/tests/requestLog.test.ts"
+      ],
+      "depends_on": [
+        "configuration"
+      ]
+    },
+    {
+      "id": "database",
+      "environment": "unit",
+      "command": [
+        "make",
+        "test-engineering-database"
+      ],
+      "paths": [
+        "backend/app/infrastructure/database/*",
+        "backend/app/features/*/repositories/*",
+        "docs/design/database/*",
+        "scripts/database/*"
+      ],
+      "test_paths": [
+        "backend/tests/unit/infrastructure/test_database_pool.py",
+        "backend/tests/unit/infrastructure/test_schema_contract.py",
+        "backend/tests/integration/infrastructure/test_pool_lifespan.py"
+      ],
+      "depends_on": [
+        "configuration"
+      ]
+    },
+    {
+      "id": "api",
+      "environment": "unit",
+      "command": [
+        "make",
+        "test-engineering-api"
+      ],
+      "paths": [
+        "docs/design/api/*",
+        "backend/app/features/*/api/*",
+        "backend/app/features/*/schemas/*",
+        "backend/app/infrastructure/errors/*",
+        "backend/app/infrastructure/schemas/*",
+        "backend/app/infrastructure/responses.py",
+        "backend/app/infrastructure/openapi.py",
+        "frontend/src/infrastructure/http/*",
+        "frontend/src/shared/api/*",
+        "scripts/api/*"
+      ],
+      "test_paths": [
+        "backend/tests/unit/infrastructure/test_api_infrastructure.py",
+        "backend/tests/integration/infrastructure/test_api_documentation.py",
+        "backend/tests/integration/infrastructure/test_api_http.py",
+        "frontend/tests/apiClient.test.ts",
+        "frontend/tests/contractTypes.test.ts",
+        "frontend/tests/responses.test.ts"
+      ],
+      "depends_on": [
+        "configuration"
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "environment": "unit",
+      "command": [
+        "make",
+        "test-engineering-lifecycle"
+      ],
+      "paths": [
+        "backend/app/infrastructure/lifecycle.py",
+        "backend/app/main.py",
+        "backend/app/serve.py",
+        "backend/app/features/system/*",
+        "frontend/src/infrastructure/lifecycle/*",
+        "frontend/src/infrastructure/probes.server.ts",
+        "frontend/src/server.ts",
+        "frontend/src/features/system/*"
+      ],
+      "test_paths": [
+        "backend/tests/integration/features/system/test_health.py",
+        "frontend/tests/readiness.test.ts",
+        "frontend/tests/components/features/system/StatusPage.test.tsx"
+      ],
+      "depends_on": [
+        "configuration",
+        "database",
+        "api",
+        "logging"
+      ]
+    },
+    {
+      "id": "checkers",
+      "environment": "checker",
+      "command": [
+        "make",
+        "test-engineering-checkers"
+      ],
+      "paths": [
+        "scripts/checks/*",
+        "scripts/wiki/*",
+        "scripts/api/*",
+        "scripts/database/*",
+        ".githooks/*",
+        "docs/standards/*",
+        "skills/*",
+        "AGENTS.md",
+        "frontend/scripts/*",
+        "backend/AGENTS.md",
+        "frontend/AGENTS.md"
+      ],
+      "test_paths": [
+        "tests/checks/*",
+        "tests/wiki/*",
+        "tests/api/*",
+        "tests/engineering/*",
+        "frontend/tests/apiPolicy.test.ts",
+        "frontend/tests/configurationRules.test.ts",
+        "frontend/tests/developmentRules.test.ts",
+        "frontend/tests/testQualityRules.test.ts"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "database-real",
+      "environment": "resources",
+      "command": [
+        "make",
+        "test-integration"
+      ],
+      "paths": [
+        "scripts/database/*",
+        "docs/design/database/*",
+        "backend/app/features/*/repositories/*",
+        "tests/database/*",
+        "backend/app/features/*/services/*",
+        "backend/app/features/*/clients/*",
+        "backend/app/infrastructure/database/dao/*",
+        "backend/app/shared/*"
+      ],
+      "test_paths": [
+        "backend/tests/integration/infrastructure/test_database_transactions.py",
+        "tests/database/*"
+      ],
+      "depends_on": [
+        "database"
+      ]
+    },
+    {
+      "id": "container",
+      "environment": "resources",
+      "command": [
+        "make",
+        "verify-integration"
+      ],
+      "paths": [
+        "compose.yaml",
+        ".dockerignore",
+        ".gitignore",
+        "backend/Dockerfile",
+        "frontend/Dockerfile",
+        "scripts/setup/*",
+        "tests/e2e/*",
+        "backend/app/infrastructure/telemetry.py",
+        "backend/app/infrastructure/trace_privacy.py",
+        "backend/app/infrastructure/build_info.py",
+        "frontend/src/infrastructure/telemetry/*",
+        "frontend/src/infrastructure/buildInfo.server.ts",
+        "frontend/instrumentation.mjs",
+        "frontend/vite.config.ts",
+        "frontend/src/router.tsx",
+        "frontend/src/routes/*",
+        "frontend/src/routeTree.gen.ts",
+        "docs/deployment/alloy.alloy",
+        "frontend/src/features/*/index.server.ts",
+        "frontend/public/*"
+      ],
+      "test_paths": [
+        "frontend/tests/e2e/*",
+        "tests/e2e/*"
+      ],
+      "depends_on": [
+        "configuration",
+        "logging",
+        "database",
+        "api",
+        "lifecycle",
+        "database-real",
+        "dependency-audit"
+      ]
+    }
+  ],
+  "runtime_paths": [
+    "backend/app/*",
+    "frontend/src/*",
+    "frontend/public/*",
+    "docs/deployment/*"
+  ]
+}

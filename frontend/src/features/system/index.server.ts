@@ -1,1 +1,1 @@
-export { proxyReadiness } from './api/statusProxy.server'
+export { proxyReadiness, probeBackendReadiness } from './api/statusProxy.server'

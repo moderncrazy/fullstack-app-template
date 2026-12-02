@@ -1,38 +1,55 @@
 import type { LoggingSettings } from '../config/settings.schema.ts'
 
-const REDACTED = '[REDACTED]'
+const REDACTED = '***'
+// Built-in credential protection cannot be disabled or downgraded by runtime config.
+const CREDENTIAL_FIELDS = [
+  'password', 'passphrase', 'token', 'secret', 'api_key', 'authorization',
+  'cookie', 'credential', 'private_key', 'session_id',
+]
 
 function normalize(key: string) {
   return key.toLowerCase().replaceAll(/[_-]/g, '')
 }
 
-function isSensitive(key: string, settings: LoggingSettings) {
+function maskMode(key: string, settings: LoggingSettings) {
   const name = normalize(key)
-  return settings.sensitive_fields.some(function matches(term) { return name.includes(normalize(term)) })
+  const full = [...CREDENTIAL_FIELDS, ...settings.sensitive_fields.full]
+  if (full.some(function matchesFull(term) { return name.includes(normalize(term)) })) return 2
+  if (settings.sensitive_fields.partial.some(function matchesPartial(term) { return name.includes(normalize(term)) })) return 1
+  return 0
 }
 
-export function redact(value: unknown, settings: LoggingSettings, protectedValue = false, depth = 0): unknown {
+function maskText(value: string, mode: number): string {
+  if (!value || !mode) return value
+  if (mode === 2) return REDACTED
+  const chars = Array.from(value)
+  return chars.slice(0, 3).join('') + REDACTED + chars.slice(3).slice(-3).join('')
+}
+
+export function redactFields(value: object, settings: LoggingSettings, mode = 0, depth = 0): Record<string, unknown> {
+  const result: Record<string, unknown> = Object.create(null)
+  for (const [key, item] of Object.entries(value)) {
+    result[key] = redact(item, settings, Math.max(mode, maskMode(key, settings)), depth + 1)
+  }
+  return result
+}
+
+export function redact(value: unknown, settings: LoggingSettings, mode = 0, depth = 0): unknown {
   if (depth > 64) return REDACTED
   if (Array.isArray(value)) {
-    return value.map(function redactItem(item) { return redact(item, settings, protectedValue, depth + 1) })
+    return value.map(function redactItem(item) { return redact(item, settings, mode, depth + 1) })
   }
-  if (value !== null && typeof value === 'object') {
-    const result: Record<string, unknown> = Object.create(null)
-    for (const [key, item] of Object.entries(value)) {
-      result[key] = redact(item, settings, protectedValue || isSensitive(key, settings), depth + 1)
-    }
-    return result
-  }
-  if (protectedValue) return REDACTED
-  return value
+  if (value !== null && typeof value === 'object') return redactFields(value, settings, mode, depth)
+  if (value === null || value === undefined || !mode) return value
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return maskText(String(value), mode)
+  return REDACTED
 }
 
 export function redactUrl(url: URL, settings: LoggingSettings) {
   const params: Record<string, string[]> = Object.create(null)
   const query = new URLSearchParams()
   for (const [key, original] of url.searchParams.entries()) {
-    let value = original
-    if (isSensitive(key, settings)) value = REDACTED
+    const value = maskText(original, maskMode(key, settings))
     const values = params[key] ?? []
     values.push(value)
     params[key] = values
@@ -40,7 +57,7 @@ export function redactUrl(url: URL, settings: LoggingSettings) {
   }
   let path = url.pathname
   // Business API paths are fixed; arbitrary page paths can contain secrets.
-  if (!['/', '/api/status', '/api/telemetry', '/faro'].includes(path) &&
+  if (!['/', '/api/status', '/api/telemetry', '/faro', '/health', '/ready', '/version'].includes(path) &&
       !/^\/api\/v1\/[a-z0-9_/-]+$/.test(path)) path = '/[unmatched]'
   if (query.size > 0) path += '?'+query.toString()
   return { url: path, params }
@@ -52,16 +69,18 @@ export type Capture = {
 }
 
 export function captureBody(request: Request, query: unknown, settings: LoggingSettings): Capture {
-  if (request.method === 'GET' || request.method === 'DELETE') {
+  if (!['POST', 'PUT', 'PATCH'].includes(request.method)) {
     return { request, parameters: function queryParameters() { return query } }
   }
   if (new URL(request.url).pathname === '/faro') {
     // Telemetry payloads are separately processed by Faro, not copied into request logs.
-    return { request, parameters: function telemetryParameters() { return { _body: '[OMITTED: telemetry]' } } }
+    return { request, parameters: function telemetryParameters() { return { query, body: { _body: '[OMITTED: telemetry]' } } } }
   }
   const mediaType = request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase()
-  if (!['POST', 'PUT'].includes(request.method) || mediaType !== 'application/json' || !request.body) {
-    return { request, parameters: function emptyParameters() { return {} } }
+  if (mediaType !== 'application/json' || !request.body) {
+    return { request, parameters: function emptyParameters() {
+      return { query, body: { _body: '[OMITTED: non-JSON or empty content]' } }
+    } }
   }
   let size = 0
   let complete = false
@@ -87,13 +106,13 @@ export function captureBody(request: Request, query: unknown, settings: LoggingS
   }
   const observed = new Request(request.url, init)
   return { request: observed, parameters: function capturedParameters() {
-    if (overflow) return { _body: '[OMITTED: size limit]' }
-    if (!complete) return { _body: '[OMITTED: not consumed]' }
-    if (!size) return {}
+    if (overflow) return { query, body: { _body: '[OMITTED: size limit]' } }
+    if (!complete) return { query, body: { _body: '[OMITTED: not consumed]' } }
+    if (!size) return { query, body: {} }
     try {
-      return redact(JSON.parse(Buffer.concat(chunks).toString('utf8')), settings)
+      return { query, body: redact(JSON.parse(Buffer.concat(chunks).toString('utf8')), settings) }
     } catch {
-      return { _body: '[OMITTED: invalid JSON]' }
+      return { query, body: { _body: '[OMITTED: invalid JSON]' } }
     }
   } }
 }
