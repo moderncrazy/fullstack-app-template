@@ -25,7 +25,9 @@
     "backend/tests/conftest.py",
     "frontend/tsconfig*.json",
     "scripts/checks/run.py",
-    ".githooks/*"
+    ".githooks/*",
+    "frontend/.npmrc",
+    "backend/uv.toml"
   ],
   "ordinary_paths": [
     "README.md",
@@ -337,6 +339,7 @@
   "runtime_paths": [
     "backend/app/*",
     "frontend/src/*",
-    "frontend/public/*"
+    "frontend/public/*",
+    "docs/deployment/*"
   ]
 }
