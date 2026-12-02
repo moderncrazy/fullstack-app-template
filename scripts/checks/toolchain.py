@@ -28,7 +28,7 @@ def npm_metadata_errors(package, lock):
     return errors
 
 
-def runtime_declaration_errors(node, python, package, project, lock, nodefile, pyfile, workflow, compose):
+def application_version_errors(node, python, package, project, lock):
     errors = []
     major = int(node)
     py_major, py_minor = map(int, python.split("."))
@@ -41,6 +41,11 @@ def runtime_declaration_errors(node, python, package, project, lock, nodefile, p
         errors.append("ENG002: backend/uv.lock Python constraint differs from .python-version")
     if project.get("tool", {}).get("mypy", {}).get("python_version") != python:
         errors.append("ENG001: mypy python_version differs from .python-version")
+    return errors
+
+
+def image_runtime_errors(node, python, nodefile, pyfile, compose):
+    errors = []
     for image, dockerfile, expected in (("node", nodefile, node), ("python", pyfile, python)):
         versions = docker_versions(dockerfile, image)
         if not versions or any(tag.split("-")[0] != expected for tag in versions):
@@ -48,26 +53,49 @@ def runtime_declaration_errors(node, python, package, project, lock, nodefile, p
     postgres = compose.get("services", {}).get("db", {}).get("image", "")
     if not re.fullmatch(r"(?:docker\.io/library/)?postgres:17(?:\.\d+)?(?:-[\w.-]+)?", postgres):
         errors.append("ENG001: compose.yaml PostgreSQL runtime must be 17.x")
-    steps = [step for job in workflow.get("jobs", {}).values()
-             for step in job.get("steps", [])]
-    for action, filename in (("actions/setup-node", "frontend/.node-version"),
-                             ("actions/setup-python", "backend/.python-version")):
+    return errors
+
+
+def workflow_steps(workflow):
+    steps = []
+    for job in workflow.get("jobs", {}).values():
+        steps.extend(job.get("steps", []))
+    return steps
+
+
+def workflow_runtime_errors(steps):
+    errors = []
+    declarations = (
+        ("actions/setup-node", "node-version-file", "frontend/.node-version"),
+        ("actions/setup-python", "python-version-file", "backend/.python-version"),
+    )
+    for action, version_key, filename in declarations:
         matches = [step for step in steps if step.get("uses", "").startswith(action + "@")]
         if not matches:
             errors.append(f"ENG001: verify workflow missing {action}")
         for step in matches:
             options = step.get("with", {})
-            version_key = "node-version-file"
-            if action.endswith("python"):
-                version_key = "python-version-file"
             if options.get(version_key) != filename or options.get(version_key.removesuffix("-file")):
                 errors.append(f"ENG001: {action} must read {filename}")
+    return errors
+
+
+def workflow_uv_errors(steps, pyfile):
     uv = docker_versions(pyfile, "ghcr.io/astral-sh/uv")
     uv_steps = [step for step in steps if step.get("uses", "").startswith("astral-sh/setup-uv@")]
     if len(uv) != 1 or not re.fullmatch(r"\d+\.\d+\.\d+", uv[0]) or not uv_steps:
-        errors.append("ENG001: uv image and CI require explicit matching versions")
-    elif any(str(step.get("with", {}).get("version")) != uv[0] for step in uv_steps):
-        errors.append("ENG001: CI uv version differs from backend Dockerfile")
+        return ["ENG001: uv image and CI require explicit matching versions"]
+    if any(str(step.get("with", {}).get("version")) != uv[0] for step in uv_steps):
+        return ["ENG001: CI uv version differs from backend Dockerfile"]
+    return []
+
+
+def runtime_declaration_errors(node, python, package, project, lock, nodefile, pyfile, workflow, compose):
+    errors = application_version_errors(node, python, package, project, lock)
+    errors.extend(image_runtime_errors(node, python, nodefile, pyfile, compose))
+    steps = workflow_steps(workflow)
+    errors.extend(workflow_runtime_errors(steps))
+    errors.extend(workflow_uv_errors(steps, pyfile))
     return errors
 
 
