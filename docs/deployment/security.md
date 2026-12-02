@@ -47,3 +47,7 @@ CI #133（46804816102）已完成实际镜像扫描：后端 Critical 0、High 5
 ### CI #168 安全整改复核（2026-12-02）
 
 [最终镜像扫描报告](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46860554557/artifacts/15592933573)；[实际构建及集成日志](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46860554557/job/143388397494)。两端实际升级 libzstd1 至 1.5.7+dfsg-1+deb13u1；前端运行镜像移除全局 npm/npx 后通过生产产物及运行验收。后端 High 54→53，前端 68→50；此前 libzstd1 与 tar 的 High 记录均不再出现。Critical 均为 0，Unknown 后端12、前端11；Python/npm 锁文件扫描无发现。剩余 High/Unknown 沿用 #167 分组评估及复核条件，未设置忽略规则，未获得负责人残余风险接受授权。最终拟发布制品仍需重新扫描与复核。具体风险和交付状态见当前 Task Verification。
+
+### CI #173 残余风险处置（2026-12-02）
+
+负责人明确接受本事项当前基础镜像剩余风险，作为模板项目交付的已知风险记录：[CI #173 实际扫描](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46876861276/job/143445215689)，实现与记录提交 3ff100e87b6fa2a0157e86cb5036021316f735c6，后端 Critical0/High53/Unknown12、前端 Critical0/High50/Unknown11。范围仅限本次已记录的基础系统包残余项（见 #167 评估及 #168 修复复核）；不表示漏洞已修复或证明不可达，不设置扫描忽略规则，不豁免 Critical，不自动批准后续新增漏洞、正式制品或生产发布。基础镜像/漏洞库更新、实际暴露面变化及每次正式发布时重新扫描、复核适用性及修复版本，优先修复并重新评估新增或变化风险。本事项残余风险批准条件已满足。

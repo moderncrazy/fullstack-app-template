@@ -4,8 +4,8 @@
 
 - 权威 [Spec](spec.md)、[工程化规范 Q1–Q17](../../../docs/standards/engineering.md)；事项06 基线 939202bf3f61a3933873749d503146b7cf7d008a。
 - 任务分支 feat/engineering-standards，[PR #11](https://github.com/moderncrazy/fullstack-app-template/pull/11) → dev，仍为 Draft；dev/test/uat/main 已初始化于同一基线。
-- 本记录的最近完整实际证据为 [CI #168](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46860554557)，任务提交 5fa95542e7a7ff0c8f874e1cc0c900fbef2a5f2f；GitHub PR 实际候选合并树由事件与 Git 父节点及 evidence 核对。所有五个 Job 成功。不是本 Verification 提交自身的 CI，更不是阶段合并或生产发布结果。
-- 无新增业务规则、业务 Wiki/AC、DB Schema 变更、正式版本提升或发布；健康/就绪/版本及状态接口为技术契约调整。工程范围实现和适用实际回归通过；当前整体交付仍阻断于平台保护、残余风险批准、最终 PR CI 与合并授权。正式跨阶段镜像复用证据不足时保守重建。
+- 初始完整实际证据为 [CI #168](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46860554557)，任务提交 5fa95542e7a7ff0c8f874e1cc0c900fbef2a5f2f；GitHub PR 实际候选合并树由事件与 Git 父节点及 evidence 核对。所有五个 Job 成功。不是本 Verification 提交自身的 CI，更不是阶段合并或生产发布结果。
+- 无新增业务规则、业务 Wiki/AC、DB Schema 变更、正式版本提升或发布；健康/就绪/版本及状态接口为技术契约调整。工程范围实现和适用实际回归通过；最终确认后，实际平台保护不属于项目验收范围，当前残余安全风险已接受；最新 PR CI 与合并授权仍按流程核对。正式跨阶段镜像复用证据不足时保守重建。
 
 ## 实际命令与结果
 
@@ -26,7 +26,7 @@
 | V13 | #168 两端 /version、manifest、OCI revision、原构建 SHA 和不可由 runtime env 覆盖的元数据一致。没有正式升版或 Tag。 |
 | V14 | #168 真实 linked Worktree 独立 index/主工作区保留、隔离 Worktree 真实减量回归；实际 Compose 隔离项目、随机端口和目录归属检查通过。未单独验证两个日常 Worktree 同时启动完整运行环境，不宣称该场景通过。 |
 | V15 | #167/168 隔离 DB 项目真实故意退出23，保留失败码并核查容器/网络/卷/目录清理；完整验收后临时目录移除。未触碰真实数据；Runner 强制终止场景未验证。 |
-| V16 | ENG011/012、实际 PR 方向及候选树回归通过；四阶段分支存在。GitHub branches API 四分支均 protected=false、rulesets 为空，未配置实际平台强制保护；阶段 push CI 与晋级待授权。 |
+| V16 | ENG011/012、实际 PR 方向及候选树回归通过；四阶段分支存在。项目内方向与门禁通过；实际平台保护不纳入项目验收，阶段 push CI 与晋级待授权。 |
 | V17 | #163/164/165/168 真实 Diff、依赖闭包、分类、失败汇总、四阶段计划、固定入口、冷热缓存及 Worktree 真实减量回归通过。保留完整 make verify；正式镜像跨阶段复用与 GitLab Runner 实际执行仍未验证。 |
 
 ### 最新完整 CI 证据
@@ -69,8 +69,8 @@
 | PASS | Q14/Q15/Q17 CI、效率、检查器 | 实际 GitHub 门禁、真实减量、回退、证据一致性、缓存对比通过。未完成外部制品复用时保守重建。 |
 | PASS | Q16 Skills 与 SOP | 五个新 Skill、AGENTS 及文档一致性在 #166 后完整 CI 通过；未在所有 Harness 演练。 |
 | PASS | Review 整改 | 未登记 real_resources 阻断、未知业务代码全量、真实失败清理及 Collector 不可用启动通过 #167/168；libzstd1 与前端 tar 发现整改复核通过。 |
-| BLOCKER | 实际平台保护 | 四个长期分支 protected=false、rulesets 为空；管理员配置及实际生效核对待完成。 |
-| BLOCKER | 残余 High/Unknown 处置 | 已分组评估并记录，尚无负责人对具体剩余风险的批准，不冒充不受影响证明。 |
+| 范围外 | 实际平台保护 | 用户确认仅验收项目本身；平台保护由使用方治理。项目内 Git/CI 检查仍执行。 |
+| ACCEPTED | 残余 High/Unknown 处置 | 用户接受 #173 对应当前基础镜像残余风险；保留扫描及复核，不冒充修复。 |
 | WARNING | 性能、外部平台、运行环境 | GitLab Runner、Podman、正式 Registry/授权机制、真实环境、异常强制终止未验证；完整 CI 耗时不保证2–3分钟。 |
 
 ### 当前安全风险
@@ -82,16 +82,16 @@
 | 后端运行镜像 | 0 | 53 | 85 | 87 | 12 |
 | 前端运行镜像 | 0 | 50 | 73 | 80 | 11 |
 
-#167 后端54、前端68 High；#168 两端 libzstd1 实际升级至 1.5.7+dfsg-1+deb13u1，前端全局 npm/npx 移除后17项 tar High 不再出现，合计减少19条 High。未增加忽略规则，不将重复二进制包记录等同独立 CVE。余项见 [安全风险分组评估及复核条件](../../../docs/deployment/security.md)：util-linux、OpenSSL、SQLite、ncurses、systemd/udev、ACL、Perl、dpkg、libseccomp。报告未列出余项修复版本；非 root 和最小权限仅是缓解因素，逐漏洞真实可达性未验证。负责人尚未批准剩余风险，正式发布扫描需使用实际目标制品并重新核对最新公告与风险。
+#167 后端54、前端68 High；#168 两端 libzstd1 实际升级至 1.5.7+dfsg-1+deb13u1，前端全局 npm/npx 移除后17项 tar High 不再出现，合计减少19条 High。未增加忽略规则，不将重复二进制包记录等同独立 CVE。余项见 [安全风险分组评估及复核条件](../../../docs/deployment/security.md)：util-linux、OpenSSL、SQLite、ncurses、systemd/udev、ACL、Perl、dpkg、libseccomp。报告未列出余项修复版本；非 root 和最小权限仅是缓解因素，逐漏洞真实可达性未验证。负责人已接受 #173 当前残余风险，正式发布扫描仍须使用实际目标制品并重新核对最新公告与风险。
 
 ## 未验证范围
 
 - 前序 Verification 提交已通过 #169，后续正向匹配与 DOC 收缩已通过 #172；本次证据补记提交仍需最新 CI。未关闭 BLOCKER 前保持 Draft，不合并。最终 PR 最新候选树 CI、Review 关闭、任务合并授权及 dev push CI 必须以实际记录补充，不预填通过。
-- 四阶段平台保护未启用，当前连接能力未提供管理操作。管理员按 [Git 工作流](../../../docs/deployment/git-workflow.md) 配置并核对，独立晋级授权不得通过 PR 文本代替。
+- 实际平台分支保护由使用方治理，不属于本项目验收；独立晋级授权不得通过 PR 文本代替。
 - GitLab Runner/merged results pipeline、Podman 兼容、两个日常 Worktree 并发全栈运行、旧 Named Volume 实际迁移、任意异常停机及 Runner 被强制终止后的清理未单独验收。
 - 正式 Registry、镜像不可变 Digest/可信来源、跨阶段正式制品复用、发布/回退及目标环境未授权或未配置。按 [发布 SOP](../../../docs/deployment/release.md) 证据不足时重建；没有创建 Tag、推送镜像、执行实际部署或迁移。
 - 未在用户本机创建 Worktree；实际 GitHub 连接器维护任务分支，真实 Worktree 测试在 Runner 的隔离 fixture 中完成。没有以远程 CI 代替所有 Harness 或人工业务验收。
-- 目前未满足最终合并条件，不能宣布事项07已全部关闭。
+- 项目内技术验收已通过，最终确认记录提交的 CI 及实际合并后 dev CI 仍待核对，不能预填通过。
 
 ## 2026-12-02 后续调度策略修订（#172 已验证）
 
@@ -119,3 +119,7 @@
 [Integration 日志](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46870673183/job/143423689220) 再次验证真实失败清理、非 root 镜像、数据库初始化/恢复、探针、版本、Collector 故障启动、隐私、Browser→BFF→FastAPI→PG Trace、SIGTERM、持久化及日志轮转。实际容器专项270.795秒，最终清理成功。[安全报告](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46870673183/artifacts/15598970679)：两端 Critical 0，后端 High53/Unknown12，前端 High50/Unknown11，与 #168 一致；Python/npm 锁文件无发现。[最终汇总证据](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46870673183/artifacts/15597562779) 与 [镜像证据](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46870673183/artifacts/15598870802) 已实际上传。
 
 Review：正向路径匹配和 DOC 管理范围的技术回归 PASS；当前四分支实际 protected=false，尚无残余风险接受授权、未执行合并。检查器集合内部进一步拆分、GitLab 真实 Runner、跨阶段 Registry 复用及正式发布仍未验证。本次仅补记实际证据，不变更运行逻辑、测试、门禁或批准状态。最终最新候选树 CI 仍需核对。
+
+### CI #173 与负责人最终确认
+
+[CI #173](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46876861276) 对提交 3ff100e87b6fa2a0157e86cb5036021316f735c6 的 quality/application/security/integration/verify 五 Job 均实际成功；无合并冲突。真实 Worktree 文档/自定义资料 Hook 0.776s、make ci 25.486s，普通业务源代码及单元测试 Hook 23.450s、make ci 20.914s，仅常规门禁。两端 Critical0，后端 High53/Unknown12、前端 High50/Unknown11。2026-12-02 用户明确确认：1）不检验分支保护，只检验项目本身；2）接受当前基础镜像残余安全风险。前文历史待确认状态由本节更新，两个交付条件关闭，不更改扫描阈值、门禁实现、发布授权及未验证范围。当前仅补记决策和规范范围，尚未执行 PR 合并。最新候选树 CI 及实际 dev push CI 以真实结果为准。
