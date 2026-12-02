@@ -19,6 +19,24 @@ TASK_SECTIONS = {
 # Immutable historical task documents predate these required headings.
 LEGACY_TASKS = {"2026-11-27-standards", "2026-11-30-code-standards"}
 
+MANAGED_DIRECTORIES = ("docs/standards", "docs/requirements", "docs/design", "docs/deployment",
+                       "docs/templates", "development/tasks", "skills")
+MANAGED_FILES = {"README.md", "AGENTS.md", "backend/README.md", "backend/AGENTS.md",
+                 "frontend/README.md", "frontend/AGENTS.md"}
+
+
+def managed_document(name):
+    if name in MANAGED_FILES:
+        return True
+    return name.endswith(".md") and any(name.startswith(directory + "/") for directory in MANAGED_DIRECTORIES)
+
+
+def managed_documents():
+    names = set(MANAGED_FILES)
+    for directory in MANAGED_DIRECTORIES:
+        names.update(path.as_posix() for path in Path(directory).rglob("*.md"))
+    return sorted(names)
+
 
 def inspect(path: Path, check_links: bool = True) -> list[str]:
     content = path.read_text(encoding="utf-8")
@@ -68,18 +86,12 @@ def check_current_links(name, changed):
 def main() -> int:
     names = sys.argv[1:]
     if not names:
-        names = []
-        for directory in ("docs", "development", "frontend", "backend"):
-            for path in Path(directory).glob("*.md"):
-                names.append(str(path))
-        for directory in ("docs", "development", "skills"):
-            names.extend(str(path) for path in Path(directory).glob("**/*.md"))
-        names.extend(["README.md", "AGENTS.md"])
+        names = managed_documents()
     changed = changed_task_documents()
     failed = False
     for name in sorted(set(names)):
         path = Path(name)
-        if not path.exists():
+        if not managed_document(path.as_posix()) or not path.is_file():
             continue
         for error in inspect(path, check_current_links(name, changed)):
             print(f"{name}: {error}", file=sys.stderr)

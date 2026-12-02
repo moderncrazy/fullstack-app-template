@@ -1,6 +1,8 @@
 """Shared path classification and capability closure for CI and staged checks."""
 import fnmatch
 
+from scripts.checks.documents import managed_document
+
 ENGINEERING_PATHS = (
     "compose.yaml", "tests/e2e/*", ".dockerignore", ".gitignore", ".env.example",
     "*/Dockerfile", ".github/workflows/*", ".gitlab-ci.yml", "Makefile",
@@ -24,7 +26,7 @@ def classify_path(path, registry, entries):
                if matches_path(path, entry["paths"] + entry["test_paths"])}
     if matched:
         return "matched", matched
-    if matches_path(path, registry["ordinary_paths"]):
+    if managed_document(path) or matches_path(path, registry["ordinary_paths"]):
         return "ordinary", set()
     if matches_path(path, registry["runtime_paths"]):
         # Managed runtime inputs may need engineering validation, not

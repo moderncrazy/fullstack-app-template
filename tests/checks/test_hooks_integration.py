@@ -68,10 +68,13 @@ class GitHooksIntegration(unittest.TestCase):
 
     def test_delete_referenced_document_is_rejected(self):
         docs = self.repo / "docs"
-        docs.mkdir(exist_ok=True)
-        (docs / "index.md").write_text("# Index\n[Target](target.md)\n")
-        target = docs / "target.md"
-        target.write_text("# Target\n")
+        managed = docs / "templates"
+        managed.mkdir()
+        custom = docs / "abc"
+        custom.mkdir()
+        (managed / "index.md").write_text("# Index\n[Target](../abc/target.md)\n")
+        target = custom / "target.md"
+        target.write_text("Custom notes without a heading.\n[Private reference](missing.md)\n")
         self.git("add", ".")
         self.git("commit", "-m", "docs: add linked documents")
         target.unlink()
@@ -79,6 +82,19 @@ class GitHooksIntegration(unittest.TestCase):
         result = self.git("commit", "-m", "docs: delete target", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("DOC003", result.stderr)
+
+    def test_custom_documents_are_not_format_checked(self):
+        custom = self.repo / "docs/abc"
+        custom.mkdir()
+        name = custom / "notes.md"
+        name.write_text("No heading.\n[Missing personal note](absent.md)\n")
+        self.git("add", ".")
+        result = self.git("commit", "-m", "docs: custom notes")
+        self.assertNotIn("[checks] docs", result.stderr)
+        name.unlink()
+        self.git("add", "-A")
+        result = self.git("commit", "-m", "docs: delete unreferenced notes")
+        self.assertIn("[checks] docs", result.stderr)
 
     def test_missing_acceptance_criteria_is_rejected(self):
         self.spec.write_text(self.valid_spec.split("## 验收标准")[0])
@@ -112,8 +128,9 @@ class GitHooksIntegration(unittest.TestCase):
         self.git("worktree", "add", "-b", "feat/fixture-worktree", str(worktree), baseline)
         self.assertTrue((worktree / ".git").is_file())
         self.addCleanup(self.git, "worktree", "remove", "--force", str(worktree))
-        name = "docs/worktree-fixture.md"
+        name = "docs/templates/worktree-fixture.md"
         path = worktree / name
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("# Valid staged document\n")
         self.git("-C", str(worktree), "add", name)
         path.write_text("Invalid unstaged document")

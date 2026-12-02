@@ -30,13 +30,10 @@
     "backend/uv.toml"
   ],
   "ordinary_paths": [
-    "README.md",
     "docs/requirements/*",
-    "development/tasks/*/*.md",
     "backend/tests/unit/features/*",
     ".github/pull_request_template.md",
     "docs/templates/*",
-    "docs/deployment/*.md",
     "backend/app/features/*/domain/*",
     "backend/app/features/*/__init__.py",
     "backend/tests/*",
@@ -50,11 +47,7 @@
     "frontend/src/features/*/api/*",
     "frontend/src/features/*/index.ts",
     "frontend/src/styles/*",
-    "frontend/tests/*",
-    "docs/*.md",
-    "development/*.md",
-    "backend/*.md",
-    "frontend/*.md"
+    "frontend/tests/*"
   ],
   "suites": [
     {

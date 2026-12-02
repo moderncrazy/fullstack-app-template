@@ -100,3 +100,7 @@
 ### CI #170 兼容性回归与修复
 
 [CI #170 Quality](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46868132940/job/143414840219) 的新增真实 Worktree 回归已通过：自定义 Markdown/Shell 与文档混合提交 Hook 0.733秒、减量 CI 24.251秒；普通领域源代码及业务单元测试提交 Hook 21.909秒、减量 CI 19.305秒，实际只执行常规三项门禁。工程 unittest 33项通过；既有80项检查器/Hooks 回归中2项失败，原因是 docs/target.md 与 docs/worktree-fixture.md 未纳入正向路径登记，导致既有 DOC 检查漏触发。修复将已受 DOC 管理的文档路径明确登记为常规变更，保留被引用文档删除阻断、暂存快照校验及自定义目录不追加专项的规则。未修改两个失败测试的既有断言；新增边界正反例，最新 CI 待验证。
+
+### CI #171 与 DOC 范围后续修订
+
+[CI #171](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46869427896) 完整通过正向匹配与原 DOC 兼容修复。用户随后确认仅对已定义文档体系执行 DOC001–003，取消对 docs/abc 等自定义文档内容的强制格式检查；受管理文档引用任意目标仍校验存在性，删除/重命名触发暂存快照链接复核。管理范围由 DOC 检查器和路径匹配共用定义；历史 Task 策略、凭据扫描和 Wiki/契约等独立门禁不变。真实 Hooks 反例仍验证受管理文档缺标题、引用目标删除阻断，新增自定义无标题且自身断链资料允许、删除无引用资料允许，以及混合 Worktree 常规 CI。此次范围变更的实际最新 CI 尚待核对，不以 #171 冒充新实现通过。

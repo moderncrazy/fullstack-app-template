@@ -81,7 +81,11 @@ class ReducedExecutionTests(unittest.TestCase):
         readme.write_text(readme.read_text() + "\n<!-- Isolated impact regression fixture -->\n")
         custom = self.worktree / "abc"
         custom.mkdir()
-        (custom / "notes.md").write_text("# Fixture notes\n")
+        (custom / "notes.md").write_text("No heading.\n[Personal note](missing.md)\n")
+        docs = self.worktree / "docs/abc"
+        docs.mkdir()
+        (docs / "notes.md").write_text("No heading.\n[Personal note](missing.md)\n")
+        self.git(self.worktree, "add", "docs/abc")
         (custom / "install.sh").write_text("#!/bin/sh\necho fixture\n")
         self.git(self.worktree, "add", "abc")
         log = self.commit("README.md", "docs: isolated extension regression")

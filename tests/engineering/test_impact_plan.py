@@ -99,7 +99,7 @@ class ImpactPlanTests(unittest.TestCase):
             self.assertNotIn("checkers", selected(plan))
 
     def test_managed_document_changes_remain_regular(self):
-        paths = ["docs/target.md", "docs/design/notes/target.md", "development/notes.md"]
+        paths = ["docs/templates/target.md", "docs/design/notes/target.md", "docs/abc/notes.md"]
         self.assertEqual(selected(self.plan(paths)), set(self.registry["always"]))
 
     def test_positive_matching_extensions_and_runtime_fallback(self):

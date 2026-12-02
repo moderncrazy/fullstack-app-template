@@ -59,7 +59,7 @@ def run(tasks: set[str], root: Path, documents: list[str] | None = None) -> None
         cwd = root
         if task in {"backend-tests", "python-types", "dependency-lock"}:
             cwd = root / "backend"
-        # Always scan document links globally, including incoming links to deleted pages.
+        # Scan all managed document links, including references to deleted targets.
         print(f"[checks] {task}", flush=True)
         subprocess.run(command, cwd=cwd, check=True)
 
@@ -136,6 +136,10 @@ def staged() -> None:
             cwd=snapshot, env=environment, text=True,
         )
         tasks = set(json.loads(plan))
+        # A managed document may reference any file, including unmanaged
+        # auxiliary data. Renames are represented as deletion plus addition.
+        if git("diff", "--cached", "--no-renames", "--diff-filter=D", "--name-only", "-z"):
+            tasks.add("docs")
         prepare_dependencies(snapshot, tasks)
         documents = [path for path in paths if path.endswith(".md")]
         subprocess.run(
