@@ -3,7 +3,8 @@ set -eu
 . tests/e2e/environment.sh
 ALLOY_CONFIG=./docs/deployment/alloy.alloy compose run --rm --no-deps alloy     validate --stability.level=experimental /etc/alloy/config.alloy
 export ALLOY_CONFIG=./tests/e2e/alloy.alloy
-compose build
+. tests/e2e/build.sh
+build_runtime_images
 prepare_log_permissions
 compose up --no-build -d
 . tests/e2e/images.sh
@@ -108,5 +109,8 @@ if [ "${SCAN_IMAGES:-0}" = 1 ]; then
     frontend_image=$(normalize_image_id "$(compose images -q frontend)")
     printf 'Scanning verified local images: backend=%s frontend=%s\n' "$backend_image" "$frontend_image"
     make image-scan IMAGES="$backend_image $frontend_image"
+    if [ -n "${IMAGE_EVIDENCE_FILE:-}" ]; then
+        python3 -m scripts.ci.image_evidence "$backend_image" "$frontend_image"
+    fi
 fi
 echo 'Verified images, database recovery, browser, trace, dual logging and log rotation'

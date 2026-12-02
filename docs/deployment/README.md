@@ -72,3 +72,9 @@ Trace 自动插桩的原始 HTTP URL/query、Header、SQL 文本及异常消息�
 `make up` 创建缺失的 `./pgdata`、`./backend/logs`、`./frontend/logs`，拒绝符号链接；在启动应用前用一次性容器准备日志目录的 UID/GID（后端10001、前端1000），权限0750。应用运行进程始终非 root，不递归改写历史日志；既有日志文件权限不匹配时应由管理员审查并修正，宿主机直接开发与容器运行应各自使用合适的日志权限。PG 官方镜像负责数据目录初始化及权限。使用独立 Worktree 时设置独立 Compose 项目名及宿主机端口。停止及容器重建不清理绑定目录。可用 `make ps`、`make logs SERVICES=backend`、`make restart SERVICES=backend`；restart 不重新读取 env_file。
 
 旧版使用 `<project>_pgdata` Named Volume。若发现旧卷且新目录没有 PG_VERSION，`make up` 拒绝启动数据库，避免空库被误认为迁移完成。先在旧版编排中停止写入、用 pg_dump/pg_dumpall 制作并验证备份；另行确认恢复计划、停机窗口及回退方案，再由管理员在隔离的 PostgreSQL 17 实例中验证恢复并将备份恢复到新的绑定目录（不要直接复制运行中的数据目录）。核对 schema、业务数据、权限、应用就绪和回退证据后切换；旧卷及备份保留至明确批准清理。若仅使用新项目且从无旧数据，无需迁移。禁止无授权执行 down -v 删除旧卷、自动复制实际数据库或删除历史日志。直接使用 compose up 时也须先完成相同的目录准备和旧卷核查。
+
+## CI 构建缓存与镜像来源证据
+
+GitHub CI 按 OS/架构、Dockerfile 与锁文件恢复 BuildKit 本地层缓存，前后端并行构建并加载至当前隔离 Compose 项目；Trace evidence 复用后端镜像，不单独构建。缓存只加速构建，不代表镜像已验收。浏览器二进制按 OS/架构及包含 Playwright 版本的锁文件缓存，必要系统依赖照常检查。安全工具缓存下载归档，安装前仍重新校验官方校验和；Trivy 仅缓存漏洞数据库，保留默认联网时效检查，不使用跳过更新选项。
+
+通过真实集成及镜像扫描后，CI 生成 verified-image-evidence，记录实际本地镜像 ID、源 SHA、Git Tree、平台及运行编号，不发布镜像、不产生 Registry Digest 或可跨阶段使用的独立授权。缓存缺失时从源代码重新构建。正式跨阶段复用仍须可信制品仓库、来源/完整性证明、阶段审批和实际镜像重新扫描，缺少证据继续重建。
