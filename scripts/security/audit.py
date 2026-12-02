@@ -1,5 +1,6 @@
 """Run npm and Trivy, preserve valid reports and apply the agreed severity gate."""
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -10,9 +11,22 @@ ROOT = Path(__file__).resolve().parents[2]
 REPORTS = ROOT / ".security-reports"
 
 
+def scanner_diagnostics(stderr):
+    # Vulnerability scanner diagnostics only; do not print JSON reports,
+    # registry URLs, authorization headers or environment values.
+    for line in stderr.splitlines()[-20:]:
+        if not re.search(r"\b(?:FATAL|ERROR)\b", line):
+            continue
+        safe = re.sub(r"(?i)https?://\S+", "[URL REDACTED]", line)
+        safe = re.sub(r"(?i)(authorization|password|token|secret|api[_-]?key|credential)\s*[:=].*", r"\1=[REDACTED]", safe)
+        print(safe[:1000], file=sys.stderr)
+
+
 def report(command, name, cwd, valid_status):
     result = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
     if result.returncode not in valid_status:
+        if command[0] == "trivy":
+            scanner_diagnostics(result.stderr)
         raise ValueError(f"{name}: scanner failed (exit {result.returncode}); scan incomplete")
     try:
         data = json.loads(result.stdout)
@@ -82,6 +96,9 @@ def trivy_scan(name, mode, target, extra):
         uv_results = [item for item in data["Results"] if item.get("Type") == "uv"]
         if not uv_results or not any(item.get("Packages") for item in uv_results):
             raise ValueError("Trivy: uv.lock packages not detected; scan incomplete")
+    if mode == "image" and re.fullmatch(r"sha256:[a-f0-9]{64}", target):
+        if data.get("Metadata", {}).get("ImageID") != target:
+            raise ValueError("Trivy: scanned image ID differs from the requested local image")
     save_report(name, data)
     return summarize(name, counts)
 
@@ -94,6 +111,12 @@ def python_audit():
         return trivy_scan("python", "fs", directory, ["--include-dev-deps"])
 
 
+def local_image_reference(image):
+    if re.fullmatch(r"[a-f0-9]{64}", image):
+        return "sha256:" + image
+    return image
+
+
 def main():
     try:
         mode = sys.argv[1]
@@ -104,7 +127,8 @@ def main():
         if mode == "images" and len(sys.argv) > 2:
             passed = True
             for index, image in enumerate(sys.argv[2:], 1):
-                if not trivy_scan(f"image-{index}", "image", image, []):
+                if not trivy_scan(f"image-{index}", "image", local_image_reference(image),
+                                  ["--image-src", "docker,podman"]):
                     passed = False
             return int(not passed)
         raise ValueError("usage: audit.py dependencies | images IMAGE [IMAGE ...]")

@@ -81,8 +81,17 @@ JS
 if [ "${SCAN_IMAGES:-0}" = 1 ]; then
     backend_image=$(compose images -q backend)
     frontend_image=$(compose images -q frontend)
-    test -n "$backend_image"
-    test -n "$frontend_image"
+    normalize_image_id() {
+        digest=${1#sha256:}
+        printf '%s\n' "$digest" | grep -Eq '^[0-9a-f]{64}
+fi
+echo 'Verified images, database recovery, browser, trace, dual logging and log rotation'
+ || return 1
+        printf 'sha256:%s\n' "$digest"
+    }
+    backend_image=$(normalize_image_id "$backend_image")
+    frontend_image=$(normalize_image_id "$frontend_image")
+    printf 'Scanning verified local images: backend=%s frontend=%s\n' "$backend_image" "$frontend_image"
     make image-scan IMAGES="$backend_image $frontend_image"
 fi
 echo 'Verified images, database recovery, browser, trace, dual logging and log rotation'
