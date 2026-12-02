@@ -1,3 +1,4 @@
+import pytest
 import json
 from urllib.parse import parse_qs, urlsplit
 
@@ -5,6 +6,9 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.core.config import Settings
+
+
+pytestmark = [pytest.mark.engineering, pytest.mark.eng_lifecycle]
 
 
 def test_health_is_independent_of_database_and_ready_reports_failures(monkeypatch) -> None:

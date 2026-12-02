@@ -1,3 +1,4 @@
+import pytest
 import json
 
 from fastapi.testclient import TestClient
@@ -5,6 +6,9 @@ from fastapi.testclient import TestClient
 from app.infrastructure.responses import RequestBody
 from app.main import create_app
 from app.core.config import Settings
+
+
+pytestmark = [pytest.mark.engineering, pytest.mark.eng_logging]
 
 
 class ExampleBody(RequestBody):

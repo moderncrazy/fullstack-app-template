@@ -1,3 +1,4 @@
+import pytest
 import json
 import os
 from datetime import UTC, datetime, timedelta
@@ -6,6 +7,9 @@ from zipfile import ZipFile
 from app.core.config import Settings
 from app.infrastructure.logging.request_log import JsonLines
 from app.infrastructure.logging.parameters import redact
+
+
+pytestmark = [pytest.mark.engineering, pytest.mark.eng_logging]
 
 
 def make_log(directory) -> JsonLines:
