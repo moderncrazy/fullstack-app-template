@@ -18,6 +18,7 @@ def configure_tracing(app: FastAPI, settings: TelemetrySettings, environment: st
     }))
     exporter = SafeSpanExporter(endpoint=settings.traces.endpoint, timeout=settings.traces.timeout_seconds)
     provider.add_span_processor(BatchSpanProcessor(exporter))
-    FastAPIInstrumentor.instrument_app(app, tracer_provider=provider, exclude_spans=["send", "receive"])
+    FastAPIInstrumentor.instrument_app(app, tracer_provider=provider, exclude_spans=["send", "receive"],
+                                      excluded_urls=r"/(?:health|ready)(?:\?|$)")
     PsycopgInstrumentor().instrument(tracer_provider=provider, capture_parameters=False)
     return provider

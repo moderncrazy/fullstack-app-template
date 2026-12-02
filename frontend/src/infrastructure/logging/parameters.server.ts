@@ -57,7 +57,7 @@ export function redactUrl(url: URL, settings: LoggingSettings) {
   }
   let path = url.pathname
   // Business API paths are fixed; arbitrary page paths can contain secrets.
-  if (!['/', '/api/status', '/api/telemetry', '/faro'].includes(path) &&
+  if (!['/', '/api/status', '/api/telemetry', '/faro', '/health', '/ready'].includes(path) &&
       !/^\/api\/v1\/[a-z0-9_/-]+$/.test(path)) path = '/[unmatched]'
   if (query.size > 0) path += '?'+query.toString()
   return { url: path, params }

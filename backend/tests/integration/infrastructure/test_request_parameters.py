@@ -21,12 +21,16 @@ def test_request_logging_preserves_non_sensitive_values_and_rejects_unknown_fiel
     })
     app = create_app(settings)
 
+    @app.get("/example")
+    def get_example() -> dict:
+        return {"name": "order"}
+
     @app.post("/example")
     def create_example(body: ExampleBody) -> dict:
         return body.model_dump()
 
     with TestClient(app) as client:
-        client.get("/health?page=1&token=secret&page=2")
+        client.get("/example?page=1&token=secret&page=2")
         payload = {"name": "order", "nested": {"token": "secret", "account_number": "private"}, "tags": ["a", "b"]}
         response = client.post("/example", json=payload)
         assert response.json() == payload

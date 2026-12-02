@@ -13,7 +13,7 @@ def test_health_is_independent_of_database_and_ready_reports_failures(monkeypatc
         health = client.get("/health")
         assert health.status_code == 200
         assert health.json() == {
-            "code": 0, "data": {"status": "ok"}, "error": None, "message": "成功",
+            "code": 0, "data": {"status": "healthy"}, "error": None, "message": "成功",
         }
         assert health.headers["x-request-id"]
         ready = client.get("/ready")

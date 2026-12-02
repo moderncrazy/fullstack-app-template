@@ -40,4 +40,4 @@ else:
 PY
 }
 verify_private_trace frontend-server "$FRONTEND_ORIGIN/api/status"
-verify_private_trace backend "$backend/ready"
+verify_private_trace backend "$backend/api/v1/system/status"

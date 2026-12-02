@@ -6,7 +6,9 @@ import { captureBody, redactUrl } from './infrastructure/logging/parameters.serv
 import { requestHttp } from './infrastructure/http/client'
 import { unexpectedErrorResponse } from './infrastructure/http/responses'
 import { getServerSettings, publicSettings } from './infrastructure/config/settings.server'
-import { proxyReadiness } from './features/system/index.server'
+import { proxyReadiness, probeBackendReadiness } from './features/system/index.server'
+
+import { isProbeRequest, healthResponse, finishProbe } from './infrastructure/probes.server'
 
 const tracer = trace.getTracer('frontend-server')
 function telemetryEnabled() {
@@ -46,6 +48,18 @@ async function forwardFaro(request: Request): Promise<Response> {
 export default createServerEntry({
   /**
    * @flow
+   *   branch machine_probe
+   *     step frontend.infrastructure.probes.server.isProbeRequest
+   *     branch health
+   *       step frontend.infrastructure.probes.server.healthResponse
+   *       result HTTP 200
+   *     branch readiness
+   *       step frontend.features.system.api.statusProxy.server.probeBackendReadiness
+   *         boundary GET /ready
+   *       result HTTP 200 or 503
+   *     step frontend.infrastructure.probes.server.finishProbe
+   *       step frontend.infrastructure.logging.requestLog.server.logEvent
+   *     result Probe response without regular request log or span
    *   step frontend.infrastructure.config.settings.server.getServerSettings
    *   step frontend.infrastructure.logging.parameters.server.redactUrl
    *     step frontend.infrastructure.logging.parameters.server.maskMode
@@ -65,7 +79,7 @@ export default createServerEntry({
    *           step frontend.infrastructure.config.settings.server.getServerSettings
    *           step frontend.infrastructure.http.contractClient.requestContract
    *             step frontend.infrastructure.http.client.requestHttp
-   *               boundary GET /ready
+   *               boundary GET /api/v1/system/status
    *           branch response_received
    *             result HTTP 200, 503 or backend error
    *           branch upstream_failure
@@ -145,6 +159,10 @@ export default createServerEntry({
   async fetch(request, options) {
     const settings = getServerSettings()
     const url = new URL(request.url)
+    if (isProbeRequest(request)) {
+      if (url.pathname === '/health') return finishProbe(url.pathname, healthResponse())
+      return finishProbe(url.pathname, await probeBackendReadiness())
+    }
     const metadata = redactUrl(url, settings.logging)
     const captured = captureBody(request, metadata.params, settings.logging)
     const parent = propagation.extract(context.active(), Object.fromEntries(request.headers))

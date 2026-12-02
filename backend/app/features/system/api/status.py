@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request
 
-from app.features.system.schemas.status import StatusData, StatusResponse
+from app.features.system.schemas.status import StatusData, StatusResponse, SystemStatusResponse
 from app.features.system.services.readiness import DatabaseUnavailable, database_ready
 from app.infrastructure.responses import REQUEST_ID, error_declaration, success_response
 from app.infrastructure.errors.definitions import INTERNAL_ERROR, SERVICE_UNAVAILABLE
@@ -19,7 +19,7 @@ def health() -> StatusResponse:
       step app.infrastructure.schemas.responses.success_response
       result HTTP 200
     """
-    return success_response(StatusResponse, StatusData(status="ok"))
+    return success_response(StatusResponse, StatusData(status="healthy"))
 
 
 @router.get(
@@ -28,11 +28,12 @@ def health() -> StatusResponse:
 )
 def ready(request: Request) -> StatusResponse:
     """@chain
-      step app.features.system.services.readiness.database_ready
-        step app.infrastructure.database.transaction
-          boundary psycopg_pool connection and transaction
-        step app.features.system.repositories.postgres.ping_database
-          boundary PostgreSQL SELECT 1
+      step app.features.system.api.status.check_database
+        step app.features.system.services.readiness.database_ready
+          step app.infrastructure.database.transaction
+            boundary psycopg_pool connection and transaction
+          step app.features.system.repositories.postgres.ping_database
+            boundary PostgreSQL SELECT 1
       branch database_available
         step app.infrastructure.schemas.responses.success_response
         result HTTP 200
@@ -41,9 +42,38 @@ def ready(request: Request) -> StatusResponse:
           step app.infrastructure.responses.error_response
         result HTTP 503
     """
+    check_database(request)
+    return success_response(StatusResponse, StatusData(status="ready"))
+
+
+def check_database(request: Request) -> None:
     try:
         database: object = request.app.state.database_pool
         database_ready(database)
     except DatabaseUnavailable as exc:
         raise BusinessError(SERVICE_UNAVAILABLE, message="数据库未就绪") from exc
-    return success_response(StatusResponse, StatusData(status="ready"))
+
+
+@router.get(
+    "/api/v1/system/status", operation_id="system_status", summary="System Status", tags=["system"],
+    description="查询应用及 PostgreSQL 就绪状态（正常可追踪请求）",
+    response_model=SystemStatusResponse, responses=COMMON_RESPONSES | {503: error_declaration(SERVICE_UNAVAILABLE)},
+)
+def system_status(request: Request) -> SystemStatusResponse:
+    """@chain
+      step app.features.system.api.status.check_database
+        step app.features.system.services.readiness.database_ready
+          step app.infrastructure.database.transaction
+            boundary psycopg_pool connection and transaction
+          step app.features.system.repositories.postgres.ping_database
+            boundary PostgreSQL SELECT 1
+      branch database_available
+        step app.infrastructure.schemas.responses.success_response
+        result HTTP 200
+      branch database_unavailable
+        step app.infrastructure.responses.application_error
+          step app.infrastructure.responses.error_response
+        result HTTP 503
+    """
+    check_database(request)
+    return success_response(SystemStatusResponse, StatusData(status="ready"))

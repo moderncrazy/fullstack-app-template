@@ -36,7 +36,7 @@ test('status page reports real readiness, a request ID and a trace header', asyn
         await (await fetch(url)).json()
       const browser = spans.find((span) => span.id === browserId && span.service === 'frontend-browser')
       const frontend = spans.find((span) => span.parent === browserId && span.service === 'frontend-server')
-      const http = spans.find((span) => span.parent === frontend?.id && span.name === 'GET /ready')
+      const http = spans.find((span) => span.parent === frontend?.id && span.name === 'GET /api/v1/system/status')
       const backend = spans.find((span) => span.parent === http?.id && span.service === 'backend')
       const db = spans.find((span) => span.parent === backend?.id && span.scope.includes('psycopg'))
       return { browser: Boolean(browser), frontend: Boolean(frontend), http: Boolean(http),

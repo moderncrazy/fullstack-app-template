@@ -24,17 +24,22 @@ test "$(compose exec -T backend id -u)" -ne 0
 test "$(compose exec -T frontend id -u)" -ne 0
 test "$(compose exec -T db psql -U template -d template -Atc     "select count(*) from information_schema.columns where table_name = 'service_metadata'")" = 2
 run_database_checks
+. tests/e2e/probes.sh
 . tests/e2e/telemetry.sh
 npm --prefix frontend run test:e2e
 compose stop db
 wait_for "$backend/health"
 test "$(curl -sS -o /dev/null -w '%{http_code}' "$backend/ready")" = 503
+probe_ok "$FRONTEND_ORIGIN/health" healthy
+test "$(curl -sS -o /dev/null -w '%{http_code}' "$FRONTEND_ORIGIN/ready")" = 503
 EXPECT_DB_READY=false npm --prefix frontend run test:e2e
 compose start db
 wait_for "$backend/ready"
+wait_for "$FRONTEND_ORIGIN/ready"
+probe_ok "$FRONTEND_ORIGIN/ready" ready
 compose exec -T backend test -s /app/logs/app.log
 compose exec -T frontend test -s /app/logs/app.log
-curl -fsS --max-time 5 "$backend/health?token=example-secret" >/dev/null
+curl -fsS --max-time 5 "$backend/api/v1/system/status?token=example-secret" >/dev/null
 if compose exec -T backend cat /app/logs/app.log | grep -q example-secret; then
     echo 'Sensitive query value present in backend logs' >&2
     exit 1
