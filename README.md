@@ -4,7 +4,7 @@
 
 ## 开始开发
 
-需要 Node.js 24、npm、Python 3.12、uv 0.12.2、Make 和 Docker Compose；PostgreSQL 17 由默认编排提供。Node/Python 版本文件分别位于 frontend/.node-version 和 backend/.python-version。
+需要 Node.js 24、npm、Python 3.12、uv 0.12.2、Make、Gitleaks 8.30.1 和 Docker Compose；PostgreSQL 17 由默认编排提供。Node/Python 版本文件分别位于 frontend/.node-version 和 backend/.python-version。
 
 ```sh
 make init
@@ -13,7 +13,7 @@ make up
 
 前端默认在 http://localhost:3000，后端默认在 http://localhost:8000。使用 `make down` 停止。数据库和应用日志分别保存在 ./pgdata、./backend/logs、./frontend/logs；旧 Named Volume 的迁移及权限要求见运行和部署文档。使用 Podman 时执行 `make up COMPOSE='podman compose'`。
 
-`make init` 同时安装原生 Hooks；pre-commit 按暂存区内容执行适用门禁，commit-msg 校验提交消息；不使用 pre-push。`make deps-check` 校验运行时、镜像及 CI 版本声明、锁文件一致性（初始化依赖后离线执行）；`make check` 运行规范和契约检查，`make test` 运行前后端无真实资源正式测试，`make test-integration` 独立执行真实资源集成及数据库验证，`make test-check` 执行测试专项静态检查，`make coverage` 按需生成报告（无强制阈值）。安装 Chromium 后，`make verify` 验证生产镜像、真实数据库、浏览器、追踪和 Hooks。CI 使用同一入口。
+`make init` 同时安装原生 Hooks；pre-commit 按暂存区内容执行适用门禁，commit-msg 校验提交消息；不使用 pre-push。`make deps-check` 校验运行时、镜像及 CI 版本声明、锁文件一致性（初始化依赖后离线执行）；`make check` 运行规范和契约检查，`make test` 运行前后端无真实资源正式测试，`make test-integration` 独立执行真实资源集成及数据库验证，`make test-check` 执行测试专项静态检查，`make coverage` 按需生成报告（无强制阈值）。`make build-backend`、`make build-frontend` 独立构建镜像，`make build` 构建两端镜像。安装 Chromium 后，`make verify` 验证生产镜像、真实数据库、浏览器、追踪和 Hooks。CI 使用同一入口，另执行安全扫描。Hooks 对实际暂存内容执行 Gitleaks，缺少工具或扫描失败时阻断提交。
 
 ## 运行配置
 

@@ -15,9 +15,10 @@ class ApplicationHooks(unittest.TestCase):
         self.repo = Path(scratch.name)
         ignore = shutil.ignore_patterns(".venv", "node_modules", ".output", ".nitro", ".tanstack",
                                         "logs", "__pycache__", ".pytest_cache", ".mypy_cache", "test-results")
-        for name in (".githooks", "scripts", "backend", "frontend", "docs", "development", "skills"):
+        for name in (".githooks", ".github", "scripts", "backend", "frontend", "docs", "development", "skills"):
             shutil.copytree(ROOT / name, self.repo / name, ignore=ignore)
-        for name in ("README.md", "AGENTS.md", ".gitignore", ".gitlab-ci.yml"):
+        shutil.copytree(ROOT / "tests/e2e", self.repo / "tests/e2e", ignore=ignore)
+        for name in ("README.md", "AGENTS.md", ".gitignore", ".dockerignore", ".gitlab-ci.yml", "compose.yaml", "Makefile", ".env.example"):
             shutil.copyfile(ROOT / name, self.repo / name)
         self.git("init", "-q")
         self.git("config", "user.name", "Scaffold Verification")

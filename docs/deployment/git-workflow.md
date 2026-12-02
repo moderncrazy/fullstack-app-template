@@ -43,7 +43,7 @@ POSTGRES_PORT=15432
 
 ## 实施与合并
 
-先提交已确认 Wiki/Spec 基线，再按适用设计、TDD/其他验证、Review、Verification 提交。使用 Conventional Commits；仅暂存当前任务相关文件。pre-commit 与 commit-msg 检查当前 Worktree 的暂存快照，不使用其他 Worktree 的暂存区。任务 PR 目标 dev，未完成时为 Draft。不得绕过失败门禁。最终确认最新 head SHA、CI、Review 及合并授权，合并后核对 dev CI。继续晋级须另获对应授权，不默认自动发布。
+先提交已确认 Wiki/Spec 基线，再按适用设计、TDD/其他验证、Review、Verification 提交。使用 Conventional Commits；仅暂存当前任务相关文件。pre-commit 与 commit-msg 检查当前 Worktree 的暂存快照，不使用其他 Worktree 的暂存区。pre-commit 先执行 Gitleaks 暂存扫描，再在暂存快照中根据确定性路径规则选择门禁；工程声明与锁文件变更增加工程静态检查及离线锁检查。Gitleaks 8.30.1 需预先安装，缺失不放行。Hooks 不递归执行真实 Hooks Fixture，完整 CI 仍执行这些回归。任务 PR 目标 dev，未完成时为 Draft。不得绕过失败门禁。最终确认最新 head SHA、CI、Review 及合并授权，合并后核对 dev CI。继续晋级须另获对应授权，不默认自动发布。
 
 ## 安全清理
 
