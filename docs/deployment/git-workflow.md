@@ -72,3 +72,5 @@ GitLab 应启用 merged results pipelines 并核对实际待合并树，普通 d
 GitHub 影响分析直接读取实际事件中的目标基线与来源 SHA，并核对待合并提交的两个父节点；不一致时全量回归，实际 checkout 与事件 SHA 不一致时阻断。目标分支更新后须核对最新待合并树的 CI，仓库管理员应配置必须与目标分支同步（strict required checks），旧运行不能代替新合并树验收。完整容器专项的最终门禁同时校验实际镜像来源证据及扫描报告摘要。
 
 正式发布及回退参见 [发布与回退 SOP](release.md)，故障定位参见 [故障排查 SOP](troubleshooting.md)。
+
+2026-12-02 Review 通过 GitHub branches API 查询 dev/test/uat/main，四个分支均返回 protected=false，rulesets 列表为空。平台保护是未完成的实际交付条件；管理员须配置并核对生效。当前未进行任何权限修改。

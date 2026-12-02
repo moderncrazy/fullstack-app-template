@@ -37,8 +37,8 @@ def marker_issues(path, marks, entries):
     actual = {mark for mark in marks if mark.startswith("eng_")}
     expected = {marker_name(name) for name in owners}
     if not owners:
-        if "engineering" in marks or actual:
-            return [path + ": engineering test lacks registered ownership"]
+        if "engineering" in marks or "real_resources" in marks or actual:
+            return [path + ": engineering or real-resource test lacks registered ownership"]
         return []
     if len(owners) != 1 or actual != expected or "engineering" not in marks:
         return [path + ": engineering markers and registry disagree"]

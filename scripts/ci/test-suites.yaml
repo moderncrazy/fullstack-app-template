@@ -29,7 +29,6 @@
     "README.md",
     "docs/requirements/*",
     "development/tasks/*/*.md",
-    "backend/app/features/*/domain/*",
     "backend/tests/unit/features/*"
   ],
   "suites": [

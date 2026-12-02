@@ -7,6 +7,11 @@ import tempfile
 from pathlib import Path
 import shutil
 
+if __package__:
+    from .review_findings import print_review
+else:
+    from review_findings import print_review
+
 ROOT = Path(__file__).resolve().parents[2]
 REPORTS = ROOT / ".security-reports"
 
@@ -115,6 +120,8 @@ def trivy_scan(name, mode, target, extra):
         if data.get("Metadata", {}).get("ImageID") != target:
             raise ValueError("Trivy: scanned image ID differs from the requested local image")
     save_report(name, data)
+    if mode == "image":
+        print_review(name, data)
     return summarize(name, counts)
 
 

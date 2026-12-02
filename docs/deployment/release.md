@@ -21,6 +21,7 @@
 
 ```sh
 # 在批准的干净源码 Worktree 中，逐个服务执行。
+set -eu
 test -z "$(git status --porcelain)"
 SOURCE_COMMIT=$(git rev-parse HEAD)
 case "$SERVICE" in backend|frontend) ;; *) exit 1 ;; esac

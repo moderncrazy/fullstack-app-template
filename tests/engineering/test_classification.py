@@ -18,6 +18,7 @@ class ClassificationTests(unittest.TestCase):
         self.assertTrue(marker_issues(path, {"engineering"}, self.entries))
         self.assertTrue(marker_issues(path, marks | {"real_resources"}, self.entries))
         self.assertTrue(marker_issues("backend/tests/test_unknown.py", marks, self.entries))
+        self.assertTrue(marker_issues("backend/tests/test_unknown.py", {"real_resources"}, self.entries))
 
     def test_frontend_file_groups(self):
         self.assertEqual(frontend_issues(ROOT, self.entries), [])

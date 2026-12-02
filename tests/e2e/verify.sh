@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+sh tests/e2e/cleanup-failure.sh
 . tests/e2e/environment.sh
 ALLOY_CONFIG=./docs/deployment/alloy.alloy compose run --rm --no-deps alloy     validate --stability.level=experimental /etc/alloy/config.alloy
 export ALLOY_CONFIG=./tests/e2e/alloy.alloy

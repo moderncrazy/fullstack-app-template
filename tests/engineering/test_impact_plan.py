@@ -86,7 +86,7 @@ class ImpactPlanTests(unittest.TestCase):
             self.assertEqual(empty["paths"], [])
 
     def test_explicit_business_domain_and_unit_paths(self):
-        paths = ["backend/app/features/order/domain/order.py",
-                 "backend/tests/unit/features/order/test_order.py",
+        paths = ["backend/tests/unit/features/order/test_order.py",
                  "frontend/tests/unit/features/order/order.test.ts"]
         self.assertEqual(selected(self.plan(paths)), set(self.registry["always"]))
+        self.assertEqual(selected(self.plan(["backend/app/features/order/domain/order.py"])), set(self.entries))
