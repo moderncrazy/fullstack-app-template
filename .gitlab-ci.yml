@@ -22,6 +22,7 @@ quality:
   stage: checks
   script:
     - make init
+    - make --no-print-directory -s impact > /tmp/impact-plan-$CI_JOB_ID.json
     - WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" make check
   allow_failure: false
 

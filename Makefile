@@ -1,5 +1,5 @@
 COMPOSE ?= docker compose
-.PHONY: verify-integration build-backend build-frontend engineering-check restart ps logs security-check image-scan deps-check test-check test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
+.PHONY: impact secret-check dependency-audit test-engineering-config test-engineering-logging test-engineering-database test-engineering-api test-engineering-lifecycle test-engineering-checkers verify-integration build-backend build-frontend engineering-check restart ps logs security-check image-scan deps-check test-check test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
 init: deps
 	sh scripts/setup/init-config.sh
 	git config --local core.hooksPath .githooks
@@ -29,9 +29,13 @@ test-check:
 deps-check:
 	backend/.venv/bin/python scripts/checks/toolchain.py
 	cd backend && uv lock --check --offline
-security-check:
+security-check: secret-check dependency-audit
+secret-check:
 	sh scripts/security/secrets.sh
+dependency-audit:
 	python3 scripts/security/audit.py dependencies
+impact:
+	python3 -m scripts.ci.plan
 image-scan:
 	python3 scripts/security/audit.py images $(IMAGES)
 engineering-check: deps-check
@@ -71,3 +75,24 @@ ps:
 	$(COMPOSE) ps
 logs:
 	$(COMPOSE) logs -f $(SERVICES)
+
+# Isolated suite entrypoints; complete CI still runs all previous tests.
+test-engineering-config:
+	cd backend && .venv/bin/python -m pytest -q tests/unit/infrastructure/test_configuration.py
+	cd frontend && node --experimental-strip-types --test tests/configuration.test.ts
+test-engineering-logging:
+	cd backend && .venv/bin/python -m pytest -q tests/unit/infrastructure/test_request_log.py tests/integration/infrastructure/test_request_parameters.py
+	cd frontend && node --experimental-strip-types --test tests/parameters.test.ts tests/requestLog.test.ts
+test-engineering-database:
+	cd backend && .venv/bin/python -m pytest -q tests/unit/infrastructure/test_database_pool.py tests/unit/infrastructure/test_schema_contract.py tests/integration/infrastructure/test_pool_lifespan.py
+test-engineering-api:
+	cd backend && .venv/bin/python -m pytest -q tests/unit/infrastructure/test_api_infrastructure.py tests/integration/infrastructure/test_api_documentation.py tests/integration/infrastructure/test_api_http.py
+	cd frontend && node --experimental-strip-types --test tests/apiClient.test.ts tests/contractTypes.test.ts tests/responses.test.ts
+test-engineering-lifecycle:
+	cd backend && .venv/bin/python -m pytest -q tests/integration/features/system/test_health.py
+	cd frontend && node --experimental-strip-types --test tests/readiness.test.ts
+	npm --prefix frontend run test:vitest
+test-engineering-checkers:
+	backend/.venv/bin/python -m unittest discover -s tests/engineering -v
+	python3 scripts/checks/run.py checker-regression
+	cd frontend && node --experimental-strip-types --test tests/apiPolicy.test.ts tests/configurationRules.test.ts tests/developmentRules.test.ts tests/testQualityRules.test.ts

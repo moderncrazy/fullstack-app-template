@@ -46,6 +46,16 @@ jobs:
           sh scripts/setup/install-security-tools.sh "$RUNNER_TEMP/security-tools"
           echo "$RUNNER_TEMP/security-tools" >> "$GITHUB_PATH"
       - run: make check
+      - name: Compute impact plan (shadow; full CI remains mandatory)
+        run: make --no-print-directory -s impact > "$RUNNER_TEMP/impact-plan.json"
+        env:
+          IMPACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: impact-plan
+          path: ${{ runner.temp }}/impact-plan.json
+          if-no-files-found: error
+          retention-days: 7
   application:
     runs-on: ubuntu-latest
     timeout-minutes: 25

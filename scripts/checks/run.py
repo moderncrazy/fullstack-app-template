@@ -175,6 +175,8 @@ if __name__ == "__main__":
             run({"api", "types-generated", "frontend-types", "typescript-dependencies"}, ROOT)
         elif mode == "wiki":
             run({"wiki"}, ROOT)
+        elif mode == "checker-regression":
+            run({"checker-tests", "wiki-tests", "api-tests"}, ROOT)
         elif mode == "test":
             run(set(TESTS), ROOT)
         elif mode == "test-check":
