@@ -24,7 +24,7 @@
 | 07.14 | ENG001–012 工程门禁 |
 | 07.15 | Make、Hooks 暂存调度 |
 | 07.16 | 四阶段 CI/CD、并发、安全、产物 |
-| 07.17 | 实际 CI 效率测量及优化 |
+| 07.17 | 确定性变更影响检测、测试套件分类与调度、CI 效率测量及优化 |
 | 07.18 | 五个 Skills、AGENTS、规范一致性及发布 SOP |
 | 07.19 | 完整验收与 Review |
 | 07.20 | Verification、PR 合并及阶段 CI |
@@ -38,10 +38,14 @@
 
 安全扫描使用真实兼容工具与锁定版本，按 Q2/Q4 分级，扫描不可用非通过；如现有 Critical 阻断无法直接修复，记录并由负责人决定具体处理，不自行豁免。保留全部 01–06 有效门禁，不以 CI 时间删除测试。以实际冷/热缓存对比决定 DAG、并行数和层缓存，复用构建镜像，不默认共享已安装依赖目录。CI 目标2–3分钟仅优化参考。所有临时证据脚本最终移除。规范更新避免与配置/开发/测试/API/DB 冲突，保持单一权威。
 
+### 2026-12-02 补充确认：按影响范围执行工程专项回归
+
+用户确认修订事项06 TEST-17 与事项07 Q14/Q15/Q17，具体规则见工程规范 ENG-14/15。区分全量静态/业务常规门禁、模板基础能力测试、真实工程集成验收；保留永久测试及完整 make verify。07.15 与 07.17 协同复用暂存/CI 影响分析核心，07.16 按阶段接入，07.17 完成确定性 Git Diff + 路径映射 + 依赖闭包 + 阶段策略、测试分类及 make ci/impact/test-engineering。后端 marker、前端文件组；未知变更/无可靠基线全量；调度器或规则变化全量且专项 Review。禁止 LLM 或人工参数任意跳过。计划与实际门禁汇总必须对应，明确跳过原因。Test → UAT 完整工程验收；其他阶段按影响及已确认阶段表，产物内容变化或证据不足重新验收。正式启用前保留原有全量 CI。V17 增加真实 Diff、依赖传播、测试归属、异常回退、阶段策略、失败汇总和全量覆盖专项验收；记录典型业务/工程变更和冷/热缓存耗时。调度器及长期有效正反例纳入永久测试，避免为每个单独路径机械增加测试。不引入 Monorepo 框架或全项目函数级分析。
+
 ## Planned Call Chain
 git-workflow → engineering-design → test-design → Spec 基线 → 适用 api-design/api-review → 实施及适用 TDD → engineering-review/test-review/专项 review → Verification → PR/dev → 授权阶段晋级。
 运行：配置校验 → 日志/OTel → 框架资源生命周期 → Health/Readiness/version → 正常服务或依赖降级 → SIGTERM 有界停机。
-CI：触发与分支方向 → 锁定依赖 → Quality/Checker/Application/Security → 构建镜像 → 隔离真实验收及镜像扫描 → Quality Gate → 产物/诊断 → 清理。
+CI：触发与分支方向 → Git Diff 及影响闭包、阶段计划 → 锁定依赖 → 全量常规 Quality/Business/Security 凭据扫描 + 适用工程专项/依赖审计 → 按计划构建或复用镜像 → 适用隔离真实验收及镜像扫描 → 必需任务 Quality Gate → 产物/诊断 → 清理。
 
 ## Contract Changes
 新增工程规范、工具链/安全/容器/CI/Git 约束；两端日志敏感配置模型调整并保持生成示例一致；新增前端 health/ready、两端 version，后端现有探针保持契约。无业务 API、业务 Wiki 或 DB Schema 变更；实际 OpenAPI 与生成类型随设计提交。日常 Compose pgdata 从 Named Volume 改绑定目录，现有数据迁移须由使用者按备份/迁移 SOP 执行，禁止自动删除旧卷或未经授权搬迁实际数据。
@@ -65,7 +69,7 @@ CI：触发与分支方向 → 锁定依赖 → Quality/Checker/Application/Secu
 | V14 | 真实多 Worktree 与运行资源隔离 |
 | V15 | CI 隔离及成功/失败清理，不触碰日常资源 |
 | V16 | 四阶段分支/PR 方向及 CI 触发、保护实际权限核对 |
-| V17 | 实际冷/热缓存和阶段耗时对比、原有门禁不减少 |
+| V17 | 实际冷/热缓存和阶段耗时对比、确定性影响检测及阶段调度验收、完整入口覆盖所有有效测试 |
 
 另验收 ENG001–012 典型正反例、Gitleaks/依赖/镜像安全扫描真实结果、Make/Hooks 分工、Q1–Q17 全部规范及 Skills、无未关闭 Review BLOCKER、最终 Verification 与授权交付。阶段晋级及环境发布未授权时明确记录待验收，不视为已通过。
 

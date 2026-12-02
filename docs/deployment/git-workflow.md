@@ -6,12 +6,12 @@
 
 | 目标分支 | 默认来源 | 合并条件 |
 |---|---|---|
-| dev | 基于 dev 的独立任务分支 | Spec、适用 Review、Verification、最新 PR CI |
+| dev | 基于 dev 的独立任务分支 | Spec、适用 Review、Verification、最新适用阶段 PR CI |
 | test | dev | 提测范围、兼容性及授权、最新 PR CI |
 | uat | test | 实际测试验收、授权、最新 PR CI |
 | main | uat | UAT 验收、正式发布授权、最新 PR CI |
 
-每次通过 PR/MR Merge Commit，合并后核对对应阶段 push CI。默认整体晋级，不跨阶段合并。特殊选择性发布由负责人确认后从目标分支创建 release/*、选择必要提交并通过 PR；紧急生产修复从 main 创建 hotfix/*，专项授权后 PR 合并并同步回 dev/test/uat。例外须留实际批准记录，不以分支名称或 PR 描述代替授权。分支晋级检查随工程门禁及 CI 实施，不因流程文档存在即视为已自动强制。
+每次通过 PR/MR Merge Commit，合并后核对对应阶段 push CI；常规门禁及工程专项执行范围遵循 ENG-14/15，Test → UAT 完整验收。新调度器验收前保持完整 CI。默认整体晋级，不跨阶段合并。特殊选择性发布由负责人确认后从目标分支创建 release/*、选择必要提交并通过 PR；紧急生产修复从 main 创建 hotfix/*，专项授权后 PR 合并并同步回 dev/test/uat。例外须留实际批准记录，不以分支名称或 PR 描述代替授权。分支晋级检查随工程门禁及 CI 实施，不因流程文档存在即视为已自动强制。
 
 ## 新建任务 Worktree
 

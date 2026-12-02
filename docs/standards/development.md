@@ -83,7 +83,7 @@ step 为可唯一定位的全限定自有方法名；各成功、失败分支展
 ## DEV-07 运行与交付
 服务端 JSON Lines 双写 stdout 和各自 ./logs/app.log；应用按 20 MB 或跨 UTC 日轮转 ZIP，保留 7 天。每文件单一写入者管理轮转。每个 HTTP 请求完成时统一记录一次 method、url、params、status_code、duration_ms、request_id、trace_id、span_id；基础字段 timestamp(UTC)、level、service、environment、event、message。GET/DELETE 记录 query，POST/PUT 记录 JSON body（上限 64 KiB，不改变业务消费，超限/未消费/无效 JSON 记录省略原因）。普通值保留；默认敏感字段和 YAML `logging.sensitive_fields` 配置的字段递归保留键和结构、值替换为 [REDACTED]，URL 同样脱敏。定期执行 UTC 日轮转和七天清理，归档年龄沿用原日志年龄；文件 IO 和压缩不得阻塞事件循环。内部异常堆栈只写服务端安全日志。
 浏览器 Faro、服务端 OpenTelemetry 默认开启，W3C traceparent 串联浏览器、TanStack Start、FastAPI、PostgreSQL。采集故障不得导致业务请求失败。前后端各一个多阶段 Dockerfile，锁文件安装依赖，运行阶段仅包含运行产物，非 root 运行。
-根目录通过 GitHub Actions 运行 `make verify`。Makefile、检查器和验收脚本保持平台无关，GitLab runner 可调用相同命令。前后端独立构建与发布，破坏性契约变更需明确兼容及部署顺序。
+根目录 GitHub Actions 按 [工程化规范](engineering.md) ENG-14/15 执行阶段及影响范围门禁；完整 `make verify` 保留，新调度器验收前沿用完整 CI。Makefile、检查器和验收脚本保持平台无关，GitLab runner 可调用相同命令。前后端独立构建与发布，破坏性契约变更需明确兼容及部署顺序。
 
 ## DEV-08 质量门禁
 下列是目标门禁，未列为已实现的检查不得宣称已通过。已实现范围及命令见 DEV-12。
@@ -146,7 +146,7 @@ Wiki 确定性结构、索引、模块映射及引用门禁见 [需求规范](re
 
 ## DEV-13 Git Hooks
 
-`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档结构及全局链接检查，Wiki 文档变更额外校验全量当前 Wiki、链路知识引用及正式测试 AC 引用；新增或修改 Spec 校验其当前知识及 AC 引用，未修改的历史 Spec 不重新要求当前链接有效，代码、测试和契约运行受影响的规则与无真实资源正式测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行完整工程验收。
+`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档结构及全局链接检查，Wiki 文档变更额外校验全量当前 Wiki、链路知识引用及正式测试 AC 引用；新增或修改 Spec 校验其当前知识及 AC 引用，未修改的历史 Spec 不重新要求当前链接有效，代码、测试和契约运行受影响的规则与无真实资源正式测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行常规质量门禁及 ENG-14/15 的确定性专项调度，完整验收入口始终保留。
 
 先独立提交 spec.md，再按适用的 api-design/database-design 和只读设计审查维护目标契约，按 test-design 决策进入适用 TDD 或其他验证并提交契约、代码及必要的永久测试，执行 test-review 后记录 verification.md。数据库结构或 Seed 变更先设计，DAO/Repository/事务变更执行实现审查；不需要为仅 Repository 改动提供增量 SQL。Hooks 的调度依据是提交内容，数据库相关 Hooks 不启动真实 PG 或执行任务 SQL；真实初始化、Seed 和增量/回退在 make verify 隔离环境执行。
 
@@ -154,4 +154,4 @@ Wiki 确定性结构、索引、模块映射及引用门禁见 [需求规范](re
 
 统一配置文件、环境变量优先级、安全隔离及门禁遵循 [配置管理规范](configuration.md)。
 
-测试专项调度与命令遵循 TEST-17；Hooks 不启动真实资源、Docker 构建、Playwright 或覆盖率统计。PR/main 完整 make verify 保留原有工程验收。不设覆盖率阈值。
+测试专项调度与命令遵循 TEST-17；Hooks 不启动真实资源、Docker 构建、Playwright 或覆盖率统计。四阶段 PR/分支 CI 按 ENG-14/15 执行影响范围及阶段专项；make verify 保留原有完整工程验收。不设覆盖率阈值。

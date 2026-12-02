@@ -74,7 +74,7 @@ SIGTERM/SIGINT 停接新请求、等待在途请求、停止后台任务、关�
 
 ## ENG-12 Git（Q12）
 
-长期分支 dev/test/uat/main，分别开发集成/提测/用户验收/正式基线。所有阶段受保护、禁止直推/Force Push/删除，PR/MR 合并前及后完整 CI；人工审批人数按项目治理。默认任务分支基于最新 dev，任务分支 → dev → test → uat → main，每步 PR、默认整体晋级；特殊选择性发布从目标阶段创建 release 分支并选择提交，经明确批准及 PR，保留差异回流，非默认 Feature Flag。生产紧急 hotfix 可从 main 创建独立任务，经专项授权 PR 并同步回其余阶段，禁止日常直接改高阶段分支。阶段晋级 Merge Commit，保留共同历史；任务默认 Merge Commit，保留证据。任务分支 type/kebab-case（feat/fix/refactor/docs/chore/hotfix/release 等），Conventional Commits 沿用 GIT001。
+长期分支 dev/test/uat/main，分别开发集成/提测/用户验收/正式基线。所有阶段受保护、禁止直推/Force Push/删除，PR/MR 合并前及后执行对应阶段 CI（ENG-14/15）；人工审批人数按项目治理。默认任务分支基于最新 dev，任务分支 → dev → test → uat → main，每步 PR、默认整体晋级；特殊选择性发布从目标阶段创建 release 分支并选择提交，经明确批准及 PR，保留差异回流，非默认 Feature Flag。生产紧急 hotfix 可从 main 创建独立任务，经专项授权 PR 并同步回其余阶段，禁止日常直接改高阶段分支。阶段晋级 Merge Commit，保留共同历史；任务默认 Merge Commit，保留证据。任务分支 type/kebab-case（feat/fix/refactor/docs/chore/hotfix/release 等），Conventional Commits 沿用 GIT001。
 
 一个独立 Task/任务分支/PR；大型任务按可验收边界拆分。Spec/Wiki 基线独立提交，按实际逻辑提交实现/验证，最终 Verification；不强制每阶段 TDD commit。Draft PR 可阶段失败，不得合并未验收实现。PR 包含目标、Spec、范围、兼容性、Review、实际 CI、Verification、部署注意事项。合并后安全清理任务分支/Worktree。
 
@@ -86,13 +86,50 @@ frontend/package.json version、backend/pyproject.toml version 独立 SemVer，�
 
 ## ENG-14 CI/CD（Q14）
 
-PR/MR 指向四阶段均完整 CI，Draft/更新执行，阶段分支 push 合并后执行，手动支持；普通任务 push 不重复触发。Task→dev 需 CI/Review/Spec/Verification，dev→test 明确提测范围，test→uat 需实际测试确认，uat→main 需 UAT 和发布授权。各阶段 CI 不替代用户验收。Prepare → Quality/Checker Tests/Application Tests/Security → Build Images → Integration & Verification/Image Security → 汇总必需门禁及产物；实际 DAG 按测量，不省略职责。复用配置、DOC、PY/TS、ARCH、CHAIN、Wiki、API、DB、TEST；新增工程及安全扫描，Critical 阻断、High 评估；Review BLOCKER 禁止合并。不设覆盖率阈值，不新增业务 E2E/性能测试。
+PR/MR 指向四阶段均执行常规质量门禁及确定性影响范围/阶段专项 CI，Draft/更新执行，阶段分支 push 合并后执行，手动支持；普通任务 push 不重复触发。Task→dev 需 CI/Review/Spec/Verification，dev→test 明确提测范围，test→uat 需实际测试确认，uat→main 需 UAT 和发布授权。各阶段 CI 不替代用户验收。Prepare → Quality/Checker Tests/Application Tests/Security → Build Images → Integration & Verification/Image Security → 汇总必需门禁及产物；实际 DAG 按测量，不省略职责。复用配置、DOC、PY/TS、ARCH、CHAIN、Wiki、API、DB、TEST；新增工程及安全扫描，Critical 阻断、High 评估；Review BLOCKER 禁止合并。不设覆盖率阈值，不新增业务 E2E/性能测试。
 
 Make/scripts/tests 为平台无关权威；GitHub Actions/GitLab CI 管触发、Runner、调度、缓存、Secrets、产物。不重复两套实现。网络/下载有限重试，业务测试失败不默认重试，扫描不可用非通过。不同 PR 并行，同一 PR 新提交取消过时运行，阶段分支 CI 默认不取消；目标环境部署互斥。独立数据库、端口、日志和项目。诊断日志、失败截图及安全报告按需上传，普通附件7天；敏感信息同样保护。正式镜像及发布记录独立保留。提供可配置镜像发布入口和 SOP，不默认自动实际部署/生产发布/数据库变更或回退。
+
+
+### 四阶段专项门禁（已确认的补充决策）
+
+| 门禁 | Task → dev | dev → test | test → uat | uat → main |
+|---|---|---|---|---|
+| 静态质量门禁、无真实资源业务测试、凭据扫描 | 全量 | 全量 | 全量 | 全量 |
+| 工程基础能力与检查器/Hooks 自身回归 | 按影响 | 按影响 | 全量 | 按影响 |
+| 生产镜像 | 按影响 | 构建 | 复用已验收产物 | 复用已验收产物 |
+| 镜像安全扫描 | 按需 | 执行 | 执行 | 执行 |
+| 真实 DB 及适用真实资源测试 | 按影响 | 执行 | 执行 | 按影响 |
+| Trace、容器等完整工程验收 | 按影响 | 按影响 | 全量 | 按影响 |
+
+目标分支合并后按对应阶段重新计算实际合并内容与适用门禁，保留最新集成证据；UAT 阶段完整工程验收。真实资源业务变更不得漏测。业务测试全量指无真实资源业务测试；真实资源测试按风险、实际影响及阶段执行，不能通过归类逃避验证。镜像/依赖变更按 ENG-02 触发审计及镜像扫描；发布扫描保持漏洞数据库时效。复用产物必须证明实际构建输入及镜像 Digest 一致且已有适用验收证据，证据缺失、失效或产物改变则重新构建并执行适用验收；未知影响全量。普通文档变更不强制重复构建。不允许以缓存的旧测试结果充当本次执行结果，产物复用须有可追溯证据。阶段晋级授权和 Review 不变。过渡期间保持完整 CI 直至调度器通过专项验收。
 
 ## ENG-15 效率（Q15）
 
 先消除重复工作，再缓存、并行。npm/uv 下载缓存按锁文件，浏览器按 OS/架构/Playwright 版本，BuildKit 层缓存，Gitleaks/Trivy 工具按版本，漏洞库缓存需保持时效；不默认跨任务缓存安装目录、运行数据、真实配置、测试结果。浏览器准备移到工程验收前，必要系统依赖仍完整，依赖安装有限重试。并行静态/检查器/应用测试/安全，前后端镜像并行，工程验收和镜像扫描复用实际构建镜像，不重复宿主机生产构建；类型检查保留。按需复用同次 AST/Wiki 分析，真实 Hooks Fixture/依赖安全复用、独立测试并行，不替换真实暂存阻断。Hooks 按变更动态并集去重，未知范围完整检查；不构建镜像、启真实资源、浏览器、覆盖率或联网漏洞扫描。并行隔离可变资源、产物及 Git 暂存区，任何必需失败汇总失败。冷/热缓存和阶段耗时实际测量，争取正常 CI 2–3分钟、应用 Hooks 30秒内、文档秒级，非强制时间门禁；加入安全扫描后重新测量，不设独立性能平台。
+
+
+### 确定性变更影响分析（事项07补充决策）
+
+新增 scripts/ci/impact.py 和 scripts/ci/test-suites.yaml；统一文件级 Git Diff、路径映射、工程能力依赖 DAG 与测试套件调度，Hooks 与 CI 共用影响分析核心，各自使用对应执行策略。无需 LLM、全项目函数级依赖分析、Nx/Turborepo。套件声明包含标识、直接影响路径、测试路径、depends_on、固定测试入口及执行环境类别；公共依赖显式映射，可跨两端及多个套件。配置、日志、Trace、生命周期、数据库基础设施、检查器/Hooks、容器等独立归类。依赖变更沿反向依赖关系传递直至闭包，重复任务去重。文件匹配支持路径模式，规则使用实际仓库结构；不得只匹配当前已有文件列表而漏掉新增文件。
+
+| 变更 | 保守触发 |
+|---|---|
+| 能力实现、配置、关联测试 | 对应专项及依赖该能力的专项 |
+| uv.lock/pyproject.toml、package-lock.json/package.json、运行时版本文件 | 对应端全部工程专项、受影响跨端专项，适用依赖审计和镜像验收 |
+| Dockerfile、.dockerignore、构建及启动配置 | 对应镜像、受影响集成验收及安全扫描 |
+| Compose、隔离资源脚本 | 完整容器集成验收 |
+| API/DB 契约、DAO/Repository、真实资源业务代码 | 适用契约及真实资源测试、依赖专项 |
+| 检查器/Hooks、相关测试或工具链 | 对应检查器自身回归及受影响门禁 |
+| CI 配置、影响检测器、套件映射及调度规则 | 全部工程专项与调度器回归 |
+| 已明确归类的普通业务或文档 | 常规 CI；按实际依赖规则追加专项 |
+| 未知代码、缺失归属、无法读取可靠基线 | 保守完整回归 |
+
+PR 使用实际目标分支基线与待合并树，目标分支更新须重新计算；合并后使用实际合并前后提交，Hooks 使用当前 Worktree 暂存快照及 HEAD，不依赖未暂存内容。Diff 包含新增、修改、删除、重命名两端（可用 --no-renames 将重命名视为删除和新增）；不能将空 diff 与检测失败混淆。无可靠基线时全量。规则缺失、非法依赖、循环、未定义入口、无法生成有效计划或汇总不一致阻断，或明确保守执行完整验收，绝不能静默跳过。对影响规则的修改必须完整回归并专项 Review，不允许通过标签、Commit Message、Agent 参数或未授权规则修改跳过必需套件；最终 CI 汇总应校验计划中每个必需任务实际成功，取消/失败/未运行不算通过。
+
+检测输出必需套件、触发文件/依赖/阶段原因、明确跳过套件和原因、基线及待验收 SHA。保留证据供 Review 和 Verification。后端 pytest marker、前端测试文件分组，业务测试与模板基础能力测试分离，不删除原有有效测试。make verify 始终全量；make ci 自动调度，make impact 输出计划，make test-engineering SUITE=名称 单独执行专项，不传 SUITE 全部工程专项。Hooks 不执行真实资源、镜像、浏览器、覆盖率、联网漏洞扫描。静态质量门禁每次 CI 运行，检查器自身回归按影响/阶段执行。新增测试/模块必须明确归属；无法判定则全量，不能用未知路径跳过。关键阶段完整验收与保守回退补偿静态分析无法覆盖动态依赖的局限。
+
+调度器验收包含真实 Git Diff 新增/删除/重命名、公共依赖闭包、混合变更去重、普通业务/纯文档不重复运行无关工程专项、相关专项必触发、锁文件/CI 规则变化全量策略、无基线及未知变更全量、四阶段规则、目标分支更新、实际必需任务失败汇总失败、完整入口不遗漏套件。记录实际冷/热缓存及典型普通业务/工程变更耗时。未完成上述验收前不启用缩减调度。
 
 ## ENG-16 Skills（Q16）
 
@@ -117,4 +154,4 @@ Make/scripts/tests 为平台无关权威；GitHub Actions/GitLab CI 管触发、
 | ENG011 | PR/MR 实际晋级方向与授权例外 |
 | ENG012 | CI 必需检查与触发配置 |
 
-ENG011 不在普通本地检查推断发布授权；复杂安全与设计由 Review。Gitleaks、Python 审计、npm audit、Trivy 按 ENG-02/04。新增 make engineering-check/deps-check/security-check/image-scan/build-frontend/build-backend/restart/ps/logs，build 调整为应用镜像构建；check/test/test-integration/verify 保留职责，CI 可拆分等价入口并汇总。Hooks 暂存适用静态/锁文件/Gitleaks/无资源测试；CI 全量及真实验收。保留有效测试，无数量驱动新增，临时验证合并前清理。验收 V01–V17 见 Task Spec；未验证平台权限、真实环境、GitLab Runner、Harness 等如实记录。实际分支保护及阶段晋级须经授权，不冒充已通过。无未关闭 Review BLOCKER 才可交付。
+ENG011 不在普通本地检查推断发布授权；复杂安全与设计由 Review。Gitleaks、Python 审计、npm audit、Trivy 按 ENG-02/04。新增 make engineering-check/deps-check/security-check/image-scan/build-frontend/build-backend/restart/ps/logs，build 调整为应用镜像构建；check/test/test-integration/verify 保留职责，新增 make ci、make impact、make test-engineering（SUITE 可选），CI 可拆分等价入口并汇总；make verify 保持不受影响范围限制的完整验收。Hooks 暂存适用静态/锁文件/Gitleaks/无资源测试；CI 执行常规全量静态/业务门禁及确定性影响范围/阶段专项真实验收（ENG-14/15）。保留有效测试，无数量驱动新增，临时验证合并前清理。验收 V01–V17 见 Task Spec；未验证平台权限、真实环境、GitLab Runner、Harness 等如实记录。实际分支保护及阶段晋级须经授权，不冒充已通过。无未关闭 Review BLOCKER 才可交付。
