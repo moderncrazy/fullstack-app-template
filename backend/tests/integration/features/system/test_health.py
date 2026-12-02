@@ -1,3 +1,6 @@
+import json
+from urllib.parse import parse_qs, urlsplit
+
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -40,5 +43,15 @@ def test_unexpected_failure_has_public_envelope_and_safe_service_log(monkeypatch
     assert output == capsys.readouterr().out
     assert "internal-password-example" not in output
     assert "private-value" not in output
-    assert "[REDACTED]" in output
-    assert '"exception_type":"RuntimeError"' in output
+    records = [json.loads(line) for line in output.splitlines()]
+    failures = [record for record in records if record["event"] == "unhandled_exception"]
+    requests = [record for record in records if record["event"] == "http_request"]
+    assert len(failures) == 1
+    assert failures[0]["exception_type"] == "RuntimeError"
+    assert failures[0]["level"] == "ERROR"
+    assert failures[0]["stack"]
+    assert len(requests) == 1
+    assert requests[0]["params"]["token"] == ["***"]
+    assert parse_qs(urlsplit(requests[0]["url"]).query)["token"] == ["***"]
+    assert requests[0]["status_code"] == 500
+    assert failures[0]["request_id"] == requests[0]["request_id"] == result.headers["x-request-id"]
