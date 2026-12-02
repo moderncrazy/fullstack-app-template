@@ -83,7 +83,7 @@ step 为可唯一定位的全限定自有方法名；各成功、失败分支展
 ## DEV-07 运行与交付
 服务端 JSON Lines 双写 stdout 和各自 ./logs/app.log；应用按 20 MB 或跨 UTC 日轮转 ZIP，保留 7 天。每文件单一写入者管理轮转。每个 HTTP 请求完成时统一记录一次 method、url、params、status_code、duration_ms、request_id、trace_id、span_id；基础字段 timestamp(UTC)、level、service、environment、event、message。GET/DELETE 记录 query，POST/PUT/PATCH 分别记录 query 与 JSON body（上限 64 KiB，不改变业务消费，超限/未消费/无效 JSON 记录省略原因）。普通值保留；脱敏算法、partial/full 配置、完整凭据保护、递归结构及 URL 脱敏遵循 [工程化规范](engineering.md) ENG-05。定期执行 UTC 日轮转和七天清理，归档年龄沿用原日志年龄；文件 IO 和压缩不得阻塞事件循环。内部异常堆栈只写服务端安全日志。
 浏览器 Faro、服务端 OpenTelemetry 默认开启，W3C traceparent 串联浏览器、TanStack Start、FastAPI、PostgreSQL。采集故障不得导致业务请求失败。前后端各一个多阶段 Dockerfile，锁文件安装依赖，运行阶段仅包含运行产物，非 root 运行。
-根目录 GitHub Actions 按 [工程化规范](engineering.md) ENG-14/15 执行阶段及影响范围门禁；完整 `make verify` 保留，确定性调度按 ENG-14/15 执行，规则变更、未知范围、无可靠基线及 UAT 保留全量策略。Makefile、检查器和验收脚本保持平台无关，GitLab runner 可调用相同命令。前后端独立构建与发布，破坏性契约变更需明确兼容及部署顺序。
+根目录 GitHub Actions 按 [工程化规范](engineering.md) ENG-14/15 执行阶段及影响范围门禁；完整 `make verify` 保留，确定性调度按 ENG-14/15 执行，公共调度规则变更、无可靠基线及 UAT 保留全量策略；自定义路径采用正向匹配，不单独触发全量。Makefile、检查器和验收脚本保持平台无关，GitLab runner 可调用相同命令。前后端独立构建与发布，破坏性契约变更需明确兼容及部署顺序。
 
 ## DEV-08 质量门禁
 下列是目标门禁，未列为已实现的检查不得宣称已通过。已实现范围及命令见 DEV-12。

@@ -34,7 +34,7 @@ make up
 - [测试使用说明](docs/templates/testing/usage.md)
 - [事项 01 规格](development/tasks/2026-11-30-fullstack-scaffold/spec.md)
 
-`make impact` 根据真实 Git 基线输出专项影响计划（确定性影响调度）。本地可指定 `IMPACT_STAGE=dev IMPACT_BASE=<有效祖先提交>`；缺失或不可验证基线保守全量。CI 留存计划，不以计划替代实际验证结果。`make test-engineering SUITE=logging` 单独执行专项，未指定 SUITE 时依次执行全部工程专项；`make ci` 自动执行影响计划；无可靠基线、未知变更、调度规则变更或 UAT 全量。`make verify` 仍执行全部原有检查与测试。
+`make impact` 根据真实 Git 基线输出专项影响计划（确定性影响调度）。本地可指定 `IMPACT_STAGE=dev IMPACT_BASE=<有效祖先提交>`；缺失或不可验证基线保守全量。CI 留存计划，不以计划替代实际验证结果。`make test-engineering SUITE=logging` 单独执行专项，未指定 SUITE 时依次执行全部工程专项；`make ci` 自动执行影响计划；无可靠基线、公共调度规则变更或 UAT 全量；未匹配自定义路径仅执行常规 CI。`make verify` 仍执行全部原有检查与测试。
 
 模板测试分类：后端使用 `engineering` 和 `eng_<suite>` pytest marker，真实资源继续使用 `real_resources`；前端文件组由 `scripts/ci/test-suites.yaml` 明确登记。新增工程用例同步登记归属，`make test-classification` 使用真实 pytest collection 核对标记及文件组。`make test-business` 为非真实资源业务用例独立入口；完整 `make test` 仍执行全部已有非真实资源用例，不改变 CI 覆盖。
 
@@ -42,6 +42,6 @@ GitHub CI 的 `ci-verification` 产物关联实际专项命令、执行状态、
 
 GitHub CI 的每个 Job 独立计算相同的计划，执行固定入口，并留存逐专项命令、退出码及耗时；最终 verify 重新计算计划后核对全部证据。容器专项已经执行真实数据库验收时，不重复运行 database-real。Chromium 只在容器专项需要执行时准备。
 
-影响分析的路径归属与反向依赖闭包由 `scripts/ci/impact.py` 提供；Hooks 复用登记表的直接归属，对跨端配置、API 及 DB 增加对应静态检查，保持既有语言级检查。明确归类的普通业务单元测试走常规 CI；业务实现没有明确的真实资源依赖归属时保守完整回归。
+影响分析的路径归属与反向依赖闭包由 `scripts/ci/impact.py` 提供；Hooks 复用登记表的直接归属，对跨端配置、API 及 DB 增加对应静态检查，保持既有语言级检查。业务实现及测试按实际目录职责正向归类，业务代码执行常规门禁和适用资源测试，不因被检查对象变更触发检查器自身回归。管理范围外自定义文件不追加专项；常规 CI 凭据扫描覆盖实际提交范围。
 
 工程任务按影响使用 [engineering-design](skills/engineering-design/SKILL.md) 和 [engineering-review](skills/engineering-review/SKILL.md)，Git 工作流、发布及排障见 [AGENTS](AGENTS.md) 与 [运行与部署](docs/deployment/README.md)。
