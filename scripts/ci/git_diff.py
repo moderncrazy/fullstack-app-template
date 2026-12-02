@@ -11,7 +11,7 @@ def revision(root, ref):
     if not ref or set(ref) == {"0"}:
         return None
     try:
-        return git(root, "rev-parse", "--verify", ref + "^{commit}").decode().strip()
+        return git(root, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}").decode().strip()
     except subprocess.CalledProcessError:
         return None
 

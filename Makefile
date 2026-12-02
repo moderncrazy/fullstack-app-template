@@ -37,9 +37,11 @@ dependency-audit:
 impact:
 	python3 -m scripts.ci.plan
 # Shadow rollout: always execute the complete gate, independent of the plan.
+ci: export SCAN_IMAGES = 1
 ci: security-check verify
+test-engineering: export ENGINEERING_SUITE = $(SUITE)
 test-engineering:
-	python3 -m scripts.ci.run_suite "$(SUITE)"
+	python3 -m scripts.ci.run_suite
 image-scan:
 	python3 scripts/security/audit.py images $(IMAGES)
 engineering-check: deps-check

@@ -1,4 +1,5 @@
 """Execute a registered engineering suite, never arbitrary command text."""
+import os
 import subprocess
 import sys
 
@@ -22,7 +23,7 @@ def run(name):
 
 def main():
     try:
-        run(sys.argv[1])
+        run(os.environ.get("ENGINEERING_SUITE", ""))
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         print("Engineering suite failed: " + str(exc), file=sys.stderr)
         return 1
