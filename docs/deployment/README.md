@@ -78,3 +78,5 @@ Trace 自动插桩的原始 HTTP URL/query、Header、SQL 文本及异常消息�
 GitHub CI 按 OS/架构、Dockerfile 与锁文件恢复 BuildKit 本地层缓存，前后端并行构建并加载至当前隔离 Compose 项目；Trace evidence 复用后端镜像，不单独构建。缓存只加速构建，不代表镜像已验收。浏览器二进制按 OS/架构及包含 Playwright 版本的锁文件缓存，必要系统依赖照常检查。安全工具缓存下载归档，安装前仍重新校验官方校验和；Trivy 仅缓存漏洞数据库，保留默认联网时效检查，不使用跳过更新选项。
 
 通过真实集成及镜像扫描后，CI 生成 verified-image-evidence，记录实际本地镜像 ID、源 SHA、Git Tree、平台及运行编号，不发布镜像、不产生 Registry Digest 或可跨阶段使用的独立授权。缓存缺失时从源代码重新构建。正式跨阶段复用仍须可信制品仓库、来源/完整性证明、阶段审批和实际镜像重新扫描，缺少证据继续重建。
+
+正式晋级、镜像发布和回退遵循 [发布与回退 SOP](release.md)，故障定位遵循 [故障排查 SOP](troubleshooting.md)。本地运行入口不等于正式部署授权。
