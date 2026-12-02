@@ -79,18 +79,16 @@ assert.ok(archives.some((name) =>
 assert.equal(JSON.parse(readFileSync('logs/app.log', 'utf8')).status_code, 200)
 JS
 if [ "${SCAN_IMAGES:-0}" = 1 ]; then
-    backend_image=$(compose images -q backend)
-    frontend_image=$(compose images -q frontend)
     normalize_image_id() {
         digest=${1#sha256:}
-        printf '%s\n' "$digest" | grep -Eq '^[0-9a-f]{64}
-fi
-echo 'Verified images, database recovery, browser, trace, dual logging and log rotation'
- || return 1
+        if ! printf '%s\n' "$digest" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo 'Invalid Compose image ID' >&2
+            return 1
+        fi
         printf 'sha256:%s\n' "$digest"
     }
-    backend_image=$(normalize_image_id "$backend_image")
-    frontend_image=$(normalize_image_id "$frontend_image")
+    backend_image=$(normalize_image_id "$(compose images -q backend)")
+    frontend_image=$(normalize_image_id "$(compose images -q frontend)")
     printf 'Scanning verified local images: backend=%s frontend=%s\n' "$backend_image" "$frontend_image"
     make image-scan IMAGES="$backend_image $frontend_image"
 fi

@@ -27,6 +27,11 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           version: '0.12.2'
+      - name: Validate shell entrypoint syntax
+        run: |
+          for script in scripts/security/*.sh scripts/setup/*.sh tests/e2e/*.sh; do
+            sh -n "$script"
+          done
       - run: make init
       - name: Install pinned security tools
         run: |
