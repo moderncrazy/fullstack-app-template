@@ -61,6 +61,24 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 . scripts/setup/runtime-directories.sh
 create_runtime_dirs "$VERIFY_PGDATA" "$VERIFY_BACKEND_LOGS" "$VERIFY_FRONTEND_LOGS"
+# Verify effective Compose merge before creating any container.
+compose config --format json | python3 -c '
+import json, os, sys
+from pathlib import Path
+config=json.load(sys.stdin)
+assert config["name"]==sys.argv[1]
+for name, env, target in (
+    ("db","VERIFY_PGDATA","/var/lib/postgresql/data"),
+    ("backend","VERIFY_BACKEND_LOGS","/app/logs"),
+    ("frontend","VERIFY_FRONTEND_LOGS","/app/logs"),
+):
+    service=config["services"][name]
+    mounts=[m for m in service["volumes"] if m["target"]==target]
+    assert len(mounts)==1 and mounts[0]["type"]=="bind"
+    assert Path(mounts[0]["source"]).resolve()==Path(os.environ[env]).resolve()
+    assert service.get("restart")=="no"
+    assert all(p.get("host_ip")=="127.0.0.1" for p in service["ports"])
+' "$project"
 
 run_database_checks() {
     db_container=$(compose ps -q db)

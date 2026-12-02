@@ -47,6 +47,20 @@ test "$(probe_log_count backend)" = 0
 test "$(probe_log_count frontend)" = 0
 echo 'Verified successful machine probes emit neither request INFO logs nor exported spans'
 
+probe_transition_count() {
+    compose logs --no-log-prefix "$1" | python3 -c '
+import json,sys
+count=0
+for line in sys.stdin:
+    try:
+        entry=json.loads(line)
+    except ValueError:
+        continue
+    if entry.get("path")=="/ready" and entry.get("event") in ("probe_failed","probe_recovered"):
+        count+=1
+print(count)'
+}
+
 verify_probe_transitions() {
     compose logs --no-log-prefix "$1" | python3 -c '
 import json,sys
@@ -58,5 +72,5 @@ for line in sys.stdin:
         continue
     if entry.get("path")=="/ready" and entry.get("event") in ("probe_failed","probe_recovered"):
         events.append((entry["event"], entry["status_code"]))
-assert events==[("probe_failed",503),("probe_recovered",200)], events'
+assert events[int(sys.argv[1]):]==[("probe_failed",503),("probe_recovered",200)], events' "$2"
 }

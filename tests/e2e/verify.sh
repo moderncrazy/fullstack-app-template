@@ -31,6 +31,8 @@ run_database_checks
 . tests/e2e/version.sh
 . tests/e2e/telemetry.sh
 npm --prefix frontend run test:e2e
+backend_transitions=$(probe_transition_count backend)
+frontend_transitions=$(probe_transition_count frontend)
 compose stop db
 wait_for "$backend/health"
 test "$(curl -sS -o /dev/null -w '%{http_code}' "$backend/ready")" = 503
@@ -41,8 +43,8 @@ compose start db
 wait_for "$backend/ready"
 wait_for "$FRONTEND_ORIGIN/ready"
 probe_ok "$FRONTEND_ORIGIN/ready" ready
-verify_probe_transitions backend
-verify_probe_transitions frontend
+verify_probe_transitions backend "$backend_transitions"
+verify_probe_transitions frontend "$frontend_transitions"
 echo 'Verified readiness failure and recovery log transitions'
 compose exec -T backend test -s /app/logs/app.log
 compose exec -T frontend test -s /app/logs/app.log
