@@ -68,3 +68,5 @@ ENG011 在 CI 的实际 PR 事件中检查源、目标分支和同仓库晋级�
 GitLab 应启用 merged results pipelines 并核对实际待合并树，普通 detached MR pipeline 不等价于目标分支合并后的验收；当前未连接实际 GitLab Runner，不宣称已完成该平台验收。GitHub 阶段 push 与手动运行使用独立并发组，PR 更新仅取消同 PR 旧运行。
 
 减量回归使用一次性 detached Worktree，真实提交文档变更及合成的非真实资源业务单元测试，执行真实 Hooks 与 make ci；核对执行/跳过证据及耗时。该测试不修改任务分支或实际运行数据，不代表目标分支晋级或生产验收。
+
+GitHub 影响分析直接读取实际事件中的目标基线与来源 SHA，并核对待合并提交的两个父节点；不一致时全量回归，实际 checkout 与事件 SHA 不一致时阻断。目标分支更新后须核对最新待合并树的 CI，仓库管理员应配置必须与目标分支同步（strict required checks），旧运行不能代替新合并树验收。完整容器专项的最终门禁同时校验实际镜像来源证据及扫描报告摘要。

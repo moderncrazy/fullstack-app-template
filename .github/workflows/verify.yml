@@ -243,6 +243,21 @@ jobs:
           pattern: ci-evidence-*
           merge-multiple: true
           path: ${{ runner.temp }}/ci-evidence
+      - name: Determine required image evidence
+        id: final-plan
+        run: |
+          python3 -m scripts.ci.plan > "$RUNNER_TEMP/final-plan.json"
+          python3 -c 'import json,sys; print("required="+str(json.load(open(sys.argv[1]))["suites"]["container"]["required"]).lower())' "$RUNNER_TEMP/final-plan.json" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.final-plan.outputs.required == 'true'
+        with:
+          name: verified-image-evidence
+          path: ${{ runner.temp }}/ci-evidence
+      - uses: actions/download-artifact@v4
+        if: steps.final-plan.outputs.required == 'true'
+        with:
+          name: image-security-reports
+          path: ${{ runner.temp }}/ci-evidence
       - run: python3 -m scripts.ci.execution_evidence > "$RUNNER_TEMP/ci-verification.json"
         env:
           CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence

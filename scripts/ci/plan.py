@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from scripts.ci.git_diff import change_paths
+from scripts.ci.github_context import event_context, verify_checkout
 from scripts.ci.impact import add, all_suites, path_selection, propagate
 from scripts.ci.suite_registry import load
 
@@ -58,8 +59,14 @@ def current_plan(root=ROOT, environment=None):
     if environment is None:
         environment = os.environ
     registry, entries = load(root)
-    stage, base = context(environment)
+    source_head = None
+    if environment.get("GITHUB_ACTIONS") == "true":
+        stage, base, source_head = event_context(environment)
+    else:
+        stage, base = context(environment)
     comparison = change_paths(root, base, "HEAD")
+    if environment.get("GITHUB_ACTIONS") == "true":
+        verify_checkout(root, comparison, environment, source_head)
     if environment.get("CI") != "true":
         dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=root)
         if dirty:
@@ -71,7 +78,7 @@ def current_plan(root=ROOT, environment=None):
 def main():
     try:
         print(json.dumps(current_plan(), ensure_ascii=False, indent=2))
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         print("Invalid impact plan: " + str(exc), file=sys.stderr)
         return 1
     return 0

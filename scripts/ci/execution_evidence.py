@@ -8,6 +8,8 @@ from scripts.ci.execute import GROUPS, expected_execution, fingerprint
 from scripts.ci.plan import current_plan
 from scripts.ci.quality_gate import gate_errors
 from scripts.ci.suite_registry import load
+from scripts.ci.image_evidence import git
+from scripts.ci.verified_images import reconcile_images
 
 
 def verify_item(plan, entries, suite, item):
@@ -66,7 +68,14 @@ def main():
         reports = {}
         for group in GROUPS:
             reports[group] = json.loads((directory / (group + ".json")).read_text())
-        print(json.dumps(reconcile(plan, entries, results, reports), indent=2, ensure_ascii=False))
+        evidence = reconcile(plan, entries, results, reports)
+        if os.environ.get("GITHUB_ACTIONS") == "true" and plan["suites"]["container"]["required"]:
+            images = json.loads((directory / "image-evidence.json").read_text())
+            evidence["verified_images"] = reconcile_images(
+                images, directory, plan["head"], git("rev-parse", "HEAD^{tree}"),
+                os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"],
+            )
+        print(json.dumps(evidence, indent=2, ensure_ascii=False))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print("CI reconciliation failed: " + str(exc), file=sys.stderr)
         return 1
