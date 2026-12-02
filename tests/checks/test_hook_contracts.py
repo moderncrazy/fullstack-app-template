@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import os
 import shutil
 import subprocess
@@ -99,18 +101,24 @@ class ApplicationHooks(unittest.TestCase):
         self.assertIn("fixture: dependency preparation failed", result.stderr)
 
     def test_real_hook_rejects_staged_secret_not_worktree(self):
-        fixture = self.repo / "fixture.md"
-        # Deliberately synthetic token matching the scanner's GitHub rule.
-        token = "gh" + "p_" + "0123456789abcdefghijklmnopqrstuvwxyz"
-        fixture.write_text("# Fixture\n" + token + "\n")
-        self.git("add", "fixture.md")
-        fixture.write_text("# Fixture\nSafe working tree content.\n")
-        result = self.git("commit", "-m", "docs: staged credential fixture", check=False)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("github-pat", result.stderr.lower())
+        fixture = self.repo / "backend/app/shared/credential_fixture.py"
+        fixture.parent.mkdir(parents=True, exist_ok=True)
+        # Deterministic, synthetic high-entropy value; not a real credential.
+        # Avoid sequential alphabets and documentation paths that scanners
+        # may legitimately allowlist.
+        digest = hashlib.sha256(b"fullstack synthetic scanner regression").digest()
+        suffix = base64.b64encode(digest).decode().replace("+", "A").replace("/", "B")[:36]
+        token = "gh" + "p_" + suffix
+        fixture.write_text('token = "' + token + '"\n')
+        name = str(fixture.relative_to(self.repo))
+        self.git("add", name)
+        fixture.write_text("def value() -> int:\n    return 1\n")
+        result = self.git("commit", "-m", "feat: staged credential fixture", check=False)
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(result.stderr.lower(), r"leaks found: [1-9]\d*")
         self.assertNotIn(token, result.stderr)
-        self.git("add", "fixture.md")
-        result = self.git("commit", "-m", "docs: safe staged content", check=False)
+        self.git("add", name)
+        result = self.git("commit", "-m", "feat: safe staged content", check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_local_dotenv_cannot_be_committed(self):

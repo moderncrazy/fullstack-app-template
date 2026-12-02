@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.checks.run import selected
+from scripts.checks.run import COMMANDS, selected
 
 
 class DispatchTests(unittest.TestCase):
@@ -20,8 +20,8 @@ class DispatchTests(unittest.TestCase):
 
     def test_unknown_document_path_fails_safe(self):
         tasks = selected(["docs/unknown/config.yaml"])
-        self.assertIn("api", tasks)
-        self.assertIn("checker-tests", tasks)
+        # Preserve every applicable gate; recursive Hook fixtures run in CI.
+        self.assertEqual(tasks, set(COMMANDS) - {"checker-tests"})
 
     def test_configuration_triggers_affected_checks(self):
         self.assertIn("config-backend", selected(["backend/config/application.yaml"]))
