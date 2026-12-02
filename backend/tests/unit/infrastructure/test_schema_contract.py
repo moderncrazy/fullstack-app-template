@@ -7,6 +7,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 from scripts.checks.contracts import schema_tables
 
 
+pytestmark = [pytest.mark.engineering, pytest.mark.eng_database]
+
+
 @pytest.mark.parametrize("extra", [
     "ALTER TABLE orders ADD COLUMN status text;",
     "ALTER TABLE orders DROP COLUMN id;",

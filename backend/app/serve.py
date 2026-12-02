@@ -8,6 +8,7 @@ def main() -> None:
     uvicorn.run(
         "app.main:create_app", factory=True, host=settings.app.host,
         port=settings.app.port, workers=settings.app.workers, access_log=False,
+        timeout_graceful_shutdown=20,
     )
 
 

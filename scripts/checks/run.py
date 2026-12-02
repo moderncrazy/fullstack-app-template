@@ -13,6 +13,9 @@ PYTHON = sys.executable
 
 COMMANDS = {
     "docs": [PYTHON, "scripts/checks/documents.py"],
+    "engineering-static": ["backend/.venv/bin/python", "scripts/checks/engineering.py"],
+    "toolchain": ["backend/.venv/bin/python", "scripts/checks/toolchain.py"],
+    "dependency-lock": ["uv", "lock", "--check", "--offline"],
     "wiki": ["backend/.venv/bin/python", "scripts/checks/wiki.py"],
     "wiki-tests": ["backend/.venv/bin/python", "-m", "unittest", "discover", "-s", "tests/wiki", "-v"],
     "python-rules": [PYTHON, "scripts/checks/python_rules.py"],
@@ -36,37 +39,17 @@ COMMANDS = {
     "backend-tests": [".venv/bin/python", "-m", "pytest", "-q"],
     "frontend-tests": ["npm", "--prefix", "frontend", "test"],
 }
-STATIC = tuple(task for task in COMMANDS if task not in ("backend-tests", "frontend-tests"))
+HOOK_ONLY = {"engineering-static", "toolchain", "dependency-lock"}
+STATIC = tuple(task for task in COMMANDS if task not in HOOK_ONLY | {"backend-tests", "frontend-tests"})
 TESTS = ("backend-tests", "frontend-tests")
 BACKEND = {"wiki", "chains", "python-rules", "python-tests", "python-dependencies", "python-types", "config-python", "config-backend", "api", "schema", "backend-tests"}
 FRONTEND = {"wiki", "chains", "api", "typescript-rules", "typescript-tests", "typescript-dependencies", "config-frontend", "config-typescript", "types-generated", "frontend-types", "frontend-tests"}
 
 
 def selected(paths: list[str]) -> set[str]:
-    tasks: set[str] = set()
-    for path in paths:
-        if path.startswith("docs/requirements/"):
-            tasks.update({"docs", "wiki", "chains"})
-            continue
-        if path.endswith(".md"):
-            tasks.add("docs")
-            if path.startswith("development/tasks/") and path.endswith("/spec.md"):
-                tasks.add("wiki")
-            continue
-        if path.startswith("backend/"):
-            tasks.update(BACKEND)
-            if not path.startswith("backend/tests/"):
-                tasks.update({"types-generated", "frontend-types"})
-        elif path.startswith("frontend/"):
-            tasks.update(FRONTEND)
-        elif path.startswith("docs/design/api/"):
-            tasks.update(BACKEND | FRONTEND)
-        elif path.startswith("docs/design/database/"):
-            tasks.update(BACKEND)
-        else:
-            # Unknown paths fail safe by running every registered check.
-            tasks.update(COMMANDS)
-    return tasks
+    # This function executes only inside the staged snapshot for real hooks.
+    from scripts.ci.impact import selected_hook_tasks
+    return selected_hook_tasks(paths, COMMANDS, BACKEND, FRONTEND, ROOT)
 
 
 def run(tasks: set[str], root: Path, documents: list[str] | None = None) -> None:
@@ -74,9 +57,9 @@ def run(tasks: set[str], root: Path, documents: list[str] | None = None) -> None
         if task not in tasks:
             continue
         cwd = root
-        if task in {"backend-tests", "python-types"}:
+        if task in {"backend-tests", "python-types", "dependency-lock"}:
             cwd = root / "backend"
-        # Always scan document links globally, including incoming links to deleted pages.
+        # Scan all managed document links, including references to deleted targets.
         print(f"[checks] {task}", flush=True)
         subprocess.run(command, cwd=cwd, check=True)
 
@@ -91,7 +74,7 @@ def matches(snapshot: Path, paths: list[str]) -> bool:
 
 
 def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
-    if tasks & {"api", "schema", "config-backend", "backend-tests", "python-types", "chains", "wiki", "wiki-tests", "api-tests"}:
+    if tasks & {"api", "schema", "config-backend", "backend-tests", "python-types", "chains", "wiki", "wiki-tests", "api-tests", "engineering-static", "toolchain", "dependency-lock"}:
         target = snapshot / "backend/.venv"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: backend/.venv")
@@ -135,18 +118,30 @@ def snapshot_environment(paths: list[str]) -> dict[str, str]:
 def staged() -> None:
     reject_tracked_dotenv()
     paths = [os.fsdecode(path) for path in git("diff", "--cached", "--no-renames", "--name-only", "-z").split(b"\0") if path]
-    tasks = selected(paths)
-    if not tasks:
+    if not paths:
         return
     tree = git("write-tree").decode().strip()
+    subprocess.run(["gitleaks", "git", "--staged", "--redact=100", "--no-banner", "."], cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(prefix="fullstack-index-") as directory:
         snapshot = Path(directory)
         git("checkout-index", "--all", "--force", f"--prefix={snapshot}/")
         if tree != git("write-tree").decode().strip():
             raise RuntimeError("Git index changed while the proposed commit was being read")
+        environment = snapshot_environment(paths)
+        environment.pop("GITHUB_EVENT_NAME", None)
+        environment.pop("GITHUB_EVENT_PATH", None)
+        environment.pop("GITLAB_CI", None)
+        plan = subprocess.check_output(
+            [PYTHON, "-m", "scripts.checks.run", "plan", json.dumps(paths)],
+            cwd=snapshot, env=environment, text=True,
+        )
+        tasks = set(json.loads(plan))
+        # A managed document may reference any file, including unmanaged
+        # auxiliary data. Renames are represented as deletion plus addition.
+        if git("diff", "--cached", "--no-renames", "--diff-filter=D", "--name-only", "-z"):
+            tasks.add("docs")
         prepare_dependencies(snapshot, tasks)
         documents = [path for path in paths if path.endswith(".md")]
-        environment = snapshot_environment(paths)
         subprocess.run(
             [PYTHON, "scripts/checks/run.py", "snapshot", ",".join(sorted(tasks)), *documents],
             cwd=snapshot, check=True, env=environment,
@@ -171,6 +166,8 @@ if __name__ == "__main__":
     try:
         if mode == "staged":
             staged()
+        elif mode == "plan":
+            print(json.dumps(sorted(selected(json.loads(sys.argv[2])))))
         elif mode == "snapshot":
             run(set(sys.argv[2].split(",")), ROOT, sys.argv[3:])
         elif mode == "message":
@@ -182,6 +179,11 @@ if __name__ == "__main__":
             run({"api", "types-generated", "frontend-types", "typescript-dependencies"}, ROOT)
         elif mode == "wiki":
             run({"wiki"}, ROOT)
+        elif mode == "static-quality":
+            reject_tracked_dotenv()
+            run(set(STATIC) - {"checker-tests", "wiki-tests", "api-tests"}, ROOT)
+        elif mode == "checker-regression":
+            run({"checker-tests", "wiki-tests", "api-tests"}, ROOT)
         elif mode == "test":
             run(set(TESTS), ROOT)
         elif mode == "test-check":

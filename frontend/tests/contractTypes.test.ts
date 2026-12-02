@@ -19,7 +19,7 @@ function compileFixture(options: OptionsFor<Fixture>, media: MediaFor<Fixture>):
 function typeRegressions(): void {
   const health: ContractOptions<'/health', 'get'> = transport
   const method: MethodFor<'/health'> = 'get'
-  const result: ApiData<'/health', 'get'> = { status: 'ok' }
+  const result: ApiData<'/health', 'get'> = { status: 'healthy' }
   void health
   void method
   void result

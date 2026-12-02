@@ -44,4 +44,4 @@ TEST001–TEST007 按现有可识别 AST、框架导入及常见形式诊断。�
 
 覆盖率仅按需分析：backend/coverage/index.html 与 frontend/coverage/index.html 为本地报告，产物忽略。后端不含真实资源测试；前端 V8 报告仅 Vitest 执行数据，不含原有 Node Test Runner、Playwright，也不是完整前端覆盖率。报告不决定新增测试，不设置阻断阈值，不进入常规 CI。
 
-Hooks 对暂存快照按变更调度，Wiki/代码变更检查适用引用；不启动资源、浏览器、镜像或覆盖率。PR/main 完整 make verify。Verification 记录实际结果、必要红绿证据、Review、永久测试增删理由及未验证范围。
+Hooks 对暂存快照按变更调度，Wiki/代码变更检查适用引用；不启动资源、浏览器、镜像或覆盖率。四阶段 PR/分支 CI 按工程规范 ENG-14/15 执行常规全量静态/业务门禁及确定性专项；Test → UAT 全量工程验收，make verify 始终完整。事项07新调度器验收前沿用现有完整 CI。目标入口 make impact、make ci、make test-engineering（SUITE 可选），具体实现以事项07 Verification 为准。Verification 记录实际结果、必要红绿证据、Review、永久测试增删理由及未验证范围。

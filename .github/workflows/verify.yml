@@ -1,15 +1,69 @@
 name: Verify scaffold
 on:
   push:
-    branches: [main]
+    branches: [dev, test, uat, main]
   pull_request:
+    branches: [dev, test, uat, main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# All jobs run; each fixed dispatcher executes the required suites from the same Git plan.
+env:
+  IMPACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+  WIKI_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
 jobs:
-  verify:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      WIKI_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: backend/.python-version
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: '0.12.2'
+      - name: Validate shell entrypoint syntax
+        run: |
+          for script in scripts/security/*.sh scripts/setup/*.sh tests/e2e/*.sh; do
+            sh -n "$script" || exit 1
+          done
+      - run: make init
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/security-downloads
+          key: security-downloads-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/setup/install-security-tools.sh') }}
+      - name: Install pinned security tools
+        run: |
+          SECURITY_DOWNLOAD_CACHE="$RUNNER_TEMP/security-downloads" sh scripts/setup/install-security-tools.sh "$RUNNER_TEMP/security-tools"
+          echo "$RUNNER_TEMP/security-tools" >> "$GITHUB_PATH"
+      - run: python3 -m scripts.ci.execute quality
+        env:
+          CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-evidence-quality
+          overwrite: true
+          path: ${{ runner.temp }}/ci-evidence/quality.json
+          if-no-files-found: error
+          retention-days: 7
+  application:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -18,17 +72,200 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
-          node-version: '24'
+          node-version-file: frontend/.node-version
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - uses: actions/setup-python@v6
         with:
-          python-version: '3.12'
+          python-version-file: backend/.python-version
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           version: '0.12.2'
       - run: make init
-      - run: npm --prefix frontend exec -- playwright install --with-deps chromium
-      - run: make verify
+      - run: python3 -m scripts.ci.execute application
         env:
-          WIKI_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-evidence-application
+          overwrite: true
+          path: ${{ runner.temp }}/ci-evidence/application.json
+          if-no-files-found: error
+          retention-days: 7
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: backend/.python-version
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: '0.12.2'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/security-downloads
+          key: security-downloads-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/setup/install-security-tools.sh') }}
+      - name: Install pinned security tools
+        run: |
+          SECURITY_DOWNLOAD_CACHE="$RUNNER_TEMP/security-downloads" sh scripts/setup/install-security-tools.sh "$RUNNER_TEMP/security-tools"
+          echo "$RUNNER_TEMP/security-tools" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/trivy-cache/db
+          key: trivy-db-dependencies-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/setup/install-security-tools.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: trivy-db-dependencies-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/setup/install-security-tools.sh') }}-
+      - run: python3 -m scripts.ci.execute security
+        env:
+          TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
+          CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-evidence-security
+          overwrite: true
+          path: ${{ runner.temp }}/ci-evidence/security.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-security-reports
+          path: .security-reports/*.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: backend/.python-version
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: '0.12.2'
+      - run: make init
+      - name: Determine container preparation requirements
+        id: container-plan
+        run: |
+          python3 -m scripts.ci.plan > "$RUNNER_TEMP/container-plan.json"
+          python3 -c 'import json,sys; print("required="+str(json.load(open(sys.argv[1]))["suites"]["container"]["required"]).lower())' "$RUNNER_TEMP/container-plan.json" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+        if: steps.container-plan.outputs.required == 'true'
+      - uses: actions/cache@v4
+        if: steps.container-plan.outputs.required == 'true'
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('frontend/package-lock.json') }}
+      - uses: actions/cache@v4
+        if: steps.container-plan.outputs.required == 'true'
+        with:
+          path: ${{ runner.temp }}/buildkit-cache
+          key: buildkit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/Dockerfile', 'frontend/Dockerfile', 'backend/uv.lock', 'frontend/package-lock.json', '.dockerignore') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: buildkit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/Dockerfile', 'frontend/Dockerfile', 'backend/uv.lock', 'frontend/package-lock.json', '.dockerignore') }}-
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/security-downloads
+          key: security-downloads-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/setup/install-security-tools.sh') }}
+      - name: Install pinned security tools
+        run: |
+          SECURITY_DOWNLOAD_CACHE="$RUNNER_TEMP/security-downloads" sh scripts/setup/install-security-tools.sh "$RUNNER_TEMP/security-tools"
+          echo "$RUNNER_TEMP/security-tools" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        if: steps.container-plan.outputs.required == 'true'
+        with:
+          path: ${{ runner.temp }}/trivy-cache/db
+          key: trivy-db-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/setup/install-security-tools.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: trivy-db-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/setup/install-security-tools.sh') }}-
+      - run: python3 -m scripts.ci.execute integration
+        env:
+          TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
+          CI_BUILD_CACHE_DIR: ${{ runner.temp }}/buildkit-cache
+          IMAGE_EVIDENCE_FILE: ${{ runner.temp }}/image-evidence.json
+          CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-evidence-integration
+          overwrite: true
+          path: ${{ runner.temp }}/ci-evidence/integration.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: steps.container-plan.outputs.required == 'true' && success()
+        with:
+          name: verified-image-evidence
+          path: ${{ runner.temp }}/image-evidence.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-security-reports
+          path: .security-reports/*.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+  verify:
+    # Preserve the required check name; failures/skips/cancellations cannot pass.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    needs: [quality, application, security, integration]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: python3 scripts/ci/quality_gate.py
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ci-evidence-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/ci-evidence
+      - name: Determine required image evidence
+        id: final-plan
+        run: |
+          python3 -m scripts.ci.plan > "$RUNNER_TEMP/final-plan.json"
+          python3 -c 'import json,sys; print("required="+str(json.load(open(sys.argv[1]))["suites"]["container"]["required"]).lower())' "$RUNNER_TEMP/final-plan.json" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.final-plan.outputs.required == 'true'
+        with:
+          name: verified-image-evidence
+          path: ${{ runner.temp }}/ci-evidence
+      - uses: actions/download-artifact@v4
+        if: steps.final-plan.outputs.required == 'true'
+        with:
+          name: image-security-reports
+          path: ${{ runner.temp }}/ci-evidence
+      - run: python3 -m scripts.ci.execution_evidence > "$RUNNER_TEMP/ci-verification.json"
+        env:
+          CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence
+          NEEDS_JSON: ${{ toJSON(needs) }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-verification
+          overwrite: true
+          path: ${{ runner.temp }}/ci-verification.json
+          if-no-files-found: error
+          retention-days: 7

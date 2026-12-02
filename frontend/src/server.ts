@@ -1,12 +1,15 @@
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry'
 import { context, propagation, SpanKind, trace } from '@opentelemetry/api'
 import { randomUUID } from 'node:crypto'
-import { logEvent, safeStack, startLogMaintenance } from './infrastructure/logging/requestLog.server'
+import { logEvent, logRequest, safeStack } from './infrastructure/logging/requestLog.server'
 import { captureBody, redactUrl } from './infrastructure/logging/parameters.server'
 import { requestHttp } from './infrastructure/http/client'
 import { unexpectedErrorResponse } from './infrastructure/http/responses'
 import { getServerSettings, publicSettings } from './infrastructure/config/settings.server'
-import { proxyReadiness } from './features/system/index.server'
+import { proxyReadiness, probeBackendReadiness } from './features/system/index.server'
+
+import { isProbeRequest, healthResponse, finishProbe } from './infrastructure/probes.server'
+import { versionResponse } from './infrastructure/buildInfo.server'
 
 const tracer = trace.getTracer('frontend-server')
 function telemetryEnabled() {
@@ -46,21 +49,27 @@ async function forwardFaro(request: Request): Promise<Response> {
 export default createServerEntry({
   /**
    * @flow
+   *   branch machine_probe
+   *     step frontend.infrastructure.probes.server.isProbeRequest
+   *     branch health
+   *       step frontend.infrastructure.probes.server.healthResponse
+   *       result HTTP 200
+   *     branch readiness
+   *       step frontend.features.system.api.statusProxy.server.probeBackendReadiness
+   *         boundary GET /ready
+   *       result HTTP 200 or 503
+   *     step frontend.infrastructure.probes.server.finishProbe
+   *       step frontend.infrastructure.logging.requestLog.server.logEvent
+   *     result Probe response without regular request log or span
    *   step frontend.infrastructure.config.settings.server.getServerSettings
-   *   step frontend.infrastructure.logging.requestLog.server.startLogMaintenance
-   *     step frontend.infrastructure.logging.requestLog.server.maintainLogs
-   *       step frontend.infrastructure.logging.requestLog.server.enqueue
-   *         step frontend.infrastructure.logging.requestLog.server.maintainAndWrite
-   *           step frontend.infrastructure.logging.requestLog.server.rotate
-   *             step frontend.infrastructure.config.settings.server.getServerSettings
-   *           step frontend.infrastructure.logging.requestLog.server.prune
-   *         step frontend.infrastructure.logging.requestLog.server.reportFailure
-   *     boundary Node timer schedules periodic maintenance
    *   step frontend.infrastructure.logging.parameters.server.redactUrl
-   *     step frontend.infrastructure.logging.parameters.server.isSensitive
+   *     step frontend.infrastructure.logging.parameters.server.maskMode
    *       step frontend.infrastructure.logging.parameters.server.normalize
-   *       step frontend.infrastructure.logging.parameters.server.matches
+   *       step frontend.infrastructure.logging.parameters.server.matchesFull
    *         step frontend.infrastructure.logging.parameters.server.normalize
+   *       step frontend.infrastructure.logging.parameters.server.matchesPartial
+   *         step frontend.infrastructure.logging.parameters.server.normalize
+   *     step frontend.infrastructure.logging.parameters.server.maskText
    *   step frontend.infrastructure.logging.parameters.server.captureBody
    *     boundary Request and TransformStream
    *   boundary OpenTelemetry server span
@@ -71,12 +80,17 @@ export default createServerEntry({
    *           step frontend.infrastructure.config.settings.server.getServerSettings
    *           step frontend.infrastructure.http.contractClient.requestContract
    *             step frontend.infrastructure.http.client.requestHttp
-   *               boundary GET /ready
+   *               boundary GET /api/v1/system/status
    *           branch response_received
    *             result HTTP 200, 503 or backend error
    *           branch upstream_failure
    *             step frontend.infrastructure.http.responses.apiError
    *             result HTTP 502
+   *     branch version_GET
+   *       step frontend.infrastructure.buildInfo.server.versionResponse
+   *         step frontend.infrastructure.buildInfo.server.readBuildInfo
+   *           boundary Read immutable build metadata or local package manifest
+   *       result HTTP 200
    *     branch telemetry_GET
    *       step frontend.infrastructure.config.settings.server.publicSettings
    *       result telemetry configuration
@@ -101,7 +115,9 @@ export default createServerEntry({
    *     branch unexpected_error
    *       step frontend.infrastructure.logging.requestLog.server.safeStack
    *       step frontend.infrastructure.logging.requestLog.server.logEvent
-   *         step frontend.infrastructure.logging.requestLog.server.enqueue
+   *         step frontend.infrastructure.logging.parameters.server.redactFields
+   *         step frontend.infrastructure.logging.requestLog.server.emit
+   *           step frontend.infrastructure.logging.requestLog.server.enqueue
    *       step frontend.infrastructure.http.responses.unexpectedErrorResponse
    *         step frontend.infrastructure.http.responses.apiError
    *       result HTTP 500 (JSON API) or SSR failure
@@ -118,34 +134,41 @@ export default createServerEntry({
    *       step frontend.infrastructure.logging.parameters.server.capturedParameters
    *         step frontend.infrastructure.logging.parameters.server.redact
    *           step frontend.infrastructure.logging.parameters.server.redactItem
-   *           step frontend.infrastructure.logging.parameters.server.isSensitive
-   *             step frontend.infrastructure.logging.parameters.server.normalize
+   *           step frontend.infrastructure.logging.parameters.server.redactFields
+   *             step frontend.infrastructure.logging.parameters.server.maskMode
+   *               step frontend.infrastructure.logging.parameters.server.normalize
+   *           step frontend.infrastructure.logging.parameters.server.maskText
    *       result redacted body or omission reason
-   *     step frontend.infrastructure.logging.requestLog.server.logEvent
+   *     step frontend.infrastructure.logging.requestLog.server.logRequest
    *       step frontend.infrastructure.config.settings.server.getServerSettings
-   *       step frontend.infrastructure.logging.requestLog.server.enqueue
-   *         step frontend.infrastructure.logging.requestLog.server.maintainAndWrite
-   *           step frontend.infrastructure.config.settings.server.getServerSettings
-   *           step frontend.infrastructure.logging.requestLog.server.rotate
+   *       step frontend.infrastructure.logging.parameters.server.redactFields
+   *       step frontend.infrastructure.logging.requestLog.server.emit
+   *         step frontend.infrastructure.logging.requestLog.server.enqueue
+   *           step frontend.infrastructure.logging.requestLog.server.maintainAndWrite
    *             step frontend.infrastructure.config.settings.server.getServerSettings
-   *             step frontend.infrastructure.logging.requestLog.server.isMissing
-   *             step frontend.infrastructure.logging.requestLog.server.compress
-   *               step frontend.infrastructure.logging.requestLog.server.archive
-   *                 boundary ZIP compression
-   *                 step frontend.infrastructure.logging.requestLog.server.completed
-   *             step frontend.infrastructure.logging.requestLog.server.ignoreMissing
+   *             step frontend.infrastructure.logging.requestLog.server.rotate
+   *               step frontend.infrastructure.config.settings.server.getServerSettings
    *               step frontend.infrastructure.logging.requestLog.server.isMissing
-   *           step frontend.infrastructure.logging.requestLog.server.prune
+   *               step frontend.infrastructure.logging.requestLog.server.compress
+   *                 step frontend.infrastructure.logging.requestLog.server.archive
+   *                   boundary ZIP compression
+   *                   step frontend.infrastructure.logging.requestLog.server.completed
+   *               step frontend.infrastructure.logging.requestLog.server.ignoreMissing
+   *                 step frontend.infrastructure.logging.requestLog.server.isMissing
+   *             step frontend.infrastructure.logging.requestLog.server.prune
+   *               step frontend.infrastructure.config.settings.server.getServerSettings
+   *             boundary filesystem append
+   *           step frontend.infrastructure.logging.requestLog.server.reportFailure
    *             step frontend.infrastructure.config.settings.server.getServerSettings
-   *           boundary filesystem append
-   *         step frontend.infrastructure.logging.requestLog.server.reportFailure
-   *           step frontend.infrastructure.config.settings.server.getServerSettings
    *   result HTTP response and request ID
    */
   async fetch(request, options) {
     const settings = getServerSettings()
-    startLogMaintenance()
     const url = new URL(request.url)
+    if (isProbeRequest(request)) {
+      if (url.pathname === '/health') return finishProbe(url.pathname, healthResponse())
+      return finishProbe(url.pathname, await probeBackendReadiness())
+    }
     const metadata = redactUrl(url, settings.logging)
     const captured = captureBody(request, metadata.params, settings.logging)
     const parent = propagation.extract(context.active(), Object.fromEntries(request.headers))
@@ -158,6 +181,8 @@ export default createServerEntry({
       try {
         if (url.pathname === '/api/status' && request.method === 'GET') {
           response = await proxyReadiness()
+        } else if (url.pathname === '/version' && request.method === 'GET') {
+          response = versionResponse()
         } else if (url.pathname === '/api/telemetry' && request.method === 'GET') {
           response = Response.json(publicSettings(settings), { headers: { 'cache-control': 'no-store' } })
         } else if (url.pathname === '/faro' && request.method === 'POST') {
@@ -176,8 +201,8 @@ export default createServerEntry({
       const spanContext = span.spanContext()
       span.setAttribute('http.response.status_code', response.status)
       span.end()
-      await logEvent('http_request', 'Request completed', {
-        url: metadata.url, params: captured.parameters(), method: request.method, status_code: response.status,
+      await logRequest(metadata.url, captured.parameters(), {
+        method: request.method, status_code: response.status,
         duration_ms: Math.round(performance.now() - start), request_id: headers.get('x-request-id'),
         trace_id: spanContext.traceId, span_id: spanContext.spanId,
       })

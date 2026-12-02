@@ -38,8 +38,23 @@ class DatabaseSettings(ConfigModel):
         return value
 
 
+class SensitiveFields(ConfigModel):
+    partial: tuple[str, ...]
+    full: tuple[str, ...]
+
+    @field_validator("partial", "full")
+    @classmethod
+    def valid_names(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        if any(not name.strip().replace("_", "").replace("-", "") for name in value):
+            raise ValueError("sensitive_fields must contain nonempty names")
+        return value
+
+
+LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+
+
 class LoggingSettings(ConfigModel):
-    level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+    level: LogLevel
     directory: str = Field(min_length=1)
     filename: str = Field(pattern=r"^[A-Za-z0-9_-]+\.log$")
     stdout_enabled: StrictBool
@@ -48,14 +63,12 @@ class LoggingSettings(ConfigModel):
     retention_days: StrictInt = Field(ge=1)
     maintenance_interval_seconds: StrictInt = Field(ge=1)
     max_request_body_bytes: StrictInt = Field(ge=1, le=10_485_760)
-    sensitive_fields: tuple[str, ...]
+    sensitive_fields: SensitiveFields
 
     @model_validator(mode="after")
     def validate_outputs(self) -> "LoggingSettings":
         if not self.stdout_enabled and not self.file_enabled:
             raise ValueError("at least one logging output is required")
-        if not self.sensitive_fields or any(not field.strip() for field in self.sensitive_fields):
-            raise ValueError("sensitive_fields must contain nonempty names")
         return self
 
 
