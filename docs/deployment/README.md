@@ -52,3 +52,5 @@ make verify
 ```
 
 Linux runner 如缺少 Chromium 系统依赖，可执行 `npm --prefix frontend exec -- playwright install --with-deps chromium`。验收使用独立 Compose 项目和临时数据卷，结束后清理。Podman 可通过 `DOCKER_BUILDKIT=0 make verify COMPOSE='podman compose'` 使用。GitLab runner 配齐相同的 Node、Python、uv、Chromium 和容器工具后，可复用这些 Make 目标。
+
+Trace 自动插桩的原始 HTTP URL/query、Header、SQL 文本及异常消息不作为后端导出字段；OTLP 导出前保留稳定路由、方法、状态、DB 类型/操作与安全异常类型，Trace/Span/Parent ID 及采样关系不变。浏览器 Faro 发送前剥离页面 URL 的 query/fragment。手工 Span 使用固定语义名称，禁止用户输入或凭据作为名称；最终隐私验证以真实接收端证据为准，不将日志脱敏等同于 Trace 脱敏。
