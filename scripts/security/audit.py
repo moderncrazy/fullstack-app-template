@@ -87,11 +87,26 @@ def trivy_counts(data):
     return counts
 
 
+def critical_details(name, data):
+    for target in data["Results"]:
+        for finding in target.get("Vulnerabilities") or []:
+            if finding.get("Severity") != "CRITICAL":
+                continue
+            values = [str(finding.get(key) or "-") for key in
+                      ("VulnerabilityID", "PkgName", "InstalledVersion", "FixedVersion", "Status")]
+            # Only scanner vulnerability identifiers and package metadata, never raw report or URLs.
+            safe = [re.sub(r"[^a-zA-Z0-9._:+@/~-]", "?", value)[:200] for value in values]
+            print(f"BLOCKER: {name} ID/package/installed/fixed/status: " + " | ".join(safe),
+                  file=sys.stderr)
+
+
 def trivy_scan(name, mode, target, extra):
     command = ["trivy", mode, "--scanners", "vuln", "--format", "json",
                "--list-all-pkgs", "--exit-code", "0", *extra, target]
     data, _ = report(command, name, ROOT, {0})
     counts = trivy_counts(data)
+    if counts.get("critical", 0):
+        critical_details(name, data)
     if mode == "fs":
         uv_results = [item for item in data["Results"] if item.get("Type") == "uv"]
         if not uv_results or not any(item.get("Packages") for item in uv_results):

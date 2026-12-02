@@ -60,7 +60,7 @@ SIGTERM/SIGINT 停接新请求、等待在途请求、停止后台任务、关�
 
 ## ENG-09 镜像（Q9）
 
-每端一个独立多阶段 Dockerfile，根构建上下文、.dockerignore 排除 .env、数据目录、日志、测试报告/覆盖率、依赖缓存等。Node 24 bookworm slim、Python 3.12 slim、PG17 alpine、明确 uv/Alloy 版本；不强制 Digest pin、多架构发布、Alpine/Distroless 迁移。默认 CI amd64，arm64 按需构建并实际验证。锁定依赖层优先复制，BuildKit 下载及层缓存，源码变更不无故重装，缓存不替代检查。运行阶段仅实际产物/生产依赖/YAML/静态资源，不含测试、开发依赖、Git、Wiki/Spec/Skills、真实 .env、历史日志、SQL 交付物。创建空 /app/logs、非 root（前端现 UID1000、后端10001）、Exec Form、/app、默认端口3000/8000、运行时配置、SIGTERM；探针由编排提供。镜像安全见 ENG-02/04，体积异常仅预警，不设固定上限。宿主机挂载目录权限由准备流程管理，不能靠 chmod777 或 root 应用解决。保留两端独立镜像及构建来源。
+每端一个独立多阶段 Dockerfile，根构建上下文、.dockerignore 排除 .env、数据目录、日志、测试报告/覆盖率、依赖缓存等。Node 24 trixie slim（Debian 13，基于事项07实际安全扫描调整，Node 主版本不变）、Python 3.12 slim、PG17 alpine、明确 uv/Alloy 版本；不强制 Digest pin、多架构发布、Alpine/Distroless 迁移。默认 CI amd64，arm64 按需构建并实际验证。锁定依赖层优先复制，BuildKit 下载及层缓存，源码变更不无故重装，缓存不替代检查。运行阶段仅实际产物/生产依赖/YAML/静态资源，不含测试、开发依赖、Git、Wiki/Spec/Skills、真实 .env、历史日志、SQL 交付物。创建空 /app/logs、非 root（前端现 UID1000、后端10001）、Exec Form、/app、默认端口3000/8000、运行时配置、SIGTERM；探针由编排提供。镜像安全见 ENG-02/04，体积异常仅预警，不设固定上限。宿主机挂载目录权限由准备流程管理，不能靠 chmod777 或 root 应用解决。保留两端独立镜像及构建来源。
 
 ## ENG-10 Compose（Q10）
 
