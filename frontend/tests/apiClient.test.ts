@@ -3,10 +3,11 @@ import test from 'node:test'
 import { ApiError, ApiTransportError, parseEnvelope } from '../src/infrastructure/http/apiErrors.ts'
 import { serializeQuery } from '../src/infrastructure/http/query.ts'
 import { callApi, requestContract } from '../src/infrastructure/http/contractClient.ts'
+import type { ApiData } from '../src/infrastructure/http/contractTypes'
 
-function statusData(value: unknown): { status: 'ok' | 'ready' } {
+function statusData(value: unknown): ApiData<'/ready', 'get'> {
   if (typeof value !== 'object' || value === null || !('status' in value)) throw new Error('invalid status')
-  if (value.status === 'ok' || value.status === 'ready') return { status: value.status }
+  if (value.status === 'healthy' || value.status === 'ready') return { status: value.status }
   throw new Error('invalid status')
 }
 
