@@ -146,7 +146,7 @@ Wiki 确定性结构、索引、模块映射及引用门禁见 [需求规范](re
 
 ## DEV-13 Git Hooks
 
-`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行文档结构及全局链接检查，Wiki 文档变更额外校验全量当前 Wiki、链路知识引用及正式测试 AC 引用；新增或修改 Spec 校验其当前知识及 AC 引用，未修改的历史 Spec 不重新要求当前链接有效，代码、测试和契约运行受影响的规则与无真实资源正式测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。GitHub Actions 独立执行常规质量门禁及 ENG-14/15 的确定性专项调度，完整验收入口始终保留。
+`make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行受管理文档结构及链接检查，Wiki 文档变更额外校验全量当前 Wiki、链路知识引用及正式测试 AC 引用；新增或修改 Spec 校验其当前知识及 AC 引用，未修改的历史 Spec 不重新要求当前链接有效，代码、测试和契约运行受影响的规则与无真实资源正式测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。DOC 仅管理模板定义的 README.md/AGENTS.md（根及前后端）、docs/standards、docs/requirements、docs/design、docs/deployment、docs/templates、development/tasks、skills 下适用 Markdown：DOC001 一级标题，DOC002 适用 Task 文档章节，DOC003 当前受管理文档相对链接目标存在性（保留历史 Task 链接策略）。自定义目录及资料不强制文档格式，不设仓库目录白名单；受管理文档引用任何自定义目标时仍校验目标存在，删除或重命名文件触发受管理文档链接复核（不检查自定义目标内容、不追加无关工程专项）。GitHub Actions 独立执行常规质量门禁及 ENG-14/15 的确定性专项调度，完整验收入口始终保留。
 
 先独立提交 spec.md，再按适用的 api-design/database-design 和只读设计审查维护目标契约，按 test-design 决策进入适用 TDD 或其他验证并提交契约、代码及必要的永久测试，执行 test-review 后记录 verification.md。数据库结构或 Seed 变更先设计，DAO/Repository/事务变更执行实现审查；不需要为仅 Repository 改动提供增量 SQL。Hooks 的调度依据是提交内容，数据库相关 Hooks 不启动真实 PG 或执行任务 SQL；真实初始化、Seed 和增量/回退在 make verify 隔离环境执行。
 
