@@ -8,6 +8,9 @@ ARG SOURCE_COMMIT=unknown
 RUN node -e 'const fs=require("node:fs"); const sha=process.argv[1]; if (!/^(?:[0-9a-f]{40}|unknown)$/.test(sha)) throw Error("invalid build commit"); const {version}=JSON.parse(fs.readFileSync("package.json","utf8")); fs.writeFileSync("build-info.json",JSON.stringify({service:"frontend",version,commit_sha:sha}))' "$SOURCE_COMMIT"
 
 FROM node:24-trixie-slim AS runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade libzstd1 \
+    && rm -rf /var/lib/apt/lists/*
 ARG SOURCE_COMMIT=unknown
 LABEL org.opencontainers.image.revision=$SOURCE_COMMIT
 WORKDIR /app
@@ -18,7 +21,8 @@ COPY --from=build /app/node_modules ./node_modules
 COPY frontend/instrumentation.mjs ./
 COPY frontend/config ./config
 COPY frontend/src/infrastructure/config ./src/infrastructure/config
-RUN mkdir logs && chown node:node logs
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+    && mkdir logs && chown node:node logs
 USER node
 EXPOSE 3000
 CMD ["node", "--import", "./instrumentation.mjs", ".output/server/index.mjs"]

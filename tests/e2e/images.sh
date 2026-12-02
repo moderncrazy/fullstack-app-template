@@ -33,6 +33,9 @@
                     test ! -e /app/node_modules/@playwright/test
                     test ! -e /app/node_modules/vitest
                     test ! -e /app/package-lock.json
+                    test ! -e /usr/local/lib/node_modules/npm
+                    test ! -e /usr/local/bin/npm
+                    test ! -e /usr/local/bin/npx
                     ;;
                 *) exit 1 ;;
             esac

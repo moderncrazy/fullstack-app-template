@@ -9,6 +9,9 @@ ARG SOURCE_COMMIT=unknown
 RUN python -c 'import json, re, sys, tomllib; from pathlib import Path; sha=sys.argv[1]; assert re.fullmatch(r"(?:[0-9a-f]{40}|unknown)", sha); version=tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]; Path("build-info.json").write_text(json.dumps(dict(service="backend", version=version, commit_sha=sha)))' "$SOURCE_COMMIT"
 
 FROM python:3.12-slim AS runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade libzstd1 \
+    && rm -rf /var/lib/apt/lists/*
 ARG SOURCE_COMMIT=unknown
 LABEL org.opencontainers.image.revision=$SOURCE_COMMIT
 WORKDIR /app

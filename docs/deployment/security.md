@@ -24,3 +24,22 @@ CI #133（46804816102）已完成实际镜像扫描：后端 Critical 0、High 5
 实际扫描报告：[security-reports](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46805721050/artifacts/15567449968)。Python/npm 锁文件无漏洞，两端镜像 Critical 均为 0；后端 54 High、12 Unknown，前端 52 High、11 Unknown。两个运行镜像均为 Debian 13.8。High/Unknown 均为 Debian 系统软件包，只有前端一项为 Node 全局 npm 自带包。系统项主要涉及 util-linux 系列（bsdutils、libblkid、libmount 等）、SQLite、OpenSSL、ncurses、libacl、systemd/udev、Perl、libseccomp、dpkg。报告条目含同一源包多个二进制包，不能将条目数量等同于独立 CVE 数。
 
 明确给出修复版本的项：两端 libzstd1 CVE-2026-124851（1.5.7+dfsg-1 → 1.5.7+dfsg-1+deb13u1）；前端全局 npm 内部 tar CVE-2026-140252（7.5.22 → 8.0.0，路径 /usr/local/lib/node_modules/npm/node_modules/tar/package.json，并非应用锁文件依赖）。计划在 07.12 镜像专项验证针对 libzstd1 的安全更新、仅在运行镜像移除无消费者 npm CLI 及其内部依赖的可行性；不手改 npm 内部包或擅自进行主版本升级。其他 High/Unknown 记录无 FixedVersion（affected 或 fix_deferred），不能凭无修复版本断言不受影响。运行用户非 root、生产最小暴露是缓解因素，不是漏洞关闭依据。当前评估属于组件/修复状态分组，尚未完成逐漏洞实际适用性评估。最终交付前重新扫描及评估剩余项，若无法修复，明确风险并由负责人决定；无自动忽略或风险豁免。
+
+
+### CI #167 Review（2026-12-02）
+
+实际日志：[integration](https://github.com/moderncrazy/fullstack-app-template/actions/runs/46858952242/job/143382802057)。后端 0 Critical、54 High、85 Medium、87 Low、12 Unknown；前端 0 Critical、68 High、78 Medium、80 Low、11 Unknown。以下按实际 CVE/组件聚合重复二进制包结果，不把重复项当成独立漏洞。
+
+| 实际风险组 | 扫描 ID | 影响及处理 |
+|---|---|---|
+| libzstd1（两端） | CVE-2026-124851 | 系统压缩库，报告有修复版本 1.5.7+dfsg-1+deb13u1；仅运行镜像从 Debian 仓库定向升级，实际是否取得修复版本由重新扫描确认 |
+| tar（前端） | CVE-2026-140234/140235/140236/140238/140239/140240/140241/140242/140244/140245/140246/140247/140248/140249/140250/140251/140252 | Node 包 7.5.22 有修复版本；前次报告定位全局 npm 内部依赖，生产入口及健康检查仅使用 node，构建阶段仍保留 npm；移除运行阶段全局 npm/npx，不手改 tar 或应用锁文件；实际剩余项以重新扫描为准 |
+| util-linux 系列 | CVE-2026-76642/78408/78409/78410 | 基础系统/挂载/登录相关组件，扫描未列修复版本；运行非 root 且无特权、无 Docker Socket 是缓解因素，并非不受影响证明 |
+| OpenSSL | CVE-2026-107494/124709/120666 | TLS/密码学库可能被 Python、Node 或系统组件间接使用；不认定不可达，当前无修复版本，跟踪发行版公告 |
+| SQLite | CVE-2026-119373/119374/119379 | 系统 SQLite；模板业务使用 PostgreSQL，但运行时或依赖仍可能调用，不能据此排除影响 |
+| ncurses | CVE-2025-69720 | 终端相关系统库，无修复版本；服务无交互终端依赖为缓解因素 |
+| systemd/udev、ACL | CVE-2026-16742/54369 | 系统库及权限处理，非 root 和最小权限为缓解因素 |
+| Perl、dpkg | CVE-2026-9538/40558/91094 | 系统解释器及包管理，运行路径通常不使用但未验证不可达 |
+| libseccomp2 | TEMP-0000000-402D17/414660/43231F/AE2C66/ED49F3/F88C7E/FCA4C0 | 未知严重度及临时 ID；与系统调用安全边界有关，不能按无风险处理 |
+
+无修复版本或未知项仍需负责人依据实际环境、最新 Debian/上游公告、可达性和运行权限决定是否接受残余风险；复核条件为基础镜像/漏洞库更新、每次正式发布及暴露面变化。这里是基于扫描元数据和已验证运行边界的分组评估，不是逐 CVE 利用可达性证明，不代表豁免或批准。无自动忽略项。本轮定向升级和精简运行镜像后必须重新构建、运行完整工程验收及扫描。若软件源尚未提供修复版本或存在其他消费者，记录实际结果，禁止伪造修复状态。
