@@ -35,16 +35,27 @@ class EngineeringPolicyTests(unittest.TestCase):
         compose = yaml.safe_load((ROOT / "compose.yaml").read_text())
         isolated = yaml.safe_load((ROOT / "tests/e2e/compose.yaml").read_text())
         cases = (
-            ("ENG006", lambda c, i: c["services"]["backend"].update(privileged=True)),
-            ("ENG006", lambda c, i: c["services"]["backend"]["volumes"].append("/var/run/docker.sock:/var/run/docker.sock:ro")),
-            ("ENG007", lambda c, i: c["services"]["frontend"].pop("healthcheck")),
-            ("ENG008", lambda c, i: c["services"]["db"]["volumes"][0].update(source="pgdata", type="volume")),
-            ("ENG009", lambda c, i: i["services"]["backend"].pop("volumes")),
+            ("ENG006", "privileged"),
+            ("ENG006", "socket"),
+            ("ENG007", "health"),
+            ("ENG008", "storage"),
+            ("ENG009", "isolation"),
         )
-        for code, mutate in cases:
-            with self.subTest(code=code):
+        for code, case in cases:
+            with self.subTest(code=code, case=case):
                 current, override = copy.deepcopy(compose), copy.deepcopy(isolated)
-                mutate(current, override)
+                if case == "privileged":
+                    current["services"]["backend"]["privileged"] = True
+                elif case == "socket":
+                    current["services"]["backend"]["volumes"].append("/var/run/docker.sock:/var/run/docker.sock:ro")
+                elif case == "health":
+                    current["services"]["frontend"].pop("healthcheck")
+                elif case == "storage":
+                    current["services"]["db"]["volumes"][0].update(source="pgdata", type="volume")
+                elif case == "isolation":
+                    override["services"]["backend"].pop("volumes")
+                else:
+                    self.fail("unknown fixture case")
                 self.assertTrue(any(error.startswith(code) for error in policy.compose_errors(current, override)))
 
     def test_semver(self):
