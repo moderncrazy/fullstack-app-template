@@ -4,7 +4,7 @@
 
 ## 开始开发
 
-需要 Node.js 24、npm、Python 3.12、uv、Make 和 Docker Compose。
+需要 Node.js 24、npm、Python 3.12、uv 0.12.2、Make 和 Docker Compose；PostgreSQL 17 由默认编排提供。Node/Python 版本文件分别位于 frontend/.node-version 和 backend/.python-version。
 
 ```sh
 make init
@@ -13,7 +13,7 @@ make up
 
 前端默认在 http://localhost:3000，后端默认在 http://localhost:8000。使用 `make down` 停止。使用 Podman 时执行 `make up COMPOSE='podman compose'`。
 
-`make init` 同时安装原生 Hooks；pre-commit 按暂存区内容执行适用门禁，commit-msg 校验提交消息；不使用 pre-push。`make check` 运行规范和契约检查，`make test` 运行前后端无真实资源正式测试，`make test-integration` 独立执行真实资源集成及数据库验证，`make test-check` 执行测试专项静态检查，`make coverage` 按需生成报告（无强制阈值）。安装 Chromium 后，`make verify` 验证生产镜像、真实数据库、浏览器、追踪和 Hooks。CI 使用同一入口。
+`make init` 同时安装原生 Hooks；pre-commit 按暂存区内容执行适用门禁，commit-msg 校验提交消息；不使用 pre-push。`make deps-check` 校验运行时、镜像及 CI 版本声明、锁文件一致性（初始化依赖后离线执行）；`make check` 运行规范和契约检查，`make test` 运行前后端无真实资源正式测试，`make test-integration` 独立执行真实资源集成及数据库验证，`make test-check` 执行测试专项静态检查，`make coverage` 按需生成报告（无强制阈值）。安装 Chromium 后，`make verify` 验证生产镜像、真实数据库、浏览器、追踪和 Hooks。CI 使用同一入口。
 
 ## 运行配置
 
@@ -22,6 +22,8 @@ make up
 ## 文档
 
 - [开发入口](AGENTS.md)
+- [工程化规范](docs/standards/engineering.md)
+- [Git 工作流](docs/deployment/git-workflow.md)
 - [运行和部署](docs/deployment/README.md)
 - [通用开发规范](docs/standards/development.md)
 - [Requirements Wiki](docs/requirements/index.md)
