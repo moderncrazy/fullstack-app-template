@@ -6,7 +6,8 @@ from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
     ExportTraceServiceResponse,
 )
 
-TRACES: dict[str, list[dict[str, str]]] = {}
+TRACES: dict[str, list[dict[str, str | bool]]] = {}
+SENSITIVE_MARKER = b"trace-private-fixture-value"
 
 
 class EvidenceReceiver(BaseHTTPRequestHandler):
@@ -20,6 +21,8 @@ class EvidenceReceiver(BaseHTTPRequestHandler):
                     TRACES.setdefault(span.trace_id.hex(), []).append({
                         "service": service, "name": span.name, "id": span.span_id.hex(),
                         "parent": span.parent_span_id.hex(), "scope": scope.scope.name,
+                        # Only retain a boolean about the synthetic test value, never raw attributes.
+                        "sensitive_marker_present": SENSITIVE_MARKER in span.SerializeToString(),
                     })
         self.send_response(200)
         self.send_header("Content-Type", "application/x-protobuf")
