@@ -1,4 +1,5 @@
 """Verify real pytest collection and registered test ownership without running tests."""
+import subprocess
 import sys
 from pathlib import Path
 
@@ -78,8 +79,9 @@ def run_business(items):
     if not eligible:
         print("No non-resource backend business tests are registered yet")
         return 0
-    return int(pytest.main(["-c", "backend/pyproject.toml", "backend/tests", "-q",
-                            "-m", "not engineering and not real_resources"]))
+    command = [sys.executable, "-m", "pytest", "-c", "backend/pyproject.toml", "backend/tests", "-q",
+               "-m", "not engineering and not real_resources"]
+    return subprocess.run(command, cwd=ROOT, check=False).returncode
 
 
 def main():

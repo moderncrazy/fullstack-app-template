@@ -53,7 +53,7 @@ check: engineering-check
 test-classification:
 	backend/.venv/bin/python -m scripts.ci.classification
 test-business:
-	cd backend && .venv/bin/python -m pytest -q -m "not engineering and not real_resources" || test $? -eq 5
+	backend/.venv/bin/python -m scripts.ci.classification --business
 	python3 -m scripts.ci.frontend_groups business
 test:
 	python3 scripts/checks/run.py test

@@ -156,3 +156,18 @@ jobs:
       - run: python3 scripts/ci/quality_gate.py
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: impact-plan
+          path: ${{ runner.temp }}
+      - name: Reconcile shadow plan with actual full CI results
+        run: python3 -m scripts.ci.shadow_evidence > "$RUNNER_TEMP/shadow-evidence.json"
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          IMPACT_PLAN_FILE: ${{ runner.temp }}/impact-plan.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shadow-evidence
+          path: ${{ runner.temp }}/shadow-evidence.json
+          if-no-files-found: error
+          retention-days: 7
