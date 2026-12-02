@@ -24,7 +24,7 @@ Python 使用 Trivy 解析 uv.lock（包含开发依赖），采用其成熟漏�
 
 ## ENG-05 日志（Q5）
 
-复用 Python logging 与 Node 结构化日志模块、Faro 浏览器异常；不绑定日志存储平台。服务端 JSON Lines，默认 stdout + 每实例独立 ./logs/app.log，不按等级/模块拆文件。公共字段 timestamp UTC、level、service、environment、event、message；适用 request_id、trace_id、span_id；业务结构化字段按需。HTTP 统一边界记录 method、脱敏 url/params、status_code、duration_ms 及关联 ID；GET/DELETE query，POST/PUT/PATCH query + JSON body；上传仅必要元数据，二进制/流式不记录完整内容，超限/未消费/无效 JSON 记录省略原因，默认 64 KiB，不记录完整响应 Body。正常探针过滤见 ENG-08。DEBUG 调试、INFO 正常及重要业务事件、WARNING 可恢复异常、ERROR 非预期失败、CRITICAL/FATAL 严重故障；正常业务校验不默认错误堆栈，异常原则最终处理边界记录一次。不要求每方法、SQL、查询结果或业务审计日志。
+复用 Python logging 与 Node 结构化日志模块、Faro 浏览器异常；不绑定日志存储平台。服务端 JSON Lines，默认 stdout + 每实例独立 ./logs/app.log，不按等级/模块拆文件。公共字段 timestamp UTC、level、service、environment、event、message；适用 request_id、trace_id、span_id；业务结构化字段按需。HTTP 统一边界记录 method、脱敏 url/params、status_code、duration_ms 及关联 ID；GET/DELETE query，POST/PUT/PATCH 的 params 为独立 query/body，避免同名字段覆盖；上传仅必要元数据，二进制/流式不记录完整内容，超限/未消费/无效 JSON 记录省略原因，默认 64 KiB，不记录完整响应 Body。正常探针过滤见 ENG-08。DEBUG 调试、INFO 正常及重要业务事件、WARNING 可恢复异常、ERROR 非预期失败、CRITICAL/FATAL 严重故障；正常业务校验不默认错误堆栈，异常原则最终处理边界记录一次。不要求每方法、SQL、查询结果或业务审计日志。
 
 两端统一 logging.sensitive_fields.partial/full，名称忽略大小写，full 优先，递归保留容器结构及 null/空字符串。partial 默认 phone/email/id_card/passport/credit_card/ssn；full 默认 password/passphrase/token/secret/api_key/authorization/cookie/credential/private_key/session_id；安全凭据始终完整遮蔽，不能因自定义 partial 降级。非空 full 输出 ***；普通 partial 保留前3字符及剩余字符的最后3字符，中间固定 ***，不重叠，按 Unicode 字符一致实现。已明确接受短普通值不实际隐藏字符的风险，不适用于安全凭据。边界示例：
 

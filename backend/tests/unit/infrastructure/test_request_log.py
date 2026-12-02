@@ -54,7 +54,10 @@ def test_idle_maintenance_uses_original_age(tmp_path) -> None:
 
 
 def test_sensitive_value_masking_preserves_structure_and_short_value_boundaries() -> None:
-    settings = Settings.load(environ={}).logging
+    settings = Settings.load(environ={
+        "CFG__LOGGING__SENSITIVE_FIELDS__PARTIAL": '["phone","email","token"]',
+        "CFG__LOGGING__SENSITIVE_FIELDS__FULL": "[]",
+    }).logging
     values = ["", "1", "12", "123", "1234", "12345", "123456", "1234567", "12345678", None, "测试字符甲乙丙丁"]
     source = {
         "PHONE": values,

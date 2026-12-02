@@ -7,8 +7,8 @@ const logging = loadServerSettings({ env: { BACKEND_URL: 'http://localhost:8000'
 
 test('redacts sensitive query values while retaining duplicate ordinary parameters', () => {
   const result = redactUrl(new URL('http://example.invalid/?page=1&token=secret&page=2'), logging)
-  assert.deepEqual({ ...result.params }, { page: ['1', '2'], token: ['[REDACTED]'] })
-  assert.equal(result.url, '/?page=1&token=%5BREDACTED%5D&page=2')
+  assert.deepEqual({ ...result.params }, { page: ['1', '2'], token: ['***'] })
+  assert.equal(result.url, '/?page=1&token=***&page=2')
 })
 
 test('captures body without changing the bytes delivered to the application', async () => {
@@ -19,7 +19,7 @@ test('captures body without changing the bytes delivered to the application', as
   const captured = captureBody(input, {}, logging)
   assert.deepEqual(await captured.request.json(), body)
   const logged = JSON.parse(JSON.stringify(captured.parameters()))
-  assert.deepEqual(logged, { name: 'order', details: { password: '[REDACTED]' }, tags: ['one'] })
+  assert.deepEqual(logged, { query: {}, body: { name: 'order', details: { password: '***' }, tags: ['one'] } })
 })
 
 test('oversized JSON does not enter the log or prevent delivery', async () => {
@@ -29,7 +29,7 @@ test('oversized JSON does not enter the log or prevent delivery', async () => {
   })
   const captured = captureBody(input, {}, logging)
   assert.equal(await captured.request.text(), body)
-  assert.deepEqual(captured.parameters(), { _body: '[OMITTED: size limit]' })
+  assert.deepEqual(captured.parameters(), { query: {}, body: { _body: '[OMITTED: size limit]' } })
 })
 
 test('telemetry payload is not duplicated into application request logs', async () => {
@@ -38,7 +38,7 @@ test('telemetry payload is not duplicated into application request logs', async 
   })
   const capture = captureBody(request, {}, logging)
   assert.deepEqual(await capture.request.json(), { trace: 'payload' })
-  assert.deepEqual(capture.parameters(), { _body: '[OMITTED: telemetry]' })
+  assert.deepEqual(capture.parameters(), { query: {}, body: { _body: '[OMITTED: telemetry]' } })
 })
 
 
@@ -48,7 +48,11 @@ test('partial and full masking preserve structure and Unicode short-value bounda
     nested: { password: ['', null, '1', { value: 'private-value' }], ordinary: 'unchanged' },
     email: { token: 'private-value', value: 'abcdefgh' },
   }
-  const logged = JSON.parse(JSON.stringify(redact(source, logging)))
+  const protectedLogging = loadServerSettings({ env: {
+    CFG__LOGGING__SENSITIVE_FIELDS__PARTIAL: '["phone","email","token"]',
+    CFG__LOGGING__SENSITIVE_FIELDS__FULL: '[]',
+  } }).logging
+  const logged = JSON.parse(JSON.stringify(redact(source, protectedLogging)))
   assert.deepEqual(logged, {
     PHONE: ['', '1***', '12***', '123***', '123***4', '123***45', '123***456',
       '123***567', '123***678', null, '测试字***乙丙丁'],

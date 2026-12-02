@@ -1,7 +1,7 @@
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry'
 import { context, propagation, SpanKind, trace } from '@opentelemetry/api'
 import { randomUUID } from 'node:crypto'
-import { logEvent, safeStack, startLogMaintenance } from './infrastructure/logging/requestLog.server'
+import { logEvent, logRequest, safeStack, startLogMaintenance } from './infrastructure/logging/requestLog.server'
 import { captureBody, redactUrl } from './infrastructure/logging/parameters.server'
 import { requestHttp } from './infrastructure/http/client'
 import { unexpectedErrorResponse } from './infrastructure/http/responses'
@@ -57,10 +57,13 @@ export default createServerEntry({
    *         step frontend.infrastructure.logging.requestLog.server.reportFailure
    *     boundary Node timer schedules periodic maintenance
    *   step frontend.infrastructure.logging.parameters.server.redactUrl
-   *     step frontend.infrastructure.logging.parameters.server.isSensitive
+   *     step frontend.infrastructure.logging.parameters.server.maskMode
    *       step frontend.infrastructure.logging.parameters.server.normalize
-   *       step frontend.infrastructure.logging.parameters.server.matches
+   *       step frontend.infrastructure.logging.parameters.server.matchesFull
    *         step frontend.infrastructure.logging.parameters.server.normalize
+   *       step frontend.infrastructure.logging.parameters.server.matchesPartial
+   *         step frontend.infrastructure.logging.parameters.server.normalize
+   *     step frontend.infrastructure.logging.parameters.server.maskText
    *   step frontend.infrastructure.logging.parameters.server.captureBody
    *     boundary Request and TransformStream
    *   boundary OpenTelemetry server span
@@ -101,7 +104,9 @@ export default createServerEntry({
    *     branch unexpected_error
    *       step frontend.infrastructure.logging.requestLog.server.safeStack
    *       step frontend.infrastructure.logging.requestLog.server.logEvent
-   *         step frontend.infrastructure.logging.requestLog.server.enqueue
+   *         step frontend.infrastructure.logging.parameters.server.redactFields
+   *         step frontend.infrastructure.logging.requestLog.server.emit
+   *           step frontend.infrastructure.logging.requestLog.server.enqueue
    *       step frontend.infrastructure.http.responses.unexpectedErrorResponse
    *         step frontend.infrastructure.http.responses.apiError
    *       result HTTP 500 (JSON API) or SSR failure
@@ -118,28 +123,32 @@ export default createServerEntry({
    *       step frontend.infrastructure.logging.parameters.server.capturedParameters
    *         step frontend.infrastructure.logging.parameters.server.redact
    *           step frontend.infrastructure.logging.parameters.server.redactItem
-   *           step frontend.infrastructure.logging.parameters.server.isSensitive
-   *             step frontend.infrastructure.logging.parameters.server.normalize
+   *           step frontend.infrastructure.logging.parameters.server.redactFields
+   *             step frontend.infrastructure.logging.parameters.server.maskMode
+   *               step frontend.infrastructure.logging.parameters.server.normalize
+   *           step frontend.infrastructure.logging.parameters.server.maskText
    *       result redacted body or omission reason
-   *     step frontend.infrastructure.logging.requestLog.server.logEvent
+   *     step frontend.infrastructure.logging.requestLog.server.logRequest
    *       step frontend.infrastructure.config.settings.server.getServerSettings
-   *       step frontend.infrastructure.logging.requestLog.server.enqueue
-   *         step frontend.infrastructure.logging.requestLog.server.maintainAndWrite
-   *           step frontend.infrastructure.config.settings.server.getServerSettings
-   *           step frontend.infrastructure.logging.requestLog.server.rotate
+   *       step frontend.infrastructure.logging.parameters.server.redactFields
+   *       step frontend.infrastructure.logging.requestLog.server.emit
+   *         step frontend.infrastructure.logging.requestLog.server.enqueue
+   *           step frontend.infrastructure.logging.requestLog.server.maintainAndWrite
    *             step frontend.infrastructure.config.settings.server.getServerSettings
-   *             step frontend.infrastructure.logging.requestLog.server.isMissing
-   *             step frontend.infrastructure.logging.requestLog.server.compress
-   *               step frontend.infrastructure.logging.requestLog.server.archive
-   *                 boundary ZIP compression
-   *                 step frontend.infrastructure.logging.requestLog.server.completed
-   *             step frontend.infrastructure.logging.requestLog.server.ignoreMissing
+   *             step frontend.infrastructure.logging.requestLog.server.rotate
+   *               step frontend.infrastructure.config.settings.server.getServerSettings
    *               step frontend.infrastructure.logging.requestLog.server.isMissing
-   *           step frontend.infrastructure.logging.requestLog.server.prune
+   *               step frontend.infrastructure.logging.requestLog.server.compress
+   *                 step frontend.infrastructure.logging.requestLog.server.archive
+   *                   boundary ZIP compression
+   *                   step frontend.infrastructure.logging.requestLog.server.completed
+   *               step frontend.infrastructure.logging.requestLog.server.ignoreMissing
+   *                 step frontend.infrastructure.logging.requestLog.server.isMissing
+   *             step frontend.infrastructure.logging.requestLog.server.prune
+   *               step frontend.infrastructure.config.settings.server.getServerSettings
+   *             boundary filesystem append
+   *           step frontend.infrastructure.logging.requestLog.server.reportFailure
    *             step frontend.infrastructure.config.settings.server.getServerSettings
-   *           boundary filesystem append
-   *         step frontend.infrastructure.logging.requestLog.server.reportFailure
-   *           step frontend.infrastructure.config.settings.server.getServerSettings
    *   result HTTP response and request ID
    */
   async fetch(request, options) {
@@ -176,8 +185,8 @@ export default createServerEntry({
       const spanContext = span.spanContext()
       span.setAttribute('http.response.status_code', response.status)
       span.end()
-      await logEvent('http_request', 'Request completed', {
-        url: metadata.url, params: captured.parameters(), method: request.method, status_code: response.status,
+      await logRequest(metadata.url, captured.parameters(), {
+        method: request.method, status_code: response.status,
         duration_ms: Math.round(performance.now() - start), request_id: headers.get('x-request-id'),
         trace_id: spanContext.traceId, span_id: spanContext.spanId,
       })

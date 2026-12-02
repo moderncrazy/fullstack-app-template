@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { zip } from 'fflate'
 
 import { getServerSettings } from '../config/settings.server.ts'
+import type { LoggingSettings } from '../config/settings.schema.ts'
+import { redactFields } from './parameters.server.ts'
 
 const LEVELS = ['DEBUG','INFO','WARNING','ERROR','CRITICAL']
 let queue = Promise.resolve()
@@ -99,10 +101,20 @@ export function startLogMaintenance() {
   setInterval(function maintain() { void maintainLogs() }, getServerSettings().logging.maintenance_interval_seconds * 1000).unref()
 }
 
-export function logEvent(event: string, message: string, fields: Record<string, unknown> = {}) {
+export function logEvent(event: string, message: string, fields: Record<string, unknown> = {}, level?: LoggingSettings['level']) {
+  let selected = level ?? 'INFO'
+  if (!level && event === 'unhandled_exception') selected = 'ERROR'
+  return emit(event, message, selected, redactFields(fields, getServerSettings().logging))
+}
+
+export function logRequest(url: string, params: unknown, fields: Record<string, unknown>) {
+  // Request metadata is masked once at the HTTP boundary.
+  const safe = redactFields(fields, getServerSettings().logging)
+  return emit('http_request', 'Request completed', 'INFO', { ...safe, url, params })
+}
+
+function emit(event: string, message: string, level: LoggingSettings['level'], fields: Record<string, unknown>) {
   const now = new Date()
-  let level = 'INFO'
-  if (event === 'unhandled_exception') level = 'ERROR'
   const config = getServerSettings().logging
   if (LEVELS.indexOf(level) < LEVELS.indexOf(config.level)) return Promise.resolve()
   const line = JSON.stringify({

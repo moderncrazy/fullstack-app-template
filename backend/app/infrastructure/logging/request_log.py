@@ -15,8 +15,8 @@ from fastapi import Request
 from opentelemetry import trace
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.infrastructure.config.models import LoggingSettings
-from app.infrastructure.logging.parameters import BodyCapture, query_fields
+from app.infrastructure.config.models import LoggingSettings, LogLevel
+from app.infrastructure.logging.parameters import BodyCapture, query_fields, redact_fields, request_parameters
 from app.infrastructure.responses import error_response
 from app.infrastructure.errors.definitions import INTERNAL_ERROR
 
@@ -28,11 +28,20 @@ class JsonLines:
         self.path = Path(settings.directory) / settings.filename
         self.lock = Lock()
 
-    def write(self, event: str, message: str, **fields: object) -> None:
+    def write(self, event: str, message: str, *, level: LogLevel | None = None, **fields: object) -> None:
+        if level is None:
+            level = "INFO"
+            if event == "unhandled_exception":
+                level = "ERROR"
+        self.emit(event, message, level, redact_fields(fields, self.settings))
+
+    def write_request(self, url: str, params: object, **fields: object) -> None:
+        # URL and parameters have already been masked once by the request boundary.
+        safe = redact_fields(fields, self.settings)
+        self.emit("http_request", "Request completed", "INFO", {**safe, "url": url, "params": params})
+
+    def emit(self, event: str, message: str, level: LogLevel, fields: dict[str, object]) -> None:
         now = datetime.now(UTC)
-        level = "INFO"
-        if event == "unhandled_exception":
-            level = "ERROR"
         if logging.getLevelNamesMapping()[level] < logging.getLevelNamesMapping()[self.settings.level]:
             return
         data = {
@@ -117,7 +126,7 @@ class RequestLogging:
         request = Request(scope)
         capture = BodyCapture(self.logger.settings)
         capture_json = (
-            request.method in ("POST", "PUT")
+            request.method in ("POST", "PUT", "PATCH")
             and request.headers.get("content-type", "").split(";", 1)[0].strip().lower() == "application/json"
         )
         request_id = uuid4().hex
@@ -170,14 +179,13 @@ class RequestLogging:
             url = route
             if query:
                 url = f"{route}?{query}"
-            params: object = {}
-            if request.method in ("GET", "DELETE"):
-                params = query_params
+            body: object = {"_body": "[OMITTED: non-JSON content]"}
             if capture_json:
-                params = capture.parameters()
+                body = capture.parameters()
+            params = request_parameters(request.method, query_params, body)
             await asyncio.to_thread(
-                self.logger.write, "http_request", "Request completed",
-                method=request.method, url=url, params=params, status_code=status,
+                self.logger.write_request, url, params,
+                method=request.method, status_code=status,
                 duration_ms=round((monotonic() - start) * 1000, 2),
                 request_id=request_id, trace_id=trace_id, span_id=span_id,
             )
