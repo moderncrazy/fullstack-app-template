@@ -1,6 +1,7 @@
 """Compute evidence-rich deterministic CI plans from actual Git changes."""
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -93,8 +94,7 @@ def current_plan(root=ROOT, environment=None):
     registry, entries = load(root)
     stage, base = context(environment)
     comparison = change_paths(root, base, "HEAD")
-    if not environment.get("CI"):
-        import subprocess
+    if environment.get("CI") != "true":
         dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=root)
         if dirty:
             comparison["reliable"] = False

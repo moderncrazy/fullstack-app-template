@@ -17,6 +17,9 @@ def verify_item(plan, entries, suite, item):
     if status == "executed":
         if item.get("command") != entries[suite]["command"] or item.get("exit_code") != 0:
             raise ValueError("Missing or unsuccessful suite command: " + suite)
+        seconds = item.get("elapsed_seconds")
+        if not isinstance(seconds, (int, float)) or seconds < 0:
+            raise ValueError("Missing execution duration: " + suite)
     elif status == "covered":
         if item.get("by") != "container":
             raise ValueError("Invalid resource coverage: " + suite)
@@ -40,6 +43,13 @@ def reconcile(plan, entries, results, reports):
     errors = gate_errors(results)
     if errors:
         raise ValueError("; ".join(errors))
+    covered = set()
+    for suites in GROUPS.values():
+        if covered.intersection(suites):
+            raise ValueError("Duplicate suite in CI execution groups")
+        covered.update(suites)
+    if covered != set(entries) or set(plan["suites"]) != set(entries):
+        raise ValueError("Plan, registry and CI groups do not match")
     if set(reports) != set(GROUPS):
         raise ValueError("Missing or unexpected CI job evidence")
     for group, report in reports.items():

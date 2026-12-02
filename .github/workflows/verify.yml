@@ -17,7 +17,6 @@ concurrency:
 env:
   IMPACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
   WIKI_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
-  CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -50,10 +49,13 @@ jobs:
           sh scripts/setup/install-security-tools.sh "$RUNNER_TEMP/security-tools"
           echo "$RUNNER_TEMP/security-tools" >> "$GITHUB_PATH"
       - run: python3 -m scripts.ci.execute quality
+        env:
+          CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ci-evidence-quality
+          overwrite: true
           path: ${{ runner.temp }}/ci-evidence/quality.json
           if-no-files-found: error
           retention-days: 7
@@ -77,10 +79,13 @@ jobs:
           version: '0.12.2'
       - run: make init
       - run: python3 -m scripts.ci.execute application
+        env:
+          CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ci-evidence-application
+          overwrite: true
           path: ${{ runner.temp }}/ci-evidence/application.json
           if-no-files-found: error
           retention-days: 7
@@ -107,10 +112,13 @@ jobs:
           sh scripts/setup/install-security-tools.sh "$RUNNER_TEMP/security-tools"
           echo "$RUNNER_TEMP/security-tools" >> "$GITHUB_PATH"
       - run: python3 -m scripts.ci.execute security
+        env:
+          CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ci-evidence-security
+          overwrite: true
           path: ${{ runner.temp }}/ci-evidence/security.json
           if-no-files-found: error
           retention-days: 7
@@ -145,12 +153,14 @@ jobs:
         run: |
           sh scripts/setup/install-security-tools.sh "$RUNNER_TEMP/security-tools"
           echo "$RUNNER_TEMP/security-tools" >> "$GITHUB_PATH"
-      - run: npm --prefix frontend exec -- playwright install --with-deps chromium
       - run: python3 -m scripts.ci.execute integration
+        env:
+          CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ci-evidence-integration
+          overwrite: true
           path: ${{ runner.temp }}/ci-evidence/integration.json
           if-no-files-found: error
           retention-days: 7
@@ -182,10 +192,12 @@ jobs:
           path: ${{ runner.temp }}/ci-evidence
       - run: python3 -m scripts.ci.execution_evidence > "$RUNNER_TEMP/ci-verification.json"
         env:
+          CI_EVIDENCE_DIR: ${{ runner.temp }}/ci-evidence
           NEEDS_JSON: ${{ toJSON(needs) }}
       - uses: actions/upload-artifact@v4
         with:
           name: ci-verification
+          overwrite: true
           path: ${{ runner.temp }}/ci-verification.json
           if-no-files-found: error
           retention-days: 7

@@ -44,8 +44,15 @@ def execution_environment(plan):
     return environment
 
 
+def prepare_suite(suite, environment):
+    if suite == "container" and environment.get("GITHUB_ACTIONS") == "true":
+        command = ["npm", "--prefix", "frontend", "exec", "--", "playwright", "install", "--with-deps", "chromium"]
+        subprocess.run(command, cwd=ROOT, env=environment, check=True)
+
+
 def execute_suite(suite, entry, environment):
     started = time.monotonic()
+    prepare_suite(suite, environment)
     print("[ci] execute " + suite, flush=True)
     result = subprocess.run(entry["command"], cwd=ROOT, env=environment, check=False)
     return {"status": "executed", "command": entry["command"], "exit_code": result.returncode,

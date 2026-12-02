@@ -139,8 +139,9 @@ def workflow_errors(workflow):
     for name, commands in required.items():
         errors.extend(verification_job_errors(name, jobs.get(name, {}), commands))
     step = required_step(jobs.get("verify", {}).get("steps", []), 'python3 -m scripts.ci.execution_evidence > "$RUNNER_TEMP/ci-verification.json"')
-    if not step:
-        errors.append("ENG012: verify must reconcile actual suite evidence")
+    expected = "$"+"{{ toJSON(needs) }}"
+    if step.get("env", {}).get("NEEDS_JSON") != expected:
+        errors.append("ENG012: verify must reconcile actual suite evidence and job results")
     errors.extend(aggregate_errors(jobs.get("verify", {}), set(required)))
     return errors
 

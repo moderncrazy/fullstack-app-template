@@ -1,11 +1,9 @@
-"""Representative registry/marker consistency and shadow evidence checks."""
+"""Representative registry/marker consistency checks."""
 import copy
 import unittest
 
 from scripts.ci.classification import marker_issues
 from scripts.ci.frontend_groups import executor, frontend_issues, owners
-from scripts.ci.quality_gate import REQUIRED
-from scripts.ci.shadow_evidence import reconcile
 from scripts.ci.suite_registry import ROOT, load
 
 
@@ -28,16 +26,3 @@ class ClassificationTests(unittest.TestCase):
         entries = copy.deepcopy(self.entries)
         entries["application"]["test_paths"].append("frontend/tests/requestLog.test.ts")
         self.assertTrue(frontend_issues(ROOT, entries))
-
-    def test_shadow_reconciliation_requires_real_job_success_and_sha(self):
-        plan = {"mode": "shadow", "head": "current", "base": "base", "stage": "dev",
-                "suites": dict.fromkeys(self.entries, {"required": True, "reasons": ["fixture"]})}
-        results = dict.fromkeys(REQUIRED, {"result": "success"})
-        evidence = reconcile(plan, results, "current", self.entries)
-        self.assertEqual(set(evidence["suites"]), set(self.entries))
-        self.assertEqual(evidence["suites"]["checkers"]["actual_jobs"], ["quality", "application"])
-        with self.assertRaises(ValueError):
-            reconcile(plan, results, "different", self.entries)
-        results["integration"] = {"result": "failure"}
-        with self.assertRaises(ValueError):
-            reconcile(plan, results, "current", self.entries)

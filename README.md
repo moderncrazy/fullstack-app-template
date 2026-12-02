@@ -39,3 +39,5 @@ make up
 模板测试分类：后端使用 `engineering` 和 `eng_<suite>` pytest marker，真实资源继续使用 `real_resources`；前端文件组由 `scripts/ci/test-suites.yaml` 明确登记。新增工程用例同步登记归属，`make test-classification` 使用真实 pytest collection 核对标记及文件组。`make test-business` 为非真实资源业务用例独立入口；完整 `make test` 仍执行全部已有非真实资源用例，不改变 CI 覆盖。
 
 GitHub CI 的 `ci-verification` 产物关联实际专项命令、执行状态、跳过原因、耗时和源码 SHA；最终汇总重新计算计划。GitLab 仍保留全量验收，待真实 Runner 验证。
+
+GitHub CI 的每个 Job 独立计算相同的计划，执行固定入口，并留存逐专项命令、退出码及耗时；最终 verify 重新计算计划后核对全部证据。容器专项已经执行真实数据库验收时，不重复运行 database-real。Chromium 只在容器专项需要执行时准备。

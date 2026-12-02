@@ -16,9 +16,14 @@ def run(name):
         if name not in SPECIAL:
             raise ValueError("Unknown engineering suite: " + name)
         selected = (name,)
+    environment = dict(os.environ)
+    environment["SCAN_IMAGES"] = "1"
     for suite in selected:
+        if not name and suite == "database-real":
+            # The complete container suite runs the same real database checks.
+            continue
         print("[engineering] " + suite, flush=True)
-        subprocess.run(entries[suite]["command"], cwd=ROOT, check=True)
+        subprocess.run(entries[suite]["command"], cwd=ROOT, env=environment, check=True)
 
 
 def main():
