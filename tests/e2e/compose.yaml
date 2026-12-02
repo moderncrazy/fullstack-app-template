@@ -8,3 +8,11 @@ services:
     command: ["/app/.venv/bin/python", "/app/trace_evidence.py"]
     ports:
       - "127.0.0.1::4319"
+  backend:
+    environment:
+      SOURCE_COMMIT: runtime-override-not-allowed
+      APP_VERSION: runtime-override-not-allowed
+  frontend:
+    environment:
+      SOURCE_COMMIT: runtime-override-not-allowed
+      APP_VERSION: runtime-override-not-allowed

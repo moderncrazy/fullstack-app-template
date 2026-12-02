@@ -30,4 +30,7 @@ export const OPERATION_ERRORS = {
     INTERNAL_ERROR: { code: 100009, type: 'INTERNAL_ERROR', httpStatus: 500 },
     SERVICE_UNAVAILABLE: { code: 100010, type: 'SERVICE_UNAVAILABLE', httpStatus: 503 },
   },
+  version: {
+    INTERNAL_ERROR: { code: 100009, type: 'INTERNAL_ERROR', httpStatus: 500 },
+  },
 } as const

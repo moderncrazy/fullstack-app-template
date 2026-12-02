@@ -4,11 +4,16 @@ COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ .
 RUN npm run build && npm prune --omit=dev
+ARG SOURCE_COMMIT=unknown
+RUN node -e 'const fs=require("node:fs"); const sha=process.argv[1]; if (!/^(?:[0-9a-f]{40}|unknown)$/.test(sha)) throw Error("invalid build commit"); const {version}=JSON.parse(fs.readFileSync("package.json","utf8")); fs.writeFileSync("build-info.json",JSON.stringify({service:"frontend",version,commit_sha:sha}))' "$SOURCE_COMMIT"
 
 FROM node:24-trixie-slim AS runtime
+ARG SOURCE_COMMIT=unknown
+LABEL org.opencontainers.image.revision=$SOURCE_COMMIT
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/.output ./.output
+COPY --from=build --chmod=0444 /app/build-info.json ./build-info.json
 COPY --from=build /app/node_modules ./node_modules
 COPY frontend/instrumentation.mjs ./
 COPY frontend/config ./config

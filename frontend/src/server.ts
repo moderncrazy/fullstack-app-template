@@ -9,6 +9,7 @@ import { getServerSettings, publicSettings } from './infrastructure/config/setti
 import { proxyReadiness, probeBackendReadiness } from './features/system/index.server'
 
 import { isProbeRequest, healthResponse, finishProbe } from './infrastructure/probes.server'
+import { versionResponse } from './infrastructure/buildInfo.server'
 
 const tracer = trace.getTracer('frontend-server')
 function telemetryEnabled() {
@@ -85,6 +86,11 @@ export default createServerEntry({
    *           branch upstream_failure
    *             step frontend.infrastructure.http.responses.apiError
    *             result HTTP 502
+   *     branch version_GET
+   *       step frontend.infrastructure.buildInfo.server.versionResponse
+   *         step frontend.infrastructure.buildInfo.server.readBuildInfo
+   *           boundary Read immutable build metadata or local package manifest
+   *       result HTTP 200
    *     branch telemetry_GET
    *       step frontend.infrastructure.config.settings.server.publicSettings
    *       result telemetry configuration
@@ -175,6 +181,8 @@ export default createServerEntry({
       try {
         if (url.pathname === '/api/status' && request.method === 'GET') {
           response = await proxyReadiness()
+        } else if (url.pathname === '/version' && request.method === 'GET') {
+          response = versionResponse()
         } else if (url.pathname === '/api/telemetry' && request.method === 'GET') {
           response = Response.json(publicSettings(settings), { headers: { 'cache-control': 'no-store' } })
         } else if (url.pathname === '/faro' && request.method === 'POST') {

@@ -7,6 +7,16 @@ export DATABASE_URL=postgresql://template:template@db:5432/template
 export BACKEND_URL=http://backend:8100 FARO_COLLECTOR_URL=http://alloy:12347/collect
 export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://alloy:4318/v1/traces
 export TELEMETRY_ENABLED=true
+# A dirty local tree cannot be represented faithfully by its HEAD SHA.
+SOURCE_COMMIT=unknown
+if [ -z "$(git status --porcelain)" ]; then
+    SOURCE_COMMIT=$(git rev-parse HEAD)
+fi
+if [ "${CI:-false}" = true ] && [ "$SOURCE_COMMIT" = unknown ]; then
+    echo 'CI build requires a clean checked-out source commit' >&2
+    exit 1
+fi
+export SOURCE_COMMIT
 project=fullstack-verify-$$
 compose() {
     # COMPOSE can select "docker compose" or "podman compose".

@@ -25,6 +25,7 @@ test "$(compose exec -T frontend id -u)" -ne 0
 test "$(compose exec -T db psql -U template -d template -Atc     "select count(*) from information_schema.columns where table_name = 'service_metadata'")" = 2
 run_database_checks
 . tests/e2e/probes.sh
+. tests/e2e/version.sh
 . tests/e2e/telemetry.sh
 npm --prefix frontend run test:e2e
 compose stop db

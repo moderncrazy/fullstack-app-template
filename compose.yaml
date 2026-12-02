@@ -33,6 +33,8 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      args:
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-unknown}
     environment:
       APP_PORT: ${BACKEND_INTERNAL_PORT:-8000}
       DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-template}:${POSTGRES_PASSWORD:-template}@db:5432/${POSTGRES_DB:-template}}
@@ -56,6 +58,8 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      args:
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-unknown}
     environment:
       APP_PORT: ${FRONTEND_INTERNAL_PORT:-3000}
       BACKEND_URL: ${BACKEND_URL:-http://backend:${BACKEND_INTERNAL_PORT:-8000}}

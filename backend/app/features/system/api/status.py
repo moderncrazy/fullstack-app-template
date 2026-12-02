@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Request
 from opentelemetry.instrumentation.utils import suppress_instrumentation
 
-from app.features.system.schemas.status import StatusData, StatusResponse, SystemStatusResponse
+from app.features.system.schemas.status import StatusData, StatusResponse, SystemStatusResponse, VersionData, VersionResponse
 from app.features.system.services.readiness import DatabaseUnavailable, database_ready
 from app.infrastructure.responses import REQUEST_ID, error_declaration, success_response
 from app.infrastructure.errors.definitions import INTERNAL_ERROR, SERVICE_UNAVAILABLE
 from app.infrastructure.errors.exceptions import BusinessError
+from app.infrastructure.build_info import read_build_info
 
 router = APIRouter()
 COMMON_RESPONSES: dict[int | str, dict[str, object]] = {
@@ -81,3 +82,20 @@ def system_status(request: Request) -> SystemStatusResponse:
     """
     check_database(request)
     return success_response(SystemStatusResponse, StatusData(status="ready"))
+
+
+@router.get(
+    "/version", operation_id="version", description="查询当前应用版本及构建来源",
+    response_model=VersionResponse, responses=COMMON_RESPONSES,
+)
+def version() -> VersionResponse:
+    """@chain
+      step app.infrastructure.build_info.read_build_info
+        boundary Read immutable build metadata or local project manifest
+      step app.infrastructure.schemas.responses.success_response
+      result HTTP 200
+    """
+    application_version, commit_sha = read_build_info()
+    return success_response(VersionResponse, VersionData(
+        service="backend", version=application_version, commit_sha=commit_sha,
+    ))

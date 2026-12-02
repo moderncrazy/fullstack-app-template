@@ -62,3 +62,7 @@ Trace 自动插桩的原始 HTTP URL/query、Header、SQL 文本及异常消息�
 两端 GET /health 返回 healthy，GET /ready 返回 ready 或公共503。前端 health 不访问后端，ready 仅检查后端 /ready，失败统一503；正常机器探针不记录常规 HTTP INFO 日志，状态变化记录 probe_failed/probe_recovered。后端自动插桩排除探针 URL；状态页仍通过 /api/status 代理后端 /api/v1/system/status，保留真实 Trace 和请求日志。实际探针、静默及恢复验证以 CI 为准。
 
 机器探针排除 HTTP 自动插桩的同时，在后端 /ready 的数据库检查边界抑制 Psycopg 自动插桩；正常状态接口不抑制。隔离 CI 通过实际 OTLP 接收端的全局 Span 数量对比，覆盖孤立 SQL 根 Span，并验证正常探针无请求 INFO、故障与恢复事件及后端停止时前端 health/ready 分离。该对比在无业务流量的隔离窗口执行，不适用于共享环境。
+
+## 应用版本与构建来源
+
+两端独立 GET /version，前端 package.json、后端 pyproject.toml 为唯一版本维护源，OpenAPI info.version 不自动随应用升版。镜像构建示例：在已确认干净的 Git Worktree 执行 SOURCE_COMMIT=$(git rev-parse HEAD) docker compose build backend frontend。构建参数写入只读 build-info.json 与 OCI revision 标签；运行时同名环境变量不参与版本查询。未提供构建 SHA 的本地构建返回 unknown，正式发布禁止 unknown。镜像实际 Digest、源 SHA 与批准版本随发布记录保留；不自动升版、创建 Tag 或推送 Registry。访问 /version 由实际环境网络控制。
