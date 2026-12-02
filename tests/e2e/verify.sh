@@ -37,6 +37,9 @@ compose start db
 wait_for "$backend/ready"
 wait_for "$FRONTEND_ORIGIN/ready"
 probe_ok "$FRONTEND_ORIGIN/ready" ready
+verify_probe_transitions backend
+verify_probe_transitions frontend
+echo 'Verified readiness failure and recovery log transitions'
 compose exec -T backend test -s /app/logs/app.log
 compose exec -T frontend test -s /app/logs/app.log
 curl -fsS --max-time 5 "$backend/api/v1/system/status?token=example-secret" >/dev/null

@@ -60,3 +60,5 @@ Trace 自动插桩的原始 HTTP URL/query、Header、SQL 文本及异常消息�
 后端使用 FastAPI Lifespan 关闭维护任务、数据库连接池、Trace Provider 和日志；Uvicorn 请求排空预算20秒、连接池关闭预算4秒、Trace 等待最多5秒。前端由 Nitro runtime plugin 初始化日志维护，使用 close hook 停止定时器、等待 Trace 关闭（最多5秒）并刷新日志；不额外注册提前终止 Trace 的独立信号处理器。Nitro node-server 默认30秒停机预算，Compose 应用 stop_grace_period 为40秒。后端预算为正常关闭目标，异常 IO、线程退出及整体30秒上限须以真实运行验证为准。正常完成输出 shutdown_complete，超时另行记录；该事件不等同于所有 Trace 已成功送达。通过隔离容器的真实 SIGTERM 验证及重启确认资源释放。PG 启动时不可用的编排调整留至07.10/07.13。
 
 两端 GET /health 返回 healthy，GET /ready 返回 ready 或公共503。前端 health 不访问后端，ready 仅检查后端 /ready，失败统一503；正常机器探针不记录常规 HTTP INFO 日志，状态变化记录 probe_failed/probe_recovered。后端自动插桩排除探针 URL；状态页仍通过 /api/status 代理后端 /api/v1/system/status，保留真实 Trace 和请求日志。实际探针、静默及恢复验证以 CI 为准。
+
+机器探针排除 HTTP 自动插桩的同时，在后端 /ready 的数据库检查边界抑制 Psycopg 自动插桩；正常状态接口不抑制。隔离 CI 通过实际 OTLP 接收端的全局 Span 数量对比，覆盖孤立 SQL 根 Span，并验证正常探针无请求 INFO、故障与恢复事件及后端停止时前端 health/ready 分离。该对比在无业务流量的隔离窗口执行，不适用于共享环境。

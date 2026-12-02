@@ -30,7 +30,9 @@ class EvidenceReceiver(BaseHTTPRequestHandler):
         self.wfile.write(ExportTraceServiceResponse().SerializeToString())
 
     def do_GET(self) -> None:
-        trace = TRACES.get(self.path.removeprefix("/traces/"), [])
+        trace: object = TRACES.get(self.path.removeprefix("/traces/"), [])
+        if self.path == "/span-count":
+            trace = {"count": sum(len(spans) for spans in TRACES.values())}
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()

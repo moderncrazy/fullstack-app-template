@@ -1,6 +1,6 @@
 # Source after the existing tests and before the image scan. Only isolated containers.
 # Each service receives SIGTERM through Compose's normal stop operation.
-for service in frontend backend; do
+for service in backend frontend; do
     started=$(date +%s)
     compose stop -t 40 "$service"
     elapsed=$(($(date +%s) - started))
@@ -8,6 +8,11 @@ for service in frontend backend; do
     # A stopped container remains readable; verify application cleanup actually ran.
     compose logs --no-log-prefix "$service" | grep -q '"event":"shutdown_complete"'
     printf 'Verified SIGTERM cleanup for %s in %ss\n' "$service" "$elapsed"
+    if [ "$service" = backend ]; then
+        probe_ok "$FRONTEND_ORIGIN/health" healthy
+        test "$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "$FRONTEND_ORIGIN/ready")" = 503
+        echo 'Verified frontend health remains available when backend is stopped'
+    fi
 done
 compose start backend frontend
 # Ephemeral host port mappings may change when a container is restarted.

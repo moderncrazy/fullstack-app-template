@@ -42,5 +42,5 @@ show_error_codes = true
 files = ["app"]
 
 [[tool.mypy.overrides]]
-module = ["opentelemetry.instrumentation.fastapi", "opentelemetry.instrumentation.psycopg"]
+module = ["opentelemetry.instrumentation.fastapi", "opentelemetry.instrumentation.psycopg", "opentelemetry.instrumentation.utils"]
 ignore_missing_imports = true

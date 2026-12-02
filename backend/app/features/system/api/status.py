@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request
+from opentelemetry.instrumentation.utils import suppress_instrumentation
 
 from app.features.system.schemas.status import StatusData, StatusResponse, SystemStatusResponse
 from app.features.system.services.readiness import DatabaseUnavailable, database_ready
@@ -28,6 +29,7 @@ def health() -> StatusResponse:
 )
 def ready(request: Request) -> StatusResponse:
     """@chain
+      boundary OpenTelemetry instrumentation suppression for machine probes
       step app.features.system.api.status.check_database
         step app.features.system.services.readiness.database_ready
           step app.infrastructure.database.transaction
@@ -42,7 +44,9 @@ def ready(request: Request) -> StatusResponse:
           step app.infrastructure.responses.error_response
         result HTTP 503
     """
-    check_database(request)
+    # Excluding the HTTP span alone still permits an instrumented SQL root span.
+    with suppress_instrumentation():
+        check_database(request)
     return success_response(StatusResponse, StatusData(status="ready"))
 
 
