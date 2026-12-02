@@ -1,5 +1,7 @@
 """Representative positive/negative cases for long-lived engineering policy."""
 import copy
+import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -27,6 +29,7 @@ class EngineeringPolicyTests(unittest.TestCase):
         self.assertTrue(policy.pinned_image("registry.example:5000/team/app:1.2.3"))
         self.assertFalse(policy.pinned_image("registry.example:5000/team/app"))
         self.assertFalse(policy.pinned_image("app:latest"))
+        self.assertFalse(policy.pinned_image("app:stable"))
 
     def test_compose_security_persistence_isolation(self):
         compose = yaml.safe_load((ROOT / "compose.yaml").read_text())
@@ -55,6 +58,21 @@ class EngineeringPolicyTests(unittest.TestCase):
         for base, head, same in (("main", "dev", True), ("uat", "release/x", True),
                                  ("test", "dev", False), ("dev", "main", True)):
             self.assertTrue(policy.direction_errors(base, head, same))
+
+    def test_event_reads_actual_refs(self):
+        event = {"pull_request": {
+            "base": {"ref": "main", "repo": {"full_name": "owner/project"}},
+            "head": {"ref": "dev", "repo": {"full_name": "owner/project"}},
+            "body": "approved", "labels": [{"name": "approved"}],
+        }}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "event.json"
+            path.write_text(json.dumps(event))
+            environment = {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_EVENT_PATH": str(path)}
+            self.assertTrue(policy.event_errors(environment))
+            event["pull_request"]["head"]["ref"] = "uat"
+            path.write_text(json.dumps(event))
+            self.assertEqual(policy.event_errors(environment), [])
 
     def test_ci_must_not_skip_required_gate(self):
         workflow = yaml.safe_load((ROOT / ".github/workflows/verify.yml").read_text())

@@ -25,7 +25,7 @@ def pinned_image(image):
     if re.fullmatch(r"[^@\s]+@sha256:[0-9a-f]{64}", image):
         return image.split("@")[0].rsplit("/", 1)[-1].split(":")[-1].lower() != "latest"
     tail = image.rsplit("/", 1)[-1]
-    return ":" in tail and bool(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", tail.split(":", 1)[1])) and tail.split(":", 1)[1].lower() != "latest"
+    return ":" in tail and bool(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", tail.split(":", 1)[1])) and tail.split(":", 1)[1].lower() != "latest" and bool(re.search(r"\d", tail.split(":", 1)[1]))
 
 
 def instructions(source):
@@ -96,7 +96,7 @@ def compose_errors(compose, isolated):
     errors = []
     services = compose.get("services", {})
     required = {"db", "alloy", *APP}
-    for name, service in services.items():
+    for name, service in [*services.items(), *isolated.get("services", {}).items()]:
         if "image" in service and not pinned_image(service["image"]):
             errors.append(f"ENG003: {name} Compose image must have an explicit non-latest reference")
         if (service.get("privileged") or service.get("cap_add") or service.get("devices")
@@ -186,7 +186,7 @@ def direction_errors(base, head, same_repository):
     if base not in STAGES:
         return ["ENG011: PR target is not a supported stage"]
     if base == "dev":
-        valid = same_repository and head not in STAGES and bool(re.fullmatch(r"(?:feat|fix|docs|refactor|perf|test|build|ci|chore|style|revert)/.+", head))
+        valid = same_repository and head not in STAGES and bool(re.fullmatch(r"(?:feat|fix|docs|refactor|perf|test|build|ci|chore|style|revert)/[a-z0-9]+(?:-[a-z0-9]+)*", head))
     else:
         valid = same_repository and head == PREDECESSOR[base]
     return [] if valid else ["ENG011: invalid PR direction; exceptional promotion requires independent trusted authorization"]
