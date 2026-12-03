@@ -1,0 +1,22 @@
+# GitLab CI 的 Ubuntu 26.04 镜像验证
+
+## 实际命令与结果
+
+| 检查 | 结果 |
+|---|---|
+| `docker build` | 在 `10.10.11.114` 通过，Dockerfile 位于 `/opt/gitlab-runner/dockerfiles/fullstack-ci/Dockerfile`。使用清华 Ubuntu 源与 npmmirror npm/Chromium 源。Gitleaks 8.30.1 归档通过模板的上游 SHA-256 校验，Trivy 来自固定版本 0.76.2 的上游镜像。 |
+| `docker push` 与空 Docker 配置执行 `docker pull` | 在 Harbor 验证发布和匿名拉取，镜像 `newharbor.local.irain.top/gitlab-ci/fullstack-app-template-ci:ubuntu26.04-1`，摘要 `sha256:d466383935999ca5c415be336fb35f006c580419210af40155c4c7c99506b84f`。 |
+| 镜像内工具检查 | Ubuntu 26.04、Git 2.53.0、Make 4.4.1、Node.js 24.23.0、npm 11.21.3、Python 3.12.13、uv 0.12.2、Gitleaks 8.30.1、Trivy 0.76.2、Docker CLI 29.1.3、Compose 5.0.0、Buildx 0.30.1 均可执行。Chromium 无头启动可渲染测试页面。 |
+| `make init` 和原生 Git Hooks | 锁定依赖安装成功。Spec 与配置提交均通过原生 Hooks。 |
+| `make test` | 后端 51 项通过，排除 1 项真实资源测试。前端 Node 45 项、Vitest 1 项通过。 |
+| 普通作业容器执行 `docker info` | 复现 Docker socket 缺失。镜像内 Docker CLI 可启动，完整集成验收仍需要为 job 提供隔离的 Docker daemon。 |
+
+## Engineering Review / Test Review
+
+- PASS。CI 的默认镜像和 Runner 标签已更新，保留原四条检查与汇总门禁。旧本机镜像仓库已移除。
+- PASS。复用模板原生 Hooks 和已有应用测试，保留浏览器烟测作为一次性验收证据。
+- BLOCKER。共享 Runner 的普通作业容器暂无 Docker daemon，完整集成验证未通过门禁。后续需用 GitLab 的实际候选流水线验证。
+
+## 未验证范围
+
+实际 GitLab MR 的候选流水线、隔离 Docker 集成测试及 dev/test/uat/main 晋级验收仍需独立核对。
