@@ -38,3 +38,9 @@ GitLab CI 的默认构建环境改为 Ubuntu 26.04 工具链。应用构建、�
 ## Out of Scope
 
 不改应用技术栈、接口、数据库和业务行为，不升应用版本或正式发布。不变更实例 Runner 的宿主机 Docker 权限。
+
+## 2026-12-03 补充确认：GitLab 静态校验与镜像门禁
+
+GitLab 的验收改为 `checks → build → verify`。质量、应用、安全三项成功后，用隔离 job 内的 Rootless BuildKit 从现有两个 Dockerfile 构建 OCI 归档。两份归档须经现有 Trivy 严重度门禁才可按提交 SHA 推送 Harbor，并记录推送摘要。MR 和阶段分支沿用现有触发，按负责人确认使用 `templates` 组的 Harbor 项目机器人凭据。产物用于 CI 验收，应用正式发布与部署按既有阶段另行授权。
+
+SQL 检查保留静态 DDL、DAO 契约及 SQL 文件语法校验。GitLab 移出 Compose、实际数据库、浏览器和故障恢复验收。GitHub 阶段门禁与需要人工执行的完整验收入口仍按现行规范执行。无业务契约变更。复用扫描器门禁，并实测语法反例、镜像构建和同一份 OCI 归档的扫描/推送。
