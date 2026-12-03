@@ -32,7 +32,6 @@ make up
 - [数据库开发与验收](docs/templates/database/usage.md)
 - [测试规范](docs/standards/testing.md)
 - [测试使用说明](docs/templates/testing/usage.md)
-- [事项 01 规格](development/tasks/2026-11-30-fullstack-scaffold/spec.md)
 
 `make impact` 根据真实 Git 基线输出专项影响计划（确定性影响调度）。本地可指定 `IMPACT_STAGE=dev IMPACT_BASE=<有效祖先提交>`；缺失或不可验证基线保守全量。CI 留存计划，不以计划替代实际验证结果。`make test-engineering SUITE=logging` 单独执行专项，未指定 SUITE 时依次执行全部工程专项；`make ci` 自动执行影响计划；无可靠基线、公共调度规则变更或 UAT 全量；未匹配自定义路径仅执行常规 CI。`make verify` 仍执行全部原有检查与测试。
 
