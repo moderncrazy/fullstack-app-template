@@ -27,3 +27,7 @@
 - [quality #78](http://10.10.11.66/templates/fullstack-app-template/-/jobs/78)触发 ENG011。现有检查引用 GitLab 未定义的目标项目变量，改用 GitLab 提供的 `CI_MERGE_REQUEST_PROJECT_ID`。同项目通过，跨项目或缺失项目编号仍然失败。针对现有测试实际验证红灯及绿灯。
 - npmmirror 的 npm audit API 实测返回 404。GitLab 仅在 security job 使用 npm 官方 registry，独立调用确认该接口返回有效结果，漏洞计数均为零。npm 安装继续使用镜像中的大陆源。
 - [integration #81](http://10.10.11.66/templates/fullstack-app-template/-/jobs/81)在 Compose 初始化时因没有 Docker daemon 失败。保留现有集成门禁，等独立运行环境。
+
+### Trivy 漏洞库
+
+[security #80](http://10.10.11.66/templates/fullstack-app-template/-/jobs/80)在默认镜像分发点下载 Trivy 漏洞库时超时。独立验证 Trivy 官方 AWS ECR 分发点下载成功后，仅将 GitLab security job 的漏洞库切换到该地址。使用与 job 相同的 npm 和 Trivy 配置运行完整 `make security-check` 通过。
