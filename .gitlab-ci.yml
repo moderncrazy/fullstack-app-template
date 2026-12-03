@@ -40,6 +40,8 @@ application:
 
 security:
   stage: checks
+  variables:
+    NPM_CONFIG_REGISTRY: https://registry.npmjs.org
   script:
     - SECURITY_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-0000000000000000000000000000000000000000}}" make security-check
   allow_failure: false

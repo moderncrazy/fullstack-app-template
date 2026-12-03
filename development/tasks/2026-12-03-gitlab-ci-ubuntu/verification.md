@@ -20,3 +20,10 @@
 ## 未验证范围
 
 实际 GitLab MR 的候选流水线、隔离 Docker 集成测试及 dev/test/uat/main 晋级验收仍需独立核对。
+
+## GitLab 流水线 #24 的后续修正
+
+- [application #79](http://10.10.11.66/templates/fullstack-app-template/-/jobs/79)在共享 Runner 上通过，确认实际拉取了 Harbor 镜像。
+- [quality #78](http://10.10.11.66/templates/fullstack-app-template/-/jobs/78)触发 ENG011。现有检查引用 GitLab 未定义的目标项目变量，改用 GitLab 提供的 `CI_MERGE_REQUEST_PROJECT_ID`。同项目通过，跨项目或缺失项目编号仍然失败。针对现有测试实际验证红灯及绿灯。
+- npmmirror 的 npm audit API 实测返回 404。GitLab 仅在 security job 使用 npm 官方 registry，独立调用确认该接口返回有效结果，漏洞计数均为零。npm 安装继续使用镜像中的大陆源。
+- [integration #81](http://10.10.11.66/templates/fullstack-app-template/-/jobs/81)在 Compose 初始化时因没有 Docker daemon 失败。保留现有集成门禁，等独立运行环境。
