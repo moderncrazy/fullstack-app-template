@@ -5,7 +5,7 @@ from .documents import Issue, dereference
 
 METHODS = {"get", "post", "put", "delete"}
 HTTP = METHODS | {"patch", "head", "options", "trace"}
-TECHNICAL = {"/health": "health", "/ready": "ready"}
+TECHNICAL = {"/health": "health", "/ready": "ready", "/version": "version"}
 SEGMENT = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
 PATH = re.compile(r"^/api/v([1-9]\d*)/(" + SEGMENT + r")/(" + SEGMENT + r")(?:/(" + SEGMENT + r"))?$")
 FIELD = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
@@ -39,7 +39,7 @@ def expected_id(path):
 def path_issues(path, method, location):
     if path in TECHNICAL:
         if method != "get":
-            yield Issue("API004", location, "technical health paths must use GET")
+            yield Issue("API004", location, "technical health and version paths must use GET")
         return
     if not PATH.fullmatch(path):
         yield Issue("API003", location, "expected fixed /api/vN/module[/resource]/action path")

@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import os
 import shutil
 import subprocess
@@ -13,11 +15,13 @@ class ApplicationHooks(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.repo = Path(scratch.name)
-        ignore = shutil.ignore_patterns(".venv", "node_modules", ".output", ".nitro", ".tanstack",
+        ignore = shutil.ignore_patterns(".env", ".venv", "node_modules", ".output", ".nitro", ".tanstack",
                                         "logs", "__pycache__", ".pytest_cache", ".mypy_cache", "test-results")
-        for name in (".githooks", "scripts", "backend", "frontend", "docs", "development", "skills"):
+        for name in (".githooks", ".github", "scripts", "backend", "frontend", "docs", "development", "skills"):
             shutil.copytree(ROOT / name, self.repo / name, ignore=ignore)
-        for name in ("README.md", "AGENTS.md", ".gitignore", ".gitlab-ci.yml"):
+        for name in ("e2e", "wiki", "api"):
+            shutil.copytree(ROOT / "tests" / name, self.repo / "tests" / name, ignore=ignore)
+        for name in ("README.md", "AGENTS.md", ".gitignore", ".dockerignore", ".gitlab-ci.yml", "compose.yaml", "Makefile", ".env.example"):
             shutil.copyfile(ROOT / name, self.repo / name)
         self.git("init", "-q")
         self.git("config", "user.name", "Scaffold Verification")
@@ -95,6 +99,27 @@ class ApplicationHooks(unittest.TestCase):
         result = self.git("commit", "-m", "feat: require dependencies", check=False, extra_env=environment)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("fixture: dependency preparation failed", result.stderr)
+
+    def test_real_hook_rejects_staged_secret_not_worktree(self):
+        fixture = self.repo / "backend/app/shared/credential_fixture.py"
+        fixture.parent.mkdir(parents=True, exist_ok=True)
+        # Deterministic, synthetic high-entropy value; not a real credential.
+        # Avoid sequential alphabets and documentation paths that scanners
+        # may legitimately allowlist.
+        digest = hashlib.sha256(b"fullstack synthetic scanner regression").digest()
+        suffix = base64.b64encode(digest).decode().replace("+", "A").replace("/", "B")[:36]
+        token = "gh" + "p_" + suffix
+        fixture.write_text('token = "' + token + '"\n')
+        name = str(fixture.relative_to(self.repo))
+        self.git("add", name)
+        fixture.write_text("def value() -> int:\n    return 1\n")
+        result = self.git("commit", "-m", "feat: staged credential fixture", check=False)
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(result.stderr.lower(), r"leaks found: [1-9]\d*")
+        self.assertNotIn(token, result.stderr)
+        self.git("add", name)
+        result = self.git("commit", "-m", "feat: safe staged content", check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_local_dotenv_cannot_be_committed(self):
         (self.repo / "backend/.env").write_text("DATABASE_URL=private-fixture\n")

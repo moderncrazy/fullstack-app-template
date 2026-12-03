@@ -4,10 +4,12 @@ import { join } from 'node:path'
 import { zip } from 'fflate'
 
 import { getServerSettings } from '../config/settings.server.ts'
+import type { LoggingSettings } from '../config/settings.schema.ts'
+import { redactFields } from './parameters.server.ts'
 
 const LEVELS = ['DEBUG','INFO','WARNING','ERROR','CRITICAL']
 let queue = Promise.resolve()
-let maintenanceStarted = false
+let maintenanceTimer: ReturnType<typeof setInterval> | undefined
 
 function compress(input: Uint8Array, filename: string): Promise<Uint8Array> {
   return new Promise(function archive(resolve, reject) {
@@ -93,16 +95,32 @@ export function flushLogs() {
 }
 
 export function startLogMaintenance() {
-  if (maintenanceStarted) return
-  maintenanceStarted = true
+  if (maintenanceTimer) return
   void maintainLogs()
-  setInterval(function maintain() { void maintainLogs() }, getServerSettings().logging.maintenance_interval_seconds * 1000).unref()
+  maintenanceTimer = setInterval(function maintain() { void maintainLogs() }, getServerSettings().logging.maintenance_interval_seconds * 1000)
+  maintenanceTimer.unref()
 }
 
-export function logEvent(event: string, message: string, fields: Record<string, unknown> = {}) {
+export function stopLogMaintenance() {
+  if (!maintenanceTimer) return
+  clearInterval(maintenanceTimer)
+  maintenanceTimer = undefined
+}
+
+export function logEvent(event: string, message: string, fields: Record<string, unknown> = {}, level?: LoggingSettings['level']) {
+  let selected = level ?? 'INFO'
+  if (!level && event === 'unhandled_exception') selected = 'ERROR'
+  return emit(event, message, selected, redactFields(fields, getServerSettings().logging))
+}
+
+export function logRequest(url: string, params: unknown, fields: Record<string, unknown>) {
+  // Request metadata is masked once at the HTTP boundary.
+  const safe = redactFields(fields, getServerSettings().logging)
+  return emit('http_request', 'Request completed', 'INFO', { ...safe, url, params })
+}
+
+function emit(event: string, message: string, level: LoggingSettings['level'], fields: Record<string, unknown>) {
   const now = new Date()
-  let level = 'INFO'
-  if (event === 'unhandled_exception') level = 'ERROR'
   const config = getServerSettings().logging
   if (LEVELS.indexOf(level) < LEVELS.indexOf(config.level)) return Promise.resolve()
   const line = JSON.stringify({

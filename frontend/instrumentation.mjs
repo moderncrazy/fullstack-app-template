@@ -15,5 +15,6 @@ if (settings.telemetry.enabled) {
     }),
   })
   sdk.start()
-  process.once('SIGTERM', function shutdown() { void sdk.shutdown() })
+  // Nitro owns signal handling and request draining; its close hook calls this once.
+  globalThis.__fullstackTraceShutdown = () => sdk.shutdown()
 }

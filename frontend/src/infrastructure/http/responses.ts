@@ -10,7 +10,7 @@ export function apiError(definition: PublicError, message: string): Response {
 }
 
 export function unexpectedErrorResponse(pathname: string): Response {
-  if (pathname.startsWith('/api/')) {
+  if (pathname.startsWith('/api/') || pathname === '/version') {
     return apiError(PUBLIC_ERRORS.INTERNAL_ERROR, '服务内部错误')
   }
   return new Response('服务内部错误', { status: 500 })

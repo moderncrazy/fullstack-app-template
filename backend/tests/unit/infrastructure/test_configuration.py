@@ -9,6 +9,9 @@ from app.core.config_declarations import render_example, validation_environment
 TEST_ENV = {"DATABASE_URL": "postgresql://127.0.0.1:1/no_database", "TELEMETRY_ENABLED": "false"}
 
 
+pytestmark = [pytest.mark.engineering, pytest.mark.eng_configuration]
+
+
 def test_configuration_defaults_are_typed_and_frozen() -> None:
     settings = Settings.load(environ={})
     assert settings.app.port == 8000

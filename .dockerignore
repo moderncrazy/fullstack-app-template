@@ -12,3 +12,13 @@
 !**/.env.example
 **/test-results
 **/playwright-report
+
+.security-reports/
+**/pgdata
+**/coverage
+**/.coverage
+**/.coverage.*
+**/.mypy_cache
+**/.ruff_cache
+**/.npm
+**/.cache

@@ -1,5 +1,5 @@
 COMPOSE ?= docker compose
-.PHONY: test-check test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
+.PHONY: ci-static test-classification test-business ci test-engineering impact secret-check dependency-audit test-engineering-config test-engineering-logging test-engineering-database test-engineering-api test-engineering-lifecycle test-engineering-checkers verify-integration build-backend build-frontend engineering-check restart ps logs security-check image-scan deps-check test-check test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
 init: deps
 	sh scripts/setup/init-config.sh
 	git config --local core.hooksPath .githooks
@@ -26,8 +26,39 @@ wiki-check:
 	python3 scripts/checks/run.py wiki
 test-check:
 	python3 scripts/checks/run.py test-check
-check:
+deps-check:
+	backend/.venv/bin/python scripts/checks/toolchain.py
+	cd backend && uv lock --check --offline
+security-check: secret-check dependency-audit
+secret-check:
+	sh scripts/security/secrets.sh
+dependency-audit:
+	python3 scripts/security/audit.py dependencies
+impact:
+	python3 -m scripts.ci.plan
+ci:
+	python3 -m scripts.ci.execute all
+test-engineering: export ENGINEERING_SUITE = $(SUITE)
+test-engineering:
+	python3 -m scripts.ci.run_suite
+image-scan:
+	python3 scripts/security/audit.py images $(IMAGES)
+engineering-check: deps-check
+	backend/.venv/bin/python scripts/checks/engineering.py
+	backend/.venv/bin/python -m unittest discover -s tests/engineering -v
+	$(MAKE) test-classification
+check: engineering-check
 	python3 scripts/checks/run.py check
+# The regular CI static gate excludes only separately classified checker regressions.
+ci-static: deps-check
+	backend/.venv/bin/python scripts/checks/engineering.py
+	$(MAKE) test-classification
+	python3 scripts/checks/run.py static-quality
+test-classification:
+	backend/.venv/bin/python -m scripts.ci.classification
+test-business:
+	backend/.venv/bin/python -m scripts.ci.classification --business
+	python3 -m scripts.ci.frontend_groups business
 test:
 	python3 scripts/checks/run.py test
 test-backend:
@@ -41,11 +72,42 @@ coverage-frontend:
 	npm --prefix frontend run coverage
 test-integration:
 	COMPOSE="$(COMPOSE)" sh tests/e2e/integration.sh
-build:
-	npm --prefix frontend run build
-verify: check test build
+build: build-backend build-frontend
+build-backend:
+	$(COMPOSE) build backend
+build-frontend:
+	$(COMPOSE) build frontend
+# The isolated integration entry builds and verifies the production images once.
+verify: check test verify-integration
+verify-integration:
 	COMPOSE="$(COMPOSE)" sh tests/e2e/verify.sh
 up:
-	$(COMPOSE) up --build -d
+	COMPOSE="$(COMPOSE)" sh scripts/setup/up.sh
 down:
 	$(COMPOSE) down
+restart:
+	$(COMPOSE) restart $(SERVICES)
+ps:
+	$(COMPOSE) ps
+logs:
+	$(COMPOSE) logs -f $(SERVICES)
+
+# Isolated suite entrypoints; complete CI still runs all previous tests.
+test-engineering-config:
+	cd backend && .venv/bin/python -m pytest -q -m "eng_configuration and not real_resources"
+	python3 -m scripts.ci.frontend_groups configuration
+test-engineering-logging:
+	cd backend && .venv/bin/python -m pytest -q -m "eng_logging and not real_resources"
+	python3 -m scripts.ci.frontend_groups logging
+test-engineering-database:
+	cd backend && .venv/bin/python -m pytest -q -m "eng_database and not real_resources"
+test-engineering-api:
+	cd backend && .venv/bin/python -m pytest -q -m "eng_api and not real_resources"
+	python3 -m scripts.ci.frontend_groups api
+test-engineering-lifecycle:
+	cd backend && .venv/bin/python -m pytest -q -m "eng_lifecycle and not real_resources"
+	python3 -m scripts.ci.frontend_groups lifecycle
+test-engineering-checkers:
+	backend/.venv/bin/python -m unittest discover -s tests/engineering -v
+	python3 scripts/checks/run.py checker-regression
+	python3 -m scripts.ci.frontend_groups checkers

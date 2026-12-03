@@ -8,6 +8,9 @@ from app.core.config import Settings
 from app.infrastructure.config.models import DatabaseSettings
 
 
+pytestmark = [pytest.mark.engineering, pytest.mark.eng_database]
+
+
 def test_pool_configuration_has_valid_bounds():
     settings = Settings.load(environ={"TELEMETRY_ENABLED": "false"}).database
     assert 0 <= settings.pool_min_size <= settings.pool_max_size

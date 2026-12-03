@@ -17,6 +17,12 @@ async function initialize(): Promise<PublicSettings | null> {
     if (browser.capture_console) optional.push(new ConsoleInstrumentation())
     initializeFaro({
       url: '/faro',
+      beforeSend(item) {
+        // Faro transports can attach the current page URL to every signal.
+        const page = item.meta.page
+        if (!page?.url) return item
+        return { ...item, meta: { ...item.meta, page: { ...page, url: page.url.split(/[?#]/, 1)[0] } } }
+      },
       app: { name: browser.service_name },
       ignoreUrls: [/\/api\/telemetry$/, /\/faro(?:\?|$)/],
       sessionTracking: { samplingRate: browser.session_sampling_rate, persistent: false },

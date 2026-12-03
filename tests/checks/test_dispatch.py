@@ -18,10 +18,8 @@ class DispatchTests(unittest.TestCase):
             "backend-tests", "frontend-tests", "typescript-rules", "typescript-tests", "typescript-dependencies", "chains", "wiki",
         })
 
-    def test_unknown_document_path_fails_safe(self):
-        tasks = selected(["docs/unknown/config.yaml"])
-        self.assertIn("api", tasks)
-        self.assertIn("checker-tests", tasks)
+    def test_unmanaged_document_path_has_no_additional_gate(self):
+        self.assertEqual(selected(["docs/unknown/config.yaml"]), set())
 
     def test_configuration_triggers_affected_checks(self):
         self.assertIn("config-backend", selected(["backend/config/application.yaml"]))
