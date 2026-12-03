@@ -16,6 +16,8 @@ variables:
   GIT_DEPTH: '0'
 
 default:
+  image: newharbor.local.irain.top/gitlab-ci/fullstack-app-template-ci:ubuntu26.04-1
+  tags: [docker]
   interruptible: true
 
 quality:
