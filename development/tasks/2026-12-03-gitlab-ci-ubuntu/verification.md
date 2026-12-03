@@ -40,3 +40,10 @@
 - 新流水线的真实构建、扫描、推送与最终状态以本任务草稿 MR 的最新运行记录为准。未在 GitLab 执行完整 Compose 集成验收，GitHub Actions 和独立验收入口仍可使用。
 
 - 后续实测确认 Trivy 0.76.2 无法读取 BuildKit 的 OCI tar。改用相同构建内容的 OCI 布局目录后，真实 Alpine 烟测通过了 BuildKit 输出、Trivy 扫描和 Skopeo 保持摘要复制三个步骤。SQL 静态门禁加入无需数据库的正例和无效回滚语法反例。
+
+## 检查镜像安全复查
+
+- 单独复扫旧版检查镜像，确认 7 条 Critical，涉及 Docker CLI、Buildx、Compose、Gitleaks 的 Go 标准库，以及 pip 内置的 certifi。
+- 新版检查镜像 `ubuntu26.04-2` 移除检查作业未使用的 Docker 客户端和 pip。依赖仍由 uv 安装。Gitleaks 继续使用上游 v8.30.1 的源代码和构建选项，改用 Go 1.26.11 编译。
+- 发布前用 Trivy 实际扫描新版镜像，Critical 为 0。GitLab 的三项检查使用新版镜像，应用镜像仍由独立的 BuildKit 作业构建和扫描。
+- 原 GitLab Compose 集成阻塞已随获准的范围调整关闭。独立 Compose 验收仍适用原有工作流。
