@@ -38,3 +38,5 @@
 - 静态核对 GitLab DAG 为 checks → build → verify，build-and-push 沿用阶段成功条件，verify 依赖四个必需 job。
 - 专用镜像 `newharbor.local.irain.top/gitlab-ci/fullstack-image-builder:1.0.0` 已从 Harbor 匿名拉取。Rootless BuildKit 导出 OCI，Skopeo 保持摘要复制 OCI 的最小烟测通过。
 - 新流水线的真实构建、扫描、推送与最终状态以本任务草稿 MR 的最新运行记录为准。未在 GitLab 执行完整 Compose 集成验收，GitHub Actions 和独立验收入口仍可使用。
+
+- 后续实测确认 Trivy 0.76.2 无法读取 BuildKit 的 OCI tar。改用相同构建内容的 OCI 布局目录后，真实 Alpine 烟测通过了 BuildKit 输出、Trivy 扫描和 Skopeo 保持摘要复制三个步骤。SQL 静态门禁加入无需数据库的正例和无效回滚语法反例。

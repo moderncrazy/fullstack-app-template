@@ -164,15 +164,15 @@ def database_contract() -> None:
     validate_field_types(directory, schema_metadata(schema))
 
 
-def check_sql_syntax() -> None:
+def check_sql_syntax(root: Path = ROOT) -> None:
     paths = sorted(
-        (*ROOT.glob("docs/design/database/**/*.sql"), *ROOT.glob("development/tasks/**/*.sql"))
+        (*root.glob("docs/design/database/**/*.sql"), *root.glob("development/tasks/**/*.sql"))
     )
     for path in paths:
         try:
             parse_sql(path.read_text(encoding="utf-8"))
         except ParseError as exc:
-            raise ValueError(f"{path.relative_to(ROOT)}: invalid PostgreSQL syntax: {exc}") from exc
+            raise ValueError(f"{path.relative_to(root)}: invalid PostgreSQL syntax: {exc}") from exc
 
 
 if __name__ == "__main__":

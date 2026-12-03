@@ -14,14 +14,15 @@ export BUILDKITD_FLAGS="${BUILDKITD_FLAGS:---oci-worker-no-process-sandbox} --co
 image_prefix="$HARBOR_REGISTRY/$HARBOR_PROJECT/$CI_PROJECT_PATH_SLUG-$CI_PROJECT_ID"
 
 for service in frontend backend; do
+    mkdir "$scratch/$service"
     buildctl-daemonless.sh build --frontend dockerfile.v0 \
         --local context=. --local dockerfile=. \
         --opt "filename=$service/Dockerfile" \
         --opt "build-arg:SOURCE_COMMIT=$CI_COMMIT_SHA" \
-        --output "type=oci,compression=gzip,dest=$scratch/$service.tar"
+        --output "type=oci,tar=false,compression=gzip,dest=$scratch/$service"
 done
 
-python3 scripts/security/audit.py image-archives "$scratch/frontend.tar" "$scratch/backend.tar"
+python3 scripts/security/audit.py image-layouts "$scratch/frontend" "$scratch/backend"
 
 printf '%s\n' "$harbor_secret" | skopeo login --authfile "$scratch/harbor.json" \
     --username "$harbor_user" --password-stdin "$HARBOR_REGISTRY"
@@ -32,6 +33,6 @@ for service in frontend backend; do
     image="$image_prefix-$service:$CI_COMMIT_SHA"
     skopeo copy --preserve-digests --dest-authfile "$scratch/harbor.json" \
         --digestfile ".security-reports/$service.digest" \
-        "oci-archive:$scratch/$service.tar" "docker://$image"
+        "oci:$scratch/$service" "docker://$image"
     printf '%s@%s\n' "$image" "$(cat ".security-reports/$service.digest")"
 done

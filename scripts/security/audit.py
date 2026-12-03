@@ -148,16 +148,16 @@ def main():
             python_ok = python_audit()
             npm_ok = npm_audit()
             return int(not (python_ok and npm_ok))
-        if mode in {"images", "image-archives"} and len(sys.argv) > 2:
+        if mode in {"images", "image-layouts"} and len(sys.argv) > 2:
             passed = True
             for index, image in enumerate(sys.argv[2:], 1):
                 options = ["--image-src", "docker,podman"]
-                if mode == "image-archives":
+                if mode == "image-layouts":
                     options = ["--input", image]
                 if not trivy_scan(f"image-{index}", "image", local_image_reference(image), options):
                     passed = False
             return int(not passed)
-        raise ValueError("usage: audit.py dependencies | images IMAGE ... | image-archives ARCHIVE ...")
+        raise ValueError("usage: audit.py dependencies | images IMAGE ... | image-layouts DIRECTORY ...")
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         print(f"Security gate: {exc}", file=sys.stderr)
         return 1
