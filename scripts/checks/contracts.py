@@ -5,6 +5,7 @@ from pathlib import Path
 
 from pglast import ast as sql
 from pglast import parse_sql
+from pglast.parser import ParseError
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -163,10 +164,23 @@ def database_contract() -> None:
     validate_field_types(directory, schema_metadata(schema))
 
 
+def check_sql_syntax() -> None:
+    paths = sorted(
+        (*ROOT.glob("docs/design/database/**/*.sql"), *ROOT.glob("development/tasks/**/*.sql"))
+    )
+    for path in paths:
+        try:
+            parse_sql(path.read_text(encoding="utf-8"))
+        except ParseError as exc:
+            raise ValueError(f"{path.relative_to(ROOT)}: invalid PostgreSQL syntax: {exc}") from exc
+
+
 if __name__ == "__main__":
     try:
         if sys.argv[1] == "api":
             api_contract()
+        elif sys.argv[1] == "syntax":
+            check_sql_syntax()
         elif sys.argv[1] == "design":
             schema = ROOT / "docs/design/database/schema.sql"
             schema_tables(schema)

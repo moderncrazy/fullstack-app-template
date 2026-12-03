@@ -1,0 +1,5 @@
+[registry."docker.io"]
+  mirrors = ["docker.m.daocloud.io"]
+
+[registry."ghcr.io"]
+  mirrors = ["m.daocloud.io/ghcr.io"]

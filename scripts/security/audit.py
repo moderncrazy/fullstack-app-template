@@ -107,7 +107,9 @@ def critical_details(name, data):
 
 def trivy_scan(name, mode, target, extra):
     command = ["trivy", mode, "--scanners", "vuln", "--format", "json",
-               "--list-all-pkgs", "--exit-code", "0", *extra, target]
+               "--list-all-pkgs", "--exit-code", "0", *extra]
+    if "--input" not in extra:
+        command.append(target)
     data, _ = report(command, name, ROOT, {0})
     counts = trivy_counts(data)
     if counts.get("critical", 0):
@@ -146,14 +148,16 @@ def main():
             python_ok = python_audit()
             npm_ok = npm_audit()
             return int(not (python_ok and npm_ok))
-        if mode == "images" and len(sys.argv) > 2:
+        if mode in {"images", "image-archives"} and len(sys.argv) > 2:
             passed = True
             for index, image in enumerate(sys.argv[2:], 1):
-                if not trivy_scan(f"image-{index}", "image", local_image_reference(image),
-                                  ["--image-src", "docker,podman"]):
+                options = ["--image-src", "docker,podman"]
+                if mode == "image-archives":
+                    options = ["--input", image]
+                if not trivy_scan(f"image-{index}", "image", local_image_reference(image), options):
                     passed = False
             return int(not passed)
-        raise ValueError("usage: audit.py dependencies | images IMAGE [IMAGE ...]")
+        raise ValueError("usage: audit.py dependencies | images IMAGE ... | image-archives ARCHIVE ...")
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         print(f"Security gate: {exc}", file=sys.stderr)
         return 1

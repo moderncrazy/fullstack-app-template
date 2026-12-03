@@ -31,3 +31,10 @@
 ### Trivy 漏洞库
 
 [security #80](http://10.10.11.66/templates/fullstack-app-template/-/jobs/80)在默认镜像分发点下载 Trivy 漏洞库时超时。独立验证 Trivy 官方 AWS ECR 分发点下载成功后，仅将 GitLab security job 的漏洞库切换到该地址。使用与 job 相同的 npm 和 Trivy 配置运行完整 `make security-check` 通过。
+
+## 补充验证：静态检查与镜像门禁
+
+- 在隔离 Worktree 的新建临时 SQL 文件中使用无效语句，静态检查退出失败并准确标记文件及语法错误。移除反例后 `make db-sql-check` 成功。全程无需运行数据库。
+- 静态核对 GitLab DAG 为 checks → build → verify，build-and-push 沿用阶段成功条件，verify 依赖四个必需 job。
+- 专用镜像 `newharbor.local.irain.top/gitlab-ci/fullstack-image-builder:1.0.0` 已从 Harbor 匿名拉取。Rootless BuildKit 导出 OCI，Skopeo 保持摘要复制 OCI 的最小烟测通过。
+- 新流水线的真实构建、扫描、推送与最终状态以本任务草稿 MR 的最新运行记录为准。未在 GitLab 执行完整 Compose 集成验收，GitHub Actions 和独立验收入口仍可使用。
