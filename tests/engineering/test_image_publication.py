@@ -50,7 +50,7 @@ class ImagePublicationTests(unittest.TestCase):
                 "BACKEND_BUILD_EXIT": str(build_exit),
                 "CI_PIPELINE_SOURCE": source, "CI_COMMIT_REF_PROTECTED": protected,
                 "CI_COMMIT_SHA": SHA, "CI_COMMIT_BRANCH": "dev",
-                "CI_PROJECT_DIR": str(workspace), "CI_PROJECT_ID": "11",
+                "TMPDIR": str(workspace), "CI_PROJECT_DIR": str(workspace), "CI_PROJECT_ID": "11",
                 "CI_PROJECT_PATH_SLUG": "templates-fullstack-app-template",
                 "HARBOR_REGISTRY": "registry.example.invalid",
                 "HARBOR_PROJECT": "loopforge-project", "HARBOR_ROBOT_TOKEN": "old-fixture",

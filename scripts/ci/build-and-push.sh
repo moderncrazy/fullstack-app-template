@@ -26,6 +26,8 @@ esac
 unset LOOPFORGE_HARBOR_ROBOT_USER LOOPFORGE_HARBOR_ROBOT_TOKEN HARBOR_ROBOT_USER HARBOR_ROBOT_TOKEN
 
 scratch=$(mktemp -d)
+# Snapshot files can be owned by subordinate UIDs. The job container owns their lifecycle.
+state_root=$(mktemp -d)
 cache_root="$CI_PROJECT_DIR/.buildkit-cache"
 mkdir -p "$cache_root"
 cache_stage=$(mktemp -d "$cache_root/.next-XXXXXX")
@@ -37,7 +39,7 @@ build_service() (
     runtime="$scratch/$service-runtime"
     mkdir "$output" "$runtime"
     export XDG_RUNTIME_DIR="$runtime"
-    export BUILDKITD_FLAGS="${BUILDKITD_FLAGS:---oci-worker-no-process-sandbox} --config $CI_PROJECT_DIR/scripts/ci/buildkit.toml --root $scratch/$service-state"
+    export BUILDKITD_FLAGS="${BUILDKITD_FLAGS:---oci-worker-no-process-sandbox} --config $CI_PROJECT_DIR/scripts/ci/buildkit.toml --root $state_root/$service"
     set -- --export-cache "type=local,dest=$cache_stage/$service,mode=max,ignore-error=true"
     if [ -f "$cache_root/$service/index.json" ]; then
         printf '[%s] importing BuildKit cache\n' "$service"
