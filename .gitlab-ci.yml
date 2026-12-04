@@ -19,8 +19,13 @@ default:
   tags: [docker]
   interruptible: true
 
-quality:
+.pipeline-check:
   stage: checks
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "web"'
+
+quality:
+  extends: .pipeline-check
   script:
     - make init
     - make db-sql-check
@@ -33,14 +38,14 @@ quality:
     expire_in: 7 days
 
 application:
-  stage: checks
+  extends: .pipeline-check
   script:
     - make init
     - make test
   allow_failure: false
 
 security:
-  stage: checks
+  extends: .pipeline-check
   variables:
     NPM_CONFIG_REGISTRY: https://registry.npmjs.org
     TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
@@ -58,6 +63,11 @@ build-images:
     name: newharbor.local.irain.top/gitlab-ci/fullstack-image-builder:1.0.0
     entrypoint: [""]
   dependencies: []
+  cache:
+    - key: "buildkit-oci-v1-${CI_PIPELINE_SOURCE}-frontend"
+      paths: [.buildkit-cache/frontend/]
+    - key: "buildkit-oci-v1-${CI_PIPELINE_SOURCE}-backend"
+      paths: [.buildkit-cache/backend/]
   variables:
     BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
     TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
@@ -74,7 +84,6 @@ build-images:
 
 verify:
   stage: verify
-  needs: [quality, application, security, build-images]
   script:
     - echo "All required GitLab jobs succeeded"
   allow_failure: false

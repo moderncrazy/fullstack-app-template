@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.checks.toolchain import docker_versions
+
 ROOT = Path(__file__).resolve().parents[2]
 SHA = "a" * 40
 FAKE = r"""#!/bin/sh
@@ -12,6 +14,11 @@ set -eu
 test -z "${LOOPFORGE_HARBOR_ROBOT_TOKEN+x}${HARBOR_ROBOT_TOKEN+x}"
 printf '%s\n' "${0##*/} $*" >> "$COMMAND_LOG"
 case "${0##*/}" in
+    buildctl-daemonless.sh)
+        case " $* " in
+            *" filename=backend/Dockerfile "*) exit "${BACKEND_BUILD_EXIT:-0}" ;;
+        esac
+        ;;
     python3) exit "${SCAN_EXIT:-0}" ;;
     skopeo)
         if [ "$1" = login ]; then
@@ -27,20 +34,25 @@ esac
 
 
 class ImagePublicationTests(unittest.TestCase):
-    def run_pipeline(self, source, protected="false", *, credentials=False, scan_exit=0):
+    def run_pipeline(self, source, protected="false", *, credentials=False, scan_exit=0, build_exit=0, warm_cache=False):
         with tempfile.TemporaryDirectory() as temp:
             workspace = Path(temp)
             for name in ("buildctl-daemonless.sh", "python3", "skopeo"):
                 command = workspace / name
                 command.write_text(FAKE)
                 command.chmod(0o700)
+            if warm_cache:
+                frontend = workspace / ".buildkit-cache" / "frontend"
+                frontend.mkdir(parents=True)
+                (frontend / "index.json").write_text("{}")
             log = workspace / "commands.log"
             env = {
                 "PATH": str(workspace) + os.pathsep + os.defpath,
                 "COMMAND_LOG": str(log), "SCAN_EXIT": str(scan_exit),
+                "BACKEND_BUILD_EXIT": str(build_exit),
                 "CI_PIPELINE_SOURCE": source, "CI_COMMIT_REF_PROTECTED": protected,
                 "CI_COMMIT_SHA": SHA, "CI_COMMIT_BRANCH": "dev",
-                "CI_PROJECT_DIR": str(workspace), "CI_PROJECT_ID": "11",
+                "TMPDIR": str(workspace), "CI_PROJECT_DIR": str(workspace), "CI_PROJECT_ID": "11",
                 "CI_PROJECT_PATH_SLUG": "templates-fullstack-app-template",
                 "HARBOR_REGISTRY": "registry.example.invalid",
                 "HARBOR_PROJECT": "loopforge-project", "HARBOR_ROBOT_TOKEN": "old-fixture",
@@ -83,3 +95,31 @@ class ImagePublicationTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(len(commands), 3)
         self.assertFalse(any(line.startswith("skopeo ") for line in commands))
+
+    def test_only_the_warm_service_imports_its_cache(self):
+        result, commands = self.run_pipeline("merge_request_event", warm_cache=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        frontend = next(line for line in commands if "filename=frontend/Dockerfile" in line)
+        backend = next(line for line in commands if "filename=backend/Dockerfile" in line)
+        self.assertIn("--import-cache type=local,src=", frontend)
+        self.assertNotIn("--import-cache", backend)
+        self.assertIn("--export-cache type=local,dest=", frontend)
+        self.assertIn("--export-cache type=local,dest=", backend)
+
+    def test_one_failed_build_blocks_scanning_and_publication(self):
+        result, commands = self.run_pipeline("push", "true", credentials=True, build_exit=1)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual([line.split()[0] for line in commands],
+                         ["buildctl-daemonless.sh", "buildctl-daemonless.sh"])
+
+class DockerfileVersionsTests(unittest.TestCase):
+    def test_daocloud_retains_exact_version_checks(self):
+        references = (
+            ("node", "docker.m.daocloud.io/library/node", "24-trixie-slim"),
+            ("python", "docker.m.daocloud.io/library/python", "3.12-slim"),
+            ("ghcr.io/astral-sh/uv", "ghcr.m.daocloud.io/astral-sh/uv", "0.12.2"),
+        )
+        for image, mirror, version in references:
+            with self.subTest(image=image):
+                self.assertEqual(docker_versions(f"FROM {mirror}:{version} AS build", image), [version])
+                self.assertEqual(docker_versions(f"FROM unknown.invalid/{image}:{version}", image), [])
