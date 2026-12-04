@@ -62,7 +62,7 @@ build-and-push:
     TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
     TRIVY_NO_PROGRESS: "true"
     HARBOR_REGISTRY: newharbor.local.irain.top
-    HARBOR_PROJECT: gitlab-ci
+    HARBOR_PROJECT: loopforge-project
   script:
     - sh scripts/ci/build-and-push.sh
   allow_failure: false
