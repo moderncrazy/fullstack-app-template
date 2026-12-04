@@ -1,5 +1,4 @@
-# Runner must provide Node 24, Python 3.12, uv 0.12.2, pinned security
-# tools, Docker Compose and Chromium system dependencies. No real deployment.
+# GitLab checks use the shared CI image; image builds use an isolated rootless builder.
 workflow:
   auto_cancel:
     on_new_commit: none
@@ -11,17 +10,20 @@ workflow:
     - if: '$CI_PIPELINE_SOURCE == "web"'
     - when: never
 
-stages: [checks, verify]
+stages: [checks, build, verify]
 variables:
   GIT_DEPTH: '0'
 
 default:
+  image: newharbor.local.irain.top/gitlab-ci/fullstack-app-template-ci:ubuntu26.04-2
+  tags: [docker]
   interruptible: true
 
 quality:
   stage: checks
   script:
     - make init
+    - make db-sql-check
     - make --no-print-directory -s impact > impact-plan.json
     - WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" make check
   allow_failure: false
@@ -38,6 +40,9 @@ application:
 
 security:
   stage: checks
+  variables:
+    NPM_CONFIG_REGISTRY: https://registry.npmjs.org
+    TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
   script:
     - SECURITY_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-0000000000000000000000000000000000000000}}" make security-check
   allow_failure: false
@@ -46,12 +51,20 @@ security:
     paths: [.security-reports/]
     expire_in: 7 days
 
-integration:
-  stage: checks
+build-and-push:
+  stage: build
+  image:
+    name: newharbor.local.irain.top/gitlab-ci/fullstack-image-builder:1.0.0
+    entrypoint: [""]
+  dependencies: []
+  variables:
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+    TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
+    TRIVY_NO_PROGRESS: "true"
+    HARBOR_REGISTRY: newharbor.local.irain.top
+    HARBOR_PROJECT: gitlab-ci
   script:
-    - make init
-    - npm --prefix frontend exec -- playwright install chromium
-    - SCAN_IMAGES=1 WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" make verify-integration
+    - sh scripts/ci/build-and-push.sh
   allow_failure: false
   artifacts:
     when: always
@@ -60,7 +73,7 @@ integration:
 
 verify:
   stage: verify
-  needs: [quality, application, security, integration]
+  needs: [quality, application, security, build-and-push]
   script:
-    - echo "All required full-verification jobs succeeded"
+    - echo "All required GitLab jobs succeeded"
   allow_failure: false
