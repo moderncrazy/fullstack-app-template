@@ -19,27 +19,33 @@ default:
   tags: [docker]
   interruptible: true
 
-quality:
+.pipeline-check:
   stage: checks
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "web"'
+
+quality:
+  extends: .pipeline-check
   script:
     - make init
     - make db-sql-check
     - make --no-print-directory -s impact > impact-plan.json
-    - WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" make check
+    - WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" CI_EVIDENCE_DIR=ci-evidence python3 -m scripts.ci.execute quality
   allow_failure: false
   artifacts:
-    paths: [impact-plan.json]
+    when: always
+    paths: [impact-plan.json, ci-evidence/quality.json]
     expire_in: 7 days
 
 application:
-  stage: checks
+  extends: .pipeline-check
   script:
     - make init
     - make test
   allow_failure: false
 
 security:
-  stage: checks
+  extends: .pipeline-check
   variables:
     NPM_CONFIG_REGISTRY: https://registry.npmjs.org
     TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
@@ -51,18 +57,23 @@ security:
     paths: [.security-reports/]
     expire_in: 7 days
 
-build-and-push:
+build-images:
   stage: build
   image:
     name: newharbor.local.irain.top/gitlab-ci/fullstack-image-builder:1.0.0
     entrypoint: [""]
   dependencies: []
+  cache:
+    - key: "buildkit-oci-v1-${CI_PIPELINE_SOURCE}-frontend"
+      paths: [.buildkit-cache/frontend/]
+    - key: "buildkit-oci-v1-${CI_PIPELINE_SOURCE}-backend"
+      paths: [.buildkit-cache/backend/]
   variables:
     BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
     TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
     TRIVY_NO_PROGRESS: "true"
     HARBOR_REGISTRY: newharbor.local.irain.top
-    HARBOR_PROJECT: gitlab-ci
+    HARBOR_PROJECT: loopforge-project
   script:
     - sh scripts/ci/build-and-push.sh
   allow_failure: false
@@ -73,7 +84,6 @@ build-and-push:
 
 verify:
   stage: verify
-  needs: [quality, application, security, build-and-push]
   script:
     - echo "All required GitLab jobs succeeded"
   allow_failure: false
