@@ -1,5 +1,5 @@
 COMPOSE ?= docker compose
-.PHONY: ci-static test-classification test-business ci test-engineering impact secret-check dependency-audit test-engineering-config test-engineering-logging test-engineering-database test-engineering-api test-engineering-lifecycle test-engineering-checkers verify-integration build-backend build-frontend engineering-check restart ps logs security-check image-scan deps-check test-check test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
+.PHONY: ci-static test-classification test-business ci test-engineering impact secret-check dependency-audit test-engineering-config test-engineering-logging test-engineering-database test-engineering-api test-engineering-lifecycle test-engineering-checkers verify-integration build-backend build-frontend engineering-check restart ps logs security-check image-scan deps-check test-check test-backend test-frontend coverage coverage-backend coverage-frontend test-integration db-check db-design-check db-sql-check api-check api-design-check api-generate init deps browser check test build verify up down config-generate wiki-check
 init: deps
 	sh scripts/setup/init-config.sh
 	git config --local core.hooksPath .githooks
@@ -22,6 +22,8 @@ db-design-check:
 	backend/.venv/bin/python scripts/checks/contracts.py design
 db-check:
 	backend/.venv/bin/python scripts/checks/contracts.py schema
+db-sql-check:
+	backend/.venv/bin/python scripts/checks/contracts.py syntax
 wiki-check:
 	python3 scripts/checks/run.py wiki
 test-check:

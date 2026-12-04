@@ -63,7 +63,7 @@ def gitlab_event_errors(environment):
     if environment.get("CI_PIPELINE_SOURCE") != "merge_request_event":
         return []
     source = environment.get("CI_MERGE_REQUEST_SOURCE_PROJECT_ID")
-    target = environment.get("CI_MERGE_REQUEST_TARGET_PROJECT_ID")
+    target = environment.get("CI_MERGE_REQUEST_PROJECT_ID")
     return direction_errors(environment.get("CI_MERGE_REQUEST_TARGET_BRANCH_NAME", ""),
                             environment.get("CI_MERGE_REQUEST_SOURCE_BRANCH_NAME", ""),
                             bool(source and target and source == target))
