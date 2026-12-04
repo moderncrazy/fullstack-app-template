@@ -1,5 +1,5 @@
-FROM ghcr.io/astral-sh/uv:0.12.2 AS uv
-FROM python:3.12-slim AS build
+FROM ghcr.m.daocloud.io/astral-sh/uv:0.12.2 AS uv
+FROM docker.m.daocloud.io/library/python:3.12-slim AS build
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy
@@ -8,7 +8,7 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-ins
 ARG SOURCE_COMMIT=unknown
 RUN python -c 'import json, re, sys, tomllib; from pathlib import Path; sha=sys.argv[1]; assert re.fullmatch(r"(?:[0-9a-f]{40}|unknown)", sha); version=tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]; Path("build-info.json").write_text(json.dumps(dict(service="backend", version=version, commit_sha=sha)))' "$SOURCE_COMMIT"
 
-FROM python:3.12-slim AS runtime
+FROM docker.m.daocloud.io/library/python:3.12-slim AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade libzstd1 \
     && rm -rf /var/lib/apt/lists/*

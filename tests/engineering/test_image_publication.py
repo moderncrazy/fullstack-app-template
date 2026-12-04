@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.checks.toolchain import docker_versions
+
 ROOT = Path(__file__).resolve().parents[2]
 SHA = "a" * 40
 FAKE = r"""#!/bin/sh
@@ -109,3 +111,15 @@ class ImagePublicationTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual([line.split()[0] for line in commands],
                          ["buildctl-daemonless.sh", "buildctl-daemonless.sh"])
+
+class DockerfileVersionsTests(unittest.TestCase):
+    def test_daocloud_retains_exact_version_checks(self):
+        references = (
+            ("node", "docker.m.daocloud.io/library/node", "24-trixie-slim"),
+            ("python", "docker.m.daocloud.io/library/python", "3.12-slim"),
+            ("ghcr.io/astral-sh/uv", "ghcr.m.daocloud.io/astral-sh/uv", "0.12.2"),
+        )
+        for image, mirror, version in references:
+            with self.subTest(image=image):
+                self.assertEqual(docker_versions(f"FROM {mirror}:{version} AS build", image), [version])
+                self.assertEqual(docker_versions(f"FROM unknown.invalid/{image}:{version}", image), [])

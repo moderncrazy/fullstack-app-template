@@ -19,3 +19,5 @@
 - .114 运行镜像内的两个 Rootless BuildKit daemon，使用各自的 socket、状态和 OCI 缓存目录。轻量前后端夹具在第二轮都命中缓存。
 - 增加回归用例确认只有已有缓存的组件导入缓存，任一构建失败均会阻止扫描与发布。
 - GitLab 使用独立的前后端缓存键，并区分 MR、手动和阶段分支的流水线来源。真实 MR 的首次构建和同 SHA 重试用于核对 Runner 恢复缓存和 BuildKit 的命中日志。
+
+- MR 冷构建遇到 Docker Hub 内容分发节点连接重置。Runner 对两个 DaoCloud 地址执行完整镜像拉取并核对摘要后，前后端 Dockerfile 直接使用 DaoCloud 的 Python、Node 和 uv 镜像地址，沿用原标签。

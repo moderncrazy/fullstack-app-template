@@ -1,4 +1,4 @@
-FROM node:24-trixie-slim AS build
+FROM docker.m.daocloud.io/library/node:24-trixie-slim AS build
 WORKDIR /app
 COPY frontend/package*.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
@@ -7,7 +7,7 @@ RUN npm run build && npm prune --omit=dev
 ARG SOURCE_COMMIT=unknown
 RUN node -e 'const fs=require("node:fs"); const sha=process.argv[1]; if (!/^(?:[0-9a-f]{40}|unknown)$/.test(sha)) throw Error("invalid build commit"); const {version}=JSON.parse(fs.readFileSync("package.json","utf8")); fs.writeFileSync("build-info.json",JSON.stringify({service:"frontend",version,commit_sha:sha}))' "$SOURCE_COMMIT"
 
-FROM node:24-trixie-slim AS runtime
+FROM docker.m.daocloud.io/library/node:24-trixie-slim AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade libzstd1 \
     && rm -rf /var/lib/apt/lists/*

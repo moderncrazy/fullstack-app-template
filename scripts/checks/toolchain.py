@@ -9,10 +9,16 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+DOCKER_IMAGE_MIRRORS = {
+    "node": "docker.m.daocloud.io/library/node",
+    "python": "docker.m.daocloud.io/library/python",
+    "ghcr.io/astral-sh/uv": "ghcr.m.daocloud.io/astral-sh/uv",
+}
 
 
 def docker_versions(text, image):
-    pattern = rf"^FROM\s+{re.escape(image)}:([^\s]+)"
+    mirror = DOCKER_IMAGE_MIRRORS.get(image, image)
+    pattern = rf"^FROM\s+(?:{re.escape(image)}|{re.escape(mirror)}):([^\s]+)"
     return re.findall(pattern, text, flags=re.MULTILINE | re.IGNORECASE)
 
 
