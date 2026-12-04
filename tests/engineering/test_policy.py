@@ -99,12 +99,15 @@ class EngineeringPolicyTests(unittest.TestCase):
         environment = {
             "GITLAB_CI": "true", "CI_PIPELINE_SOURCE": "merge_request_event",
             "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "10",
-            "CI_MERGE_REQUEST_TARGET_PROJECT_ID": "10",
+            "CI_MERGE_REQUEST_PROJECT_ID": "10",
             "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "test",
             "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "uat",
         }
         self.assertEqual(policy.event_errors(environment), [])
         environment["CI_MERGE_REQUEST_SOURCE_PROJECT_ID"] = "11"
+        self.assertTrue(policy.event_errors(environment))
+        environment["CI_MERGE_REQUEST_SOURCE_PROJECT_ID"] = "10"
+        del environment["CI_MERGE_REQUEST_PROJECT_ID"]
         self.assertTrue(policy.event_errors(environment))
 
     def test_aggregate_must_include_all_jobs(self):
