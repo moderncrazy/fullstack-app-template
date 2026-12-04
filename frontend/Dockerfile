@@ -1,5 +1,8 @@
 FROM docker.m.daocloud.io/library/node:24-trixie-slim AS build
 WORKDIR /app
+ENV NPM_CONFIG_REGISTRY=https://registry.npmmirror.com \
+    NPM_CONFIG_REPLACE_REGISTRY_HOST=npmjs \
+    NPM_CONFIG_AUDIT=false
 COPY frontend/package*.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/ .
@@ -8,7 +11,8 @@ ARG SOURCE_COMMIT=unknown
 RUN node -e 'const fs=require("node:fs"); const sha=process.argv[1]; if (!/^(?:[0-9a-f]{40}|unknown)$/.test(sha)) throw Error("invalid build commit"); const {version}=JSON.parse(fs.readFileSync("package.json","utf8")); fs.writeFileSync("build-info.json",JSON.stringify({service:"frontend",version,commit_sha:sha}))' "$SOURCE_COMMIT"
 
 FROM docker.m.daocloud.io/library/node:24-trixie-slim AS runtime
-RUN apt-get update \
+RUN sed -i -E 's@https?://deb[.]debian[.]org@https://mirrors.tuna.tsinghua.edu.cn@g' /etc/apt/sources.list.d/debian.sources \
+    && apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=30 update \
     && apt-get install -y --no-install-recommends --only-upgrade libzstd1 \
     && rm -rf /var/lib/apt/lists/*
 ARG SOURCE_COMMIT=unknown

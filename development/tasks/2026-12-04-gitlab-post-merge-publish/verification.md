@@ -21,3 +21,5 @@
 - GitLab 使用独立的前后端缓存键，并区分 MR、手动和阶段分支的流水线来源。真实 MR 的首次构建和同 SHA 重试用于核对 Runner 恢复缓存和 BuildKit 的命中日志。
 
 - MR 冷构建遇到 Docker Hub 内容分发节点连接重置。Runner 对两个 DaoCloud 地址执行完整镜像拉取并核对摘要后，前后端 Dockerfile 直接使用 DaoCloud 的 Python、Node 和 uv 镜像地址，沿用原标签。
+
+- 应用 Dockerfile 直接配置 Debian、npm 和 PyPI 镜像。前端仍运行 npm ci，后端只改容器内锁文件副本的下载 URL，保留版本和哈希并运行 uv sync --locked。
