@@ -6,7 +6,9 @@
 
 ## 实现决策
 
-应用镜像发布到 loopforge-project，前后端仓库名与 Git SHA 标签规则延续。推送由专用机器人处理，凭据通过 templates 组继承。CI 工具与构建镜像继续从 gitlab-ci 拉取。
+应用镜像发布到 loopforge-project，前后端仓库名与 Git SHA 标签规则延续。推送由专用机器人处理，凭据保存在 GitLab 实例级受保护变量。CI 工具与构建镜像继续从 gitlab-ci 拉取。
+
+MR 和手动流水线只构建、扫描。受保护阶段分支的 push 流水线重新构建、扫描并发布。两类流水线的 verify 都等待应用镜像作业和其他必需检查成功。
 
 ## 测试决策
 
