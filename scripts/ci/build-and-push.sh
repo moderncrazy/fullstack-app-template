@@ -2,16 +2,32 @@
 set -eu
 umask 077
 
-: "${CI_COMMIT_SHA:?}" "${CI_PROJECT_PATH_SLUG:?}" "${CI_PROJECT_ID:?}"
-: "${HARBOR_REGISTRY:?}" "${HARBOR_PROJECT:?}" "${HARBOR_ROBOT_USER:?}" "${HARBOR_ROBOT_TOKEN:?}"
-harbor_user=$HARBOR_ROBOT_USER
-harbor_secret=$HARBOR_ROBOT_TOKEN
-unset HARBOR_ROBOT_USER HARBOR_ROBOT_TOKEN
+: "${CI_COMMIT_SHA:?}"
+publish=false
+case "${CI_PIPELINE_SOURCE:?}" in
+    push)
+        case "${CI_COMMIT_BRANCH:-}" in
+            dev|test|uat|main) ;;
+            *) printf '%s\n' 'Image publishing requires a stage branch' >&2; exit 1 ;;
+        esac
+        if [ "${CI_COMMIT_REF_PROTECTED:-}" != true ]; then
+            printf '%s\n' 'Image publishing requires a protected branch' >&2
+            exit 1
+        fi
+        publish=true
+        : "${CI_PROJECT_PATH_SLUG:?}" "${CI_PROJECT_ID:?}" "${HARBOR_REGISTRY:?}" "${HARBOR_PROJECT:?}"
+        : "${LOOPFORGE_HARBOR_ROBOT_USER:?}" "${LOOPFORGE_HARBOR_ROBOT_TOKEN:?}"
+        harbor_user=$LOOPFORGE_HARBOR_ROBOT_USER
+        harbor_secret=$LOOPFORGE_HARBOR_ROBOT_TOKEN
+        ;;
+    merge_request_event|web) ;;
+    *) printf '%s\n' 'Unsupported image build pipeline source' >&2; exit 1 ;;
+esac
+unset LOOPFORGE_HARBOR_ROBOT_USER LOOPFORGE_HARBOR_ROBOT_TOKEN HARBOR_ROBOT_USER HARBOR_ROBOT_TOKEN
 
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 export BUILDKITD_FLAGS="${BUILDKITD_FLAGS:---oci-worker-no-process-sandbox} --config $CI_PROJECT_DIR/scripts/ci/buildkit.toml"
-image_prefix="$HARBOR_REGISTRY/$HARBOR_PROJECT/$CI_PROJECT_PATH_SLUG-$CI_PROJECT_ID"
 
 for service in frontend backend; do
     mkdir "$scratch/$service"
@@ -23,6 +39,13 @@ for service in frontend backend; do
 done
 
 python3 scripts/security/audit.py image-layouts "$scratch/frontend" "$scratch/backend"
+
+if [ "$publish" = false ]; then
+    printf '%s\n' 'Image build and scan passed. This pipeline does not publish images.'
+    exit 0
+fi
+
+image_prefix="$HARBOR_REGISTRY/$HARBOR_PROJECT/$CI_PROJECT_PATH_SLUG-$CI_PROJECT_ID"
 
 printf '%s\n' "$harbor_secret" | skopeo login --authfile "$scratch/harbor.json" \
     --username "$harbor_user" --password-stdin "$HARBOR_REGISTRY"

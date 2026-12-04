@@ -52,7 +52,7 @@ security:
     paths: [.security-reports/]
     expire_in: 7 days
 
-build-and-push:
+build-images:
   stage: build
   image:
     name: newharbor.local.irain.top/gitlab-ci/fullstack-image-builder:1.0.0
@@ -63,7 +63,7 @@ build-and-push:
     TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
     TRIVY_NO_PROGRESS: "true"
     HARBOR_REGISTRY: newharbor.local.irain.top
-    HARBOR_PROJECT: gitlab-ci
+    HARBOR_PROJECT: loopforge-project
   script:
     - sh scripts/ci/build-and-push.sh
   allow_failure: false
@@ -74,7 +74,7 @@ build-and-push:
 
 verify:
   stage: verify
-  needs: [quality, application, security, build-and-push]
+  needs: [quality, application, security, build-images]
   script:
     - echo "All required GitLab jobs succeeded"
   allow_failure: false
