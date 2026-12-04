@@ -25,10 +25,11 @@ quality:
     - make init
     - make db-sql-check
     - make --no-print-directory -s impact > impact-plan.json
-    - WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" make check
+    - WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" CI_EVIDENCE_DIR=ci-evidence python3 -m scripts.ci.execute quality
   allow_failure: false
   artifacts:
-    paths: [impact-plan.json]
+    when: always
+    paths: [impact-plan.json, ci-evidence/quality.json]
     expire_in: 7 days
 
 application:
