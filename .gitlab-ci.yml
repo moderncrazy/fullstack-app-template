@@ -63,6 +63,11 @@ build-images:
     name: newharbor.local.irain.top/gitlab-ci/fullstack-image-builder:1.0.0
     entrypoint: [""]
   dependencies: []
+  cache:
+    - key: "buildkit-oci-v1-${CI_PIPELINE_SOURCE}-frontend"
+      paths: [.buildkit-cache/frontend/]
+    - key: "buildkit-oci-v1-${CI_PIPELINE_SOURCE}-backend"
+      paths: [.buildkit-cache/backend/]
   variables:
     BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
     TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
