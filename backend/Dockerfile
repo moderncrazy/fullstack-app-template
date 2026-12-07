@@ -18,15 +18,15 @@ RUN sed -i -E 's@https?://deb[.]debian[.]org@https://mirrors.tuna.tsinghua.edu.c
     && apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=30 update \
     && apt-get install -y --no-install-recommends --only-upgrade libzstd1 \
     && rm -rf /var/lib/apt/lists/*
-ARG SOURCE_COMMIT=unknown
-LABEL org.opencontainers.image.revision=$SOURCE_COMMIT
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 COPY --from=build /app/.venv ./.venv
-COPY --from=build --chmod=0444 /app/build-info.json ./build-info.json
 COPY backend/app ./app
 COPY backend/config ./config
 RUN mkdir logs && chown 10001:10001 logs
+ARG SOURCE_COMMIT=unknown
+LABEL org.opencontainers.image.revision=$SOURCE_COMMIT
+COPY --from=build --chmod=0444 /app/build-info.json ./build-info.json
 USER 10001:10001
 EXPOSE 8000
 CMD ["/app/.venv/bin/python", "-m", "app.serve"]

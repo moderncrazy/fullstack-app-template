@@ -15,18 +15,18 @@ RUN sed -i -E 's@https?://deb[.]debian[.]org@https://mirrors.tuna.tsinghua.edu.c
     && apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=30 update \
     && apt-get install -y --no-install-recommends --only-upgrade libzstd1 \
     && rm -rf /var/lib/apt/lists/*
-ARG SOURCE_COMMIT=unknown
-LABEL org.opencontainers.image.revision=$SOURCE_COMMIT
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/.output ./.output
-COPY --from=build --chmod=0444 /app/build-info.json ./build-info.json
 COPY --from=build /app/node_modules ./node_modules
 COPY frontend/instrumentation.mjs ./
 COPY frontend/config ./config
 COPY frontend/src/infrastructure/config ./src/infrastructure/config
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
     && mkdir logs && chown node:node logs
+ARG SOURCE_COMMIT=unknown
+LABEL org.opencontainers.image.revision=$SOURCE_COMMIT
+COPY --from=build --chmod=0444 /app/build-info.json ./build-info.json
 USER node
 EXPOSE 3000
 CMD ["node", "--import", "./instrumentation.mjs", ".output/server/index.mjs"]
