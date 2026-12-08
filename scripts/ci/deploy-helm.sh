@@ -52,6 +52,9 @@ chart_ref=${LOOPFORGE_HELM_CHART:-"oci://$HARBOR_REGISTRY/gitlab-ci/common-servi
 : "${LOOPFORGE_KUBECONFIG:?Set an environment-scoped GitLab file variable}"
 : "${LOOPFORGE_KUBE_CONTEXT:?Set the deployment cluster context}"
 : "${LOOPFORGE_KUBE_NAMESPACE:?Set the existing deployment namespace}"
+: "${LOOPFORGE_HELM_VALUES:?Set the environment-specific GitLab Helm Values file variable}"
+test -f "$LOOPFORGE_HELM_VALUES" && test -r "$LOOPFORGE_HELM_VALUES" && test -s "$LOOPFORGE_HELM_VALUES" \
+    || fail 'The Helm Values file must be readable and non-empty'
 test -f "$LOOPFORGE_KUBECONFIG" && test -r "$LOOPFORGE_KUBECONFIG" \
     || fail 'The kubeconfig must be a readable GitLab file variable'
 case "$chart_ref" in
@@ -75,16 +78,7 @@ chart="$scratch/common-service-$chart_version.tgz"
 
 repository="$HARBOR_REGISTRY/$HARBOR_PROJECT/$CI_PROJECT_PATH_SLUG-$CI_PROJECT_ID-$service"
 release="lf-$CI_PROJECT_ID-$environment-$service"
-values="deploy/helm/$service"
-set -- "$release" "$chart" --namespace "$LOOPFORGE_KUBE_NAMESPACE" --values "$values/values.yaml"
-if [ -f "$values/values-$environment.yaml" ]; then
-    set -- "$@" --values "$values/values-$environment.yaml"
-fi
-if [ -n "${LOOPFORGE_HELM_VALUES:-}" ]; then
-    test -f "$LOOPFORGE_HELM_VALUES" && test -r "$LOOPFORGE_HELM_VALUES" \
-        || fail 'The environment-specific Helm values must be a readable GitLab file variable'
-    set -- "$@" --values "$LOOPFORGE_HELM_VALUES"
-fi
+set -- "$release" "$chart" --namespace "$LOOPFORGE_KUBE_NAMESPACE" --values "$LOOPFORGE_HELM_VALUES"
 set -- "$@" --set-string "image.repository=$repository" --set-string "image.digest=$image_digest"
 
 # Keep rendered manifests out of the job log, and fail if the shared Chart ignores the digest.
