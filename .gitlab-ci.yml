@@ -1,18 +1,68 @@
-# GitLab checks use the shared CI image; image builds use an isolated rootless builder.
+spec:
+  inputs:
+    pipeline-type:
+      description: "CI checks and image builds, or CD deployment of published images"
+      options: [ci, cd]
+      default: ci
+    build-target:
+      description: "Services to build in a manually started CI pipeline"
+      options: [frontend, backend, all]
+      default: all
+    publish-images:
+      description: "Publish manual CI builds on a protected stage branch"
+      options: ["no", "yes"]
+      default: "no"
+    deploy-environment:
+      description: "CD environment (production uses the main branch)"
+      options: [dev, test, uat, production]
+      default: dev
+    deploy-target:
+      description: "Services to deploy"
+      options: [frontend, backend, all]
+      default: frontend
+    chart-version:
+      description: "Exact common-service Chart version for CD"
+      regex: '^([0-9]+\.[0-9]+\.[0-9]+)?$'
+      default: ""
+    frontend-digest:
+      description: "Published frontend image digest (sha256:...)"
+      regex: '^(sha256:[0-9a-f]{64})?$'
+      default: ""
+    backend-digest:
+      description: "Published backend image digest (sha256:...)"
+      regex: '^(sha256:[0-9a-f]{64})?$'
+      default: ""
+---
 workflow:
+  name: '$[[ inputs.pipeline-type ]]'
   auto_cancel:
     on_new_commit: none
   rules:
+    - if: >-
+        "$[[ inputs.pipeline-type ]]" == "cd"
+        && ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")
+        && $CI_COMMIT_REF_PROTECTED == "true"
+        && (($CI_COMMIT_BRANCH =~ /^(dev|test|uat)$/ && $CI_COMMIT_BRANCH == "$[[ inputs.deploy-environment ]]")
+        || ($CI_COMMIT_BRANCH == "main" && "$[[ inputs.deploy-environment ]]" == "production"))
+    - if: '"$[[ inputs.pipeline-type ]]" == "cd"'
+      when: never
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(dev|test|uat|main)$/'
       auto_cancel:
         on_new_commit: conservative
     - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^(dev|test|uat|main)$/'
-    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: >-
+        ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")
+        && "$[[ inputs.publish-images ]]" == "yes"
+        && ($CI_COMMIT_REF_PROTECTED != "true" || $CI_COMMIT_BRANCH !~ /^(dev|test|uat|main)$/)
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api"'
     - when: never
 
-stages: [checks, build, verify]
+stages: [checks, build, verify, deploy]
 variables:
   GIT_DEPTH: '0'
+  HARBOR_REGISTRY: newharbor.local.irain.top
+  HARBOR_PROJECT: loopforge-project
 
 default:
   image: newharbor.local.irain.top/gitlab-ci/fullstack-app-template-ci:ubuntu26.04-2
@@ -22,7 +72,9 @@ default:
 .pipeline-check:
   stage: checks
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "web"'
+    - if: >-
+        "$[[ inputs.pipeline-type ]]" == "ci"
+        && ($CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")
 
 quality:
   extends: .pipeline-check
@@ -57,33 +109,105 @@ security:
     paths: [.security-reports/]
     expire_in: 7 days
 
-build-images:
+.build-image:
   stage: build
   image:
     name: newharbor.local.irain.top/gitlab-ci/fullstack-image-builder:1.0.0
     entrypoint: [""]
   dependencies: []
-  cache:
-    - key: "buildkit-oci-v1-${CI_PIPELINE_SOURCE}-frontend"
-      paths: [.buildkit-cache/frontend/]
-    - key: "buildkit-oci-v1-${CI_PIPELINE_SOURCE}-backend"
-      paths: [.buildkit-cache/backend/]
   variables:
     BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
     TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
     TRIVY_NO_PROGRESS: "true"
-    HARBOR_REGISTRY: newharbor.local.irain.top
-    HARBOR_PROJECT: loopforge-project
-  script:
-    - sh scripts/ci/build-and-push.sh
   allow_failure: false
   artifacts:
+    name: "$CI_JOB_NAME-$CI_COMMIT_SHORT_SHA"
     when: always
     paths: [.security-reports/]
     expire_in: 7 days
 
+build-frontend:
+  extends: .build-image
+  cache:
+    key: "buildkit-oci-v1-${CI_PIPELINE_SOURCE}-frontend"
+    paths: [.buildkit-cache/frontend/]
+  rules:
+    - if: '"$[[ inputs.pipeline-type ]]" != "ci"'
+      when: never
+    - if: >-
+        ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")
+        && ("$[[ inputs.build-target ]]" == "frontend" || "$[[ inputs.build-target ]]" == "all")
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "push"'
+      changes:
+        - frontend/**/*
+        - .dockerignore
+        - .gitlab-ci.yml
+        - scripts/ci/build-and-push.sh
+        - scripts/ci/buildkit.toml
+        - scripts/security/**/*
+  script:
+    - sh scripts/ci/build-and-push.sh frontend "$[[ inputs.publish-images ]]"
+
+build-backend:
+  extends: .build-image
+  cache:
+    key: "buildkit-oci-v1-${CI_PIPELINE_SOURCE}-backend"
+    paths: [.buildkit-cache/backend/]
+  rules:
+    - if: '"$[[ inputs.pipeline-type ]]" != "ci"'
+      when: never
+    - if: >-
+        ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")
+        && ("$[[ inputs.build-target ]]" == "backend" || "$[[ inputs.build-target ]]" == "all")
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "push"'
+      changes:
+        - backend/**/*
+        - .dockerignore
+        - .gitlab-ci.yml
+        - scripts/ci/build-and-push.sh
+        - scripts/ci/buildkit.toml
+        - scripts/security/**/*
+  script:
+    - sh scripts/ci/build-and-push.sh backend "$[[ inputs.publish-images ]]"
+
 verify:
   stage: verify
+  dependencies: []
+  rules:
+    - if: '"$[[ inputs.pipeline-type ]]" == "ci"'
   script:
-    - echo "All required GitLab jobs succeeded"
+    - echo "All selected GitLab CI jobs succeeded"
   allow_failure: false
+
+.deploy-service:
+  stage: deploy
+  image:
+    name: docker.m.daocloud.io/alpine/helm:3.22.2
+    entrypoint: [""]
+  dependencies: []
+  interruptible: false
+  allow_failure: false
+
+deploy-frontend:
+  extends: .deploy-service
+  rules:
+    - if: '"$[[ inputs.pipeline-type ]]" == "cd" && ("$[[ inputs.deploy-target ]]" == "frontend" || "$[[ inputs.deploy-target ]]" == "all")'
+  environment:
+    name: '$[[ inputs.deploy-environment ]]/frontend'
+  resource_group: '$[[ inputs.deploy-environment ]]/frontend'
+  script:
+    - >-
+      sh scripts/ci/deploy-helm.sh frontend "$[[ inputs.deploy-environment ]]" "$[[ inputs.deploy-target ]]"
+      "$[[ inputs.chart-version ]]" "$[[ inputs.frontend-digest ]]" "$[[ inputs.backend-digest ]]"
+
+deploy-backend:
+  extends: .deploy-service
+  rules:
+    - if: '"$[[ inputs.pipeline-type ]]" == "cd" && ("$[[ inputs.deploy-target ]]" == "backend" || "$[[ inputs.deploy-target ]]" == "all")'
+  environment:
+    name: '$[[ inputs.deploy-environment ]]/backend'
+  resource_group: '$[[ inputs.deploy-environment ]]/backend'
+  script:
+    - >-
+      sh scripts/ci/deploy-helm.sh backend "$[[ inputs.deploy-environment ]]" "$[[ inputs.deploy-target ]]"
+      "$[[ inputs.chart-version ]]" "$[[ inputs.frontend-digest ]]" "$[[ inputs.backend-digest ]]"

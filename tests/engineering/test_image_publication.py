@@ -34,7 +34,8 @@ esac
 
 
 class ImagePublicationTests(unittest.TestCase):
-    def run_pipeline(self, source, protected="false", *, credentials=False, scan_exit=0, build_exit=0, warm_cache=False):
+    def run_pipeline(self, source, protected="false", *, service="frontend", publish="no",
+                     credentials=False, scan_exit=0, build_exit=0, warm_cache=False):
         with tempfile.TemporaryDirectory() as temp:
             workspace = Path(temp)
             for name in ("buildctl-daemonless.sh", "python3", "skopeo"):
@@ -61,7 +62,7 @@ class ImagePublicationTests(unittest.TestCase):
                 env.update(LOOPFORGE_HARBOR_ROBOT_USER="fixture-user",
                            LOOPFORGE_HARBOR_ROBOT_TOKEN="fixture-only")
             result = subprocess.run(
-                ["sh", str(ROOT / "scripts/ci/build-and-push.sh")],
+                ["sh", str(ROOT / "scripts/ci/build-and-push.sh"), service, publish],
                 cwd=workspace, env=env, capture_output=True, text=True, check=False,
             )
             commands = []
@@ -69,48 +70,54 @@ class ImagePublicationTests(unittest.TestCase):
                 commands = log.read_text().splitlines()
             return result, commands
 
-    def test_merge_request_and_web_only_build_and_scan(self):
-        for source in ("merge_request_event", "web"):
+    def test_merge_request_and_manual_ci_default_to_build_and_scan(self):
+        for source, publish in (("merge_request_event", "yes"), ("web", "no"), ("api", "no")):
             with self.subTest(source=source):
-                result, commands = self.run_pipeline(source)
+                result, commands = self.run_pipeline(source, publish=publish)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual([line.split()[0] for line in commands],
-                                 ["buildctl-daemonless.sh", "buildctl-daemonless.sh", "python3"])
+                self.assertEqual([line.split()[0] for line in commands], ["buildctl-daemonless.sh", "python3"])
+                self.assertIn("filename=frontend/Dockerfile", commands[0])
+                self.assertTrue(commands[1].endswith("/frontend"))
 
-    def test_protected_push_scans_before_publishing_current_commit(self):
-        result, commands = self.run_pipeline("push", "true", credentials=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(commands), 6)
-        self.assertIn("image-layouts", commands[2])
-        self.assertTrue(commands[3].startswith("skopeo login "))
-        for service, command in zip(("frontend", "backend"), commands[4:], strict=True):
-            self.assertTrue(command.endswith("registry.example.invalid/loopforge-project/"
-                                             f"templates-fullstack-app-template-11-{service}:{SHA}"))
+    def test_protected_publish_scans_selected_service_before_pushing_current_commit(self):
+        for source, service in (("push", "frontend"), ("web", "backend"), ("api", "backend")):
+            with self.subTest(source=source, service=service):
+                result, commands = self.run_pipeline(source, "true", credentials=True, service=service, publish="yes")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                build, scan, login, push = commands
+                self.assertIn(f"filename={service}/Dockerfile", build)
+                self.assertIn("image-layouts", scan)
+                self.assertTrue(scan.endswith(f"/{service}"))
+                self.assertTrue(login.startswith("skopeo login "))
+                self.assertTrue(push.endswith("registry.example.invalid/loopforge-project/"
+                                              f"templates-fullstack-app-template-11-{service}:{SHA}"))
 
-    def test_unprotected_push_and_failed_scan_do_not_publish(self):
-        result, commands = self.run_pipeline("push", credentials=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(commands, [])
+    def test_unprotected_publish_and_failed_scan_do_not_push(self):
+        for source in ("push", "web", "api"):
+            with self.subTest(source=source):
+                result, commands = self.run_pipeline(source, credentials=True, publish="yes")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(commands, [])
         result, commands = self.run_pipeline("push", "true", credentials=True, scan_exit=1)
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(len(commands), 3)
-        self.assertFalse(any(line.startswith("skopeo ") for line in commands))
+        self.assertEqual([line.split()[0] for line in commands], ["buildctl-daemonless.sh", "python3"])
 
-    def test_only_the_warm_service_imports_its_cache(self):
-        result, commands = self.run_pipeline("merge_request_event", warm_cache=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        frontend = next(line for line in commands if "filename=frontend/Dockerfile" in line)
-        backend = next(line for line in commands if "filename=backend/Dockerfile" in line)
-        self.assertIn("--import-cache type=local,src=", frontend)
-        self.assertNotIn("--import-cache", backend)
-        self.assertIn("--export-cache type=local,dest=", frontend)
-        self.assertIn("--export-cache type=local,dest=", backend)
+    def test_only_the_selected_service_imports_its_cache(self):
+        for service in ("frontend", "backend"):
+            with self.subTest(service=service):
+                result, commands = self.run_pipeline("merge_request_event", service=service, warm_cache=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("--export-cache type=local,dest=", commands[0])
+                if service == "frontend":
+                    self.assertIn("--import-cache type=local,src=", commands[0])
+                else:
+                    self.assertNotIn("--import-cache", commands[0])
 
-    def test_one_failed_build_blocks_scanning_and_publication(self):
-        result, commands = self.run_pipeline("push", "true", credentials=True, build_exit=1)
+    def test_failed_build_blocks_scanning_and_publication(self):
+        result, commands = self.run_pipeline("push", "true", credentials=True, service="backend", build_exit=1)
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual([line.split()[0] for line in commands],
-                         ["buildctl-daemonless.sh", "buildctl-daemonless.sh"])
+        self.assertEqual([line.split()[0] for line in commands], ["buildctl-daemonless.sh"])
+
 
 class DockerfileVersionsTests(unittest.TestCase):
     def test_daocloud_retains_exact_version_checks(self):

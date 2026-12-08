@@ -1,0 +1,11 @@
+containerPort: 3000
+service:
+  port: 3000
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 3000
+readinessProbe:
+  httpGet:
+    path: /ready
+    port: 3000

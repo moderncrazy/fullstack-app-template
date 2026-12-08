@@ -1,0 +1,11 @@
+containerPort: 8000
+service:
+  port: 8000
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8000
+readinessProbe:
+  httpGet:
+    path: /ready
+    port: 8000
