@@ -63,6 +63,7 @@ unset LOOPFORGE_HARBOR_ROBOT_USER LOOPFORGE_HARBOR_ROBOT_TOKEN
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 export HELM_REGISTRY_CONFIG="$scratch/registry.json"
+export DOCKER_CONFIG="$scratch"
 if [ -n "${LOOPFORGE_HELM_REGISTRY_USER:-}${LOOPFORGE_HELM_REGISTRY_TOKEN:-}" ]; then
     : "${LOOPFORGE_HELM_REGISTRY_USER:?}" "${LOOPFORGE_HELM_REGISTRY_TOKEN:?}"
     printf '%s\n' "$LOOPFORGE_HELM_REGISTRY_TOKEN" | helm registry login "$HARBOR_REGISTRY" \
