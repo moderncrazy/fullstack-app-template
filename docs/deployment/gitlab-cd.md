@@ -14,11 +14,13 @@
 
 | 变量 | 用途 |
 |---|---|
-| LOOPFORGE_HELM_CHART | Harbor 中 common-service 的 OCI 引用，例如 oci://newharbor.local.irain.top/platform/common-service |
+| LOOPFORGE_HELM_CHART | 可选。缺省使用 oci://newharbor.local.irain.top/gitlab-ci/common-service |
 | LOOPFORGE_KUBECONFIG | 文件类型变量，使用目标环境的 Kubernetes 受限身份 |
 | LOOPFORGE_KUBE_CONTEXT | 上述文件中对应的 Kubernetes context |
 | LOOPFORGE_KUBE_NAMESPACE | 预先创建的部署 namespace |
 | LOOPFORGE_HELM_REGISTRY_USER、LOOPFORGE_HELM_REGISTRY_TOKEN | 私有 Chart 需要的仅拉取凭据，Token 使用掩码 |
+
+公共 Chart 源码由 templates/platform-helm-charts 维护，制品发布到 Harbor 的 gitlab-ci 项目。当前 dev 的 Kubernetes 为 1.26，CD 使用兼容的 Helm 3.14.4。
 
 公共 common-service Chart 需支持 image.repository、image.digest，渲染镜像为 repository@sha256:...，并接受应用 Values 中的 containerPort、service.port、livenessProbe 和 readinessProbe。CI 固定使用选定的 Chart 版本。部署先渲染并检查所选镜像，随后以同一份 Chart 包执行 Helm。集群需能从 Harbor 拉取应用镜像，私有项目通过 Chart 引用目标 namespace 中已有的 imagePullSecret。
 

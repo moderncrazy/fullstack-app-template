@@ -9,3 +9,6 @@ readinessProbe:
   httpGet:
     path: /ready
     port: 8000
+securityContext:
+  runAsUser: 10001
+  runAsGroup: 10001
