@@ -18,6 +18,7 @@
 | LOOPFORGE_KUBECONFIG | 文件类型变量，使用目标环境的 Kubernetes 受限身份 |
 | LOOPFORGE_KUBE_CONTEXT | 上述文件中对应的 Kubernetes context |
 | LOOPFORGE_KUBE_NAMESPACE | 预先创建的部署 namespace |
+| LOOPFORGE_HELM_VALUES | 可选的环境作用域文件变量，覆盖仓库 Values。只配置非敏感值和 Kubernetes Secret 引用 |
 | LOOPFORGE_HELM_REGISTRY_USER、LOOPFORGE_HELM_REGISTRY_TOKEN | 私有 Chart 需要的仅拉取凭据，Token 使用掩码 |
 
 公共 Chart 源码由 templates/platform-helm-charts 维护，制品发布到 Harbor 的 gitlab-ci 项目。当前 dev 的 Kubernetes 为 1.26，CD 使用兼容的 Helm 3.14.4。

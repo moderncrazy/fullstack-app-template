@@ -80,6 +80,11 @@ set -- "$release" "$chart" --namespace "$LOOPFORGE_KUBE_NAMESPACE" --values "$va
 if [ -f "$values/values-$environment.yaml" ]; then
     set -- "$@" --values "$values/values-$environment.yaml"
 fi
+if [ -n "${LOOPFORGE_HELM_VALUES:-}" ]; then
+    test -f "$LOOPFORGE_HELM_VALUES" && test -r "$LOOPFORGE_HELM_VALUES" \
+        || fail 'The environment-specific Helm values must be a readable GitLab file variable'
+    set -- "$@" --values "$LOOPFORGE_HELM_VALUES"
+fi
 set -- "$@" --set-string "image.repository=$repository" --set-string "image.digest=$image_digest"
 
 # Keep rendered manifests out of the job log, and fail if the shared Chart ignores the digest.
