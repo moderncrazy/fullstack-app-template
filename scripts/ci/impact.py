@@ -2,6 +2,7 @@
 import fnmatch
 
 from scripts.checks.documents import managed_document
+from scripts.checks.architecture_markdown import missing_reference_change
 
 ENGINEERING_PATHS = (
     "compose.yaml", "tests/e2e/*", ".dockerignore", ".gitignore", ".env.example",
@@ -112,6 +113,8 @@ def hook_capability_tasks(kind, capabilities):
         tasks.update({"api", "types-generated", "frontend-types"})
     if "database" in capabilities:
         tasks.add("schema")
+    if "architecture" in capabilities or "architecture-checkers" in capabilities:
+        tasks.add("architecture")
     return tasks
 
 
@@ -121,12 +124,15 @@ def selected_hook_tasks(paths, commands, backend, frontend, root=None):
         root = ROOT
     registry, entries = load(root)
     tasks = set()
+    architecture_required = False
     for path in paths:
         kind, capabilities = classify_path(path, registry, entries)
         if kind == "unmanaged":
             # The real staged credential scan happens before dispatch.
             continue
         tasks.update(path_tasks(path, commands, backend, frontend))
+        if kind == "global" or capabilities & {"architecture", "architecture-checkers"}:
+            architecture_required = True
         if kind in {"global", "matched", "runtime"}:
             reasons = {name: set() for name in capabilities}
             propagate(reasons, entries)
@@ -134,4 +140,9 @@ def selected_hook_tasks(paths, commands, backend, frontend, root=None):
     # Tests that themselves execute Git hooks belong to complete CI, not a
     # nested invocation of a real hook. All ordinary static gates remain.
     tasks.discard("checker-tests")
+    tasks.discard("architecture-tests")
+    if architecture_required or missing_reference_change(root, paths):
+        tasks.add("architecture")
+    else:
+        tasks.discard("architecture")
     return tasks
