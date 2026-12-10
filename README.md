@@ -24,6 +24,8 @@ make up
 - [开发入口](AGENTS.md)
 - [架构设计规范](docs/standards/architecture.md)
 - [项目架构设计](docs/design/architecture/architecture.md)
+- [Redis 设计文档规范](docs/standards/redis.md)
+- [Redis 设计使用说明](docs/templates/redis/usage.md)
 - [工程化规范](docs/standards/engineering.md)
 - [Git 工作流](docs/deployment/git-workflow.md)
 - [运行和部署](docs/deployment/README.md)
