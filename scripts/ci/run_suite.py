@@ -6,7 +6,7 @@ import sys
 from scripts.ci.suite_registry import ROOT, load
 
 SPECIAL = ("configuration", "logging", "database", "api", "lifecycle", "checkers",
-           "dependency-audit", "database-real", "container")
+           "dependency-audit", "architecture", "architecture-checkers", "database-real", "container")
 
 
 def run(name):
