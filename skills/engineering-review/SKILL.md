@@ -7,6 +7,8 @@ description: 只读增量审查工程机制、实际门禁、资源隔离及验�
 
 读取 [工程化规范](../../docs/standards/engineering.md)、当前 Task Spec、实际差异、适用专项规范、CI 计划与真实运行结果。默认仅审查当前任务及受影响能力；全量由负责人明确发起。
 
+系统级架构及资源需求由 [architecture-review](../architecture-review/SKILL.md) 评审；本 Skill 复用其适用证据。
+
 | 审查维度 | 核对重点 |
 |---|---|
 | 工程机制 | ENG-01 至 ENG-11 的实际适用范围、前后端一致性、配置来源、非 root、隔离持久化、探针与版本来源 |
