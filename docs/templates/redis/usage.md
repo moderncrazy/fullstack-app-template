@@ -18,7 +18,7 @@
 
 ## Key 命名设计
 
-采用 module:entity:id 格式，module 表示业务模块，entity 表示数据对象，id 表示对象唯一标识。
+采用 module:entity:identifier 格式，module 表示业务模块，entity 表示数据对象，identifier 为对象标识。其中 id 为对象唯一标识，date 为 YYYYMMDD 格式的业务日期。
 
 ## Key 设计
 
