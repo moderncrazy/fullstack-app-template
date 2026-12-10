@@ -59,22 +59,28 @@ def no_resources(lines):
     return prose == [NONE]
 
 
+def table_header_errors(table, headers):
+    if tuple(md.cells(table[0][2])) != headers:
+        return [diagnostic(table[0], 6, "资源表头不符合规范")]
+    if len(table) < 2:
+        return [diagnostic(table[0], 6, "资源表缺少分隔行")]
+    separator = md.cells(table[1][2])
+    if len(separator) != len(headers) or not all(re.fullmatch(r":?-{3,}:?", cell) for cell in separator):
+        return [diagnostic(table[1], 6, "资源表分隔行不符合规范")]
+    return []
+
+
 def resource_table(heading, lines, headers):
     if no_resources(lines):
         return [], []
-    errors = []
-    rows = []
     groups = md.tables(lines)
     if len(groups) != 1:
         return [], [diagnostic(heading, 6, "需要一个固定结构资源表或无相关资源声明")]
     table = groups[0]
-    if tuple(md.cells(table[0][2])) != headers:
-        return [], [diagnostic(table[0], 6, "资源表头不符合规范")]
-    if len(table) < 2:
-        return [], [diagnostic(table[0], 6, "资源表缺少分隔行")]
-    separator = md.cells(table[1][2])
-    if len(separator) != len(headers) or not all(re.fullmatch(r":?-{3,}:?", cell) for cell in separator):
-        return [], [diagnostic(table[1], 6, "资源表分隔行不符合规范")]
+    errors = table_header_errors(table, headers)
+    if errors:
+        return [], errors
+    rows = []
     if len(table) == 2:
         errors.append(diagnostic(heading, 7, "资源表没有记录；无资源时使用无相关资源声明"))
     for item in table[2:]:

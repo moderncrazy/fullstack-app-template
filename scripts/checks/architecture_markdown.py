@@ -42,15 +42,19 @@ def sections(lines, level):
 
 
 def mermaid_types(lines):
-    active = False
+    opening = None
+    kind = ""
     for item in lines:
-        if item[3] == "open":
-            active = FENCE.match(item[2])[2].lower() == "mermaid"
-        elif item[3] == "close":
-            active = False
-        elif active and item[2].strip() and not item[2].lstrip().startswith("%%"):
-            yield item, item[2].strip().split()[0]
-            active = False
+        if item[3] == "open" and FENCE.match(item[2])[2].lower() == "mermaid":
+            opening = item
+            kind = ""
+        elif item[3] == "close" and opening is not None:
+            yield opening, kind
+            opening = None
+        elif opening is not None and not kind and item[2].strip() and not item[2].lstrip().startswith("%%"):
+            kind = item[2].strip().split()[0]
+    if opening is not None:
+        yield opening, ""
 
 
 def cells(line):
@@ -99,19 +103,32 @@ def architecture_files(root):
 
 
 def expand_section(root, lines, visited=None):
-    """Resolve linked architecture Markdown fragments, without following other contracts."""
+    """Expand linked architecture fragments at their reference position."""
     if visited is None:
         visited = {root / ENTRY}
-    result = list(lines)
-    for _, target in links(root, lines):
-        path = root / target
-        if not target.is_relative_to(ENTRY.parent) or path.suffix != ".md":
-            continue
-        if path in visited or not path.is_file():
-            continue
-        visited.add(path)
-        result.extend(expand_section(root, read_lines(path), visited))
+    result = []
+    for item in lines:
+        result.append(item)
+        for _, target in links(root, [item]):
+            path = root / target
+            if not target.is_relative_to(ENTRY.parent) or path.suffix != ".md":
+                continue
+            if path in visited or not path.is_file():
+                continue
+            result.extend(expand_section(root, read_lines(path), visited | {path}))
     return result
+
+
+def code_target(root, item, value):
+    match = LINK.fullmatch(value)
+    try:
+        if match:
+            return local_target(root, item[0], match[1])
+        if re.match(r"^https?://", value):
+            return None
+        return (root / value).resolve().relative_to(root.resolve())
+    except ValueError:
+        return Path("/outside-repository")
 
 
 def code_paths(root, lines):
@@ -125,22 +142,9 @@ def code_paths(root, lines):
             if index >= len(row) or not row[index]:
                 yield item, Path("/missing-code-path")
                 continue
-            value = row[index].strip("\x60")
-            match = LINK.fullmatch(value)
-            if match:
-                try:
-                    relative = local_target(root, item[0], match[1])
-                except ValueError:
-                    relative = Path("/outside-repository")
-            elif re.match(r"^https?://", value):
-                relative = None
-            else:
-                try:
-                    relative = (root / value).resolve().relative_to(root.resolve())
-                except ValueError:
-                    relative = Path("/outside-repository")
-            if relative is not None:
-                yield item, relative
+            target = code_target(root, item, row[index].strip("\x60"))
+            if target is not None:
+                yield item, target
 
 
 def application_paths(root):

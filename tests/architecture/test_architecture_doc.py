@@ -82,3 +82,19 @@ class ArchitectureDocTests(unittest.TestCase):
         content = sample().replace(LOGICAL + "\n|---|---|---|---|---|---|---|\n" + LOGICAL_ROW,
                                    "无相关资源。")
         self.assertEqual(self.check(content), [])
+
+
+    def test_separate_sequence_fragments(self):
+        for name in ("first", "second"):
+            (self.entry.parent / (name + ".md")).write_text("# 请求\n" + SEQUENCE, encoding="utf-8")
+        content = sample().replace("### 请求\n" + SEQUENCE,
+                                   "### 第一项\n[时序](first.md)\n### 第二项\n[时序](second.md)")
+        self.assertEqual(self.check(content), [])
+        (self.entry.parent / "first.md").write_text("# 请求\n" + GRAPH, encoding="utf-8")
+        self.assert_rule(content, "ARCHDOC-005")
+
+    def test_empty_and_unclosed_diagram(self):
+        empty = "\x60\x60\x60mermaid\n\x60\x60\x60"
+        self.assert_rule(sample().replace(SEQUENCE, empty), "ARCHDOC-005")
+        self.assert_rule(sample().replace(SEQUENCE, SEQUENCE[:-3]), "ARCHDOC-005")
+        self.assert_rule(sample().replace(GRAPH, empty, 1), "ARCHDOC-004")
