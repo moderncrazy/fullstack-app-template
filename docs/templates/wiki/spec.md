@@ -14,7 +14,7 @@
 
 ## Impact Analysis
 
-<!-- 按实际任务填写；历史业务验收使用知识 ID 与 AC 引用。 -->
+<!-- 按实际范围分析架构影响，使用 MODIFY / VERIFY / UNAFFECTED / CLARIFY，记录适用设计及资源变化。 -->
 
 ## Implementation Decisions
 

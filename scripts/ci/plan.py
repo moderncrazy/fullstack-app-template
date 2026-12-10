@@ -8,6 +8,7 @@ from pathlib import Path
 from scripts.ci.git_diff import change_paths
 from scripts.ci.github_context import event_context, verify_checkout
 from scripts.ci.impact import add, all_suites, path_selection, propagate
+from scripts.checks.architecture_markdown import missing_reference_change
 from scripts.ci.suite_registry import load
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,7 +25,7 @@ def stage_selection(stage, entries, reasons):
             add(reasons, "database-real", "test stage database verification")
 
 
-def build_plan(registry, entries, comparison, stage):
+def build_plan(registry, entries, comparison, stage, root=ROOT):
     reasons = {}
     for name in registry["always"]:
         add(reasons, name, "mandatory regular CI")
@@ -32,6 +33,8 @@ def build_plan(registry, entries, comparison, stage):
         all_suites(reasons, entries, comparison.get("fallback_reason", "unavailable or non-ancestor Git baseline"))
     for path in comparison["paths"]:
         path_selection(path, registry, entries, reasons)
+    if missing_reference_change(root, comparison["paths"]):
+        add(reasons, "architecture", "deleted or moved architecture reference")
     stage_selection(stage, entries, reasons)
     propagate(reasons, entries)
     if "container" in reasons:
@@ -72,7 +75,7 @@ def current_plan(root=ROOT, environment=None):
         if dirty:
             comparison["reliable"] = False
             comparison["fallback_reason"] = "dirty local tree; complete verification required"
-    return build_plan(registry, entries, comparison, stage)
+    return build_plan(registry, entries, comparison, stage, root)
 
 
 def main():

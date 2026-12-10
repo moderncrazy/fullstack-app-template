@@ -62,6 +62,37 @@
       "depends_on": []
     },
     {
+      "id": "architecture",
+      "environment": "static",
+      "command": [
+        "make",
+        "architecture-check"
+      ],
+      "paths": [
+        "docs/design/architecture/*",
+        "docs/standards/architecture.md"
+      ],
+      "test_paths": [],
+      "depends_on": [
+        "architecture-checkers"
+      ]
+    },
+    {
+      "id": "architecture-checkers",
+      "environment": "checker",
+      "command": [
+        "make",
+        "test-architecture-checkers"
+      ],
+      "paths": [
+        "scripts/checks/architecture_*.py"
+      ],
+      "test_paths": [
+        "tests/architecture/*"
+      ],
+      "depends_on": []
+    },
+    {
       "id": "application",
       "environment": "unit",
       "command": [

@@ -46,3 +46,10 @@ class HookImpactTests(unittest.TestCase):
         tasks = select("frontend/config/application.yaml")
         self.assertIn("config-backend", tasks)
         self.assertIn("config-frontend", tasks)
+
+    def test_architecture_scope(self):
+        self.assertIn("architecture", select("docs/design/architecture/architecture.md"))
+        self.assertIn("architecture", select("docs/standards/architecture.md"))
+        self.assertIn("architecture", select("scripts/checks/architecture_doc_check.py"))
+        self.assertNotIn("architecture", select("backend/app/features/order/domain/order.py"))
+        self.assertNotIn("architecture", select("skills/architecture-review/SKILL.md"))
