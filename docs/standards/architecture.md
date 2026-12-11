@@ -4,7 +4,7 @@
 
 项目级架构以 [架构设计](../design/architecture/architecture.md) 为统一入口，Markdown 正文、Mermaid 图、固定结构表格。默认单文件，具有独立维护价值的设计可拆至同目录，通过对应章节链接。只维护当前有效设计，不记录版本、变更流水、废弃方案、确认状态标签或运维审批。遵循 DEV-15。
 
-Wiki 管业务语义与需求，架构管整体技术结构、业务能力组织及长期约束，OpenAPI、Schema、Redis/MQ 专项设计管各自技术契约，application.yaml 管运行配置，Standards 管工程约束，Spec 管单次实施，Verification 管实际证据。不得重复定义契约或用架构覆盖强制规范。设计基于实际需求，不预设未来能力。
+Wiki 管业务语义与需求，架构管整体技术结构、业务能力组织及长期约束，OpenAPI、Schema、Redis/MQ 专项设计管各自技术契约，application.yaml 管运行配置，Standards 管工程约束，Spec 管单次实施，Verification 管实际证据。中间件专项设计位于 docs/design/middleware/，按实际产品名称命名；Redis 数据契约遵循 [Redis 设计文档规范](redis.md)。架构通过引用关联实际设计文档，不重复维护 Key、Value 或生命周期。不得重复定义契约或用架构覆盖强制规范。设计基于实际需求，不预设未来能力。
 
 ## AD-02 章节与图件
 
