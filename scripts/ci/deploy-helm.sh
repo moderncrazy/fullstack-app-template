@@ -52,6 +52,8 @@ printf '%s\n' "$chart_version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' \
 : "${LOOPFORGE_KUBE_CONTEXT:?Set the GitLab instance cluster context}"
 : "${LOOPFORGE_HELM_VALUES:?Set the environment-scoped GitLab project Helm Values file variable}"
 
+harbor_host=${LOOPFORGE_HARBOR_ROBOT_HOST#https://}
+harbor_host=${harbor_host%/}
 environment_key=$(printf '%s' "$environment" | tr '[:lower:]' '[:upper:]')
 namespace_key="LOOPFORGE_KUBE_${environment_key}_NAMESPACE"
 namespace=$(printenv "$namespace_key") && [ -n "$namespace" ] \
@@ -67,11 +69,11 @@ scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 export HELM_REGISTRY_CONFIG="$scratch/registry.json"
 export DOCKER_CONFIG="$scratch"
-helm pull "oci://$LOOPFORGE_HARBOR_ROBOT_HOST/gitlab-ci/common-service" \
+helm pull "oci://$harbor_host/gitlab-ci/common-service" \
     --version "$chart_version" --destination "$scratch"
 chart="$scratch/common-service-$chart_version.tgz"
 
-repository="$LOOPFORGE_HARBOR_ROBOT_HOST/loopforge-project/$CI_PROJECT_PATH_SLUG-$CI_PROJECT_ID-$service"
+repository="$harbor_host/loopforge-project/$CI_PROJECT_PATH_SLUG-$CI_PROJECT_ID-$service"
 release="lf-$CI_PROJECT_ID-$environment-$service"
 set -- "$release" "$chart" --namespace "$namespace" --values "$LOOPFORGE_HELM_VALUES"
 set -- "$@" --set-string "image.repository=$repository" --set-string "image.digest=$image_digest"

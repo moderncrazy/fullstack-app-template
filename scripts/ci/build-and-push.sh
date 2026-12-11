@@ -32,6 +32,8 @@ if [ "$publish" = true ]; then
     fi
     : "${CI_PROJECT_PATH_SLUG:?}" "${CI_PROJECT_ID:?}" "${LOOPFORGE_HARBOR_ROBOT_HOST:?}"
     : "${LOOPFORGE_HARBOR_ROBOT_USER:?}" "${LOOPFORGE_HARBOR_ROBOT_TOKEN:?}"
+    harbor_host=${LOOPFORGE_HARBOR_ROBOT_HOST#https://}
+    harbor_host=${harbor_host%/}
     harbor_user=$LOOPFORGE_HARBOR_ROBOT_USER
     harbor_secret=$LOOPFORGE_HARBOR_ROBOT_TOKEN
 fi
@@ -93,9 +95,9 @@ if [ "$publish" = false ]; then
     exit 0
 fi
 
-image="$LOOPFORGE_HARBOR_ROBOT_HOST/loopforge-project/$CI_PROJECT_PATH_SLUG-$CI_PROJECT_ID-$service:$CI_COMMIT_SHA"
+image="$harbor_host/loopforge-project/$CI_PROJECT_PATH_SLUG-$CI_PROJECT_ID-$service:$CI_COMMIT_SHA"
 printf '%s\n' "$harbor_secret" | skopeo login --authfile "$scratch/harbor.json" \
-    --username "$harbor_user" --password-stdin "$LOOPFORGE_HARBOR_ROBOT_HOST"
+    --username "$harbor_user" --password-stdin "$harbor_host"
 unset harbor_secret
 
 skopeo copy --preserve-digests --dest-authfile "$scratch/harbor.json" \

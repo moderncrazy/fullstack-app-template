@@ -59,7 +59,10 @@ class ImagePublicationTests(unittest.TestCase):
                 "HARBOR_ROBOT_TOKEN": "old-fixture",
             }
             if credentials:
-                env.update(LOOPFORGE_HARBOR_ROBOT_HOST="registry.example.invalid",
+                host = "registry.example.invalid"
+                if source == "push":
+                    host = "https://registry.example.invalid/"
+                env.update(LOOPFORGE_HARBOR_ROBOT_HOST=host,
                            LOOPFORGE_HARBOR_ROBOT_USER="fixture-user",
                            LOOPFORGE_HARBOR_ROBOT_TOKEN="fixture-only")
             socket_path = workspace / "buildkit.sock"

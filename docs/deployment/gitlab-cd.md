@@ -20,7 +20,7 @@
 
 | 实例变量 | 用途 |
 | --- | --- |
-| `LOOPFORGE_HARBOR_ROBOT_HOST` | 发布和部署共用的 Harbor 主机，应用镜像写入 `loopforge-project` |
+| `LOOPFORGE_HARBOR_ROBOT_HOST` | 发布和部署共用的 Harbor 主机，可填写主机名或 HTTPS 地址。应用镜像写入 `loopforge-project` |
 | `LOOPFORGE_HARBOR_ROBOT_USER`、`LOOPFORGE_HARBOR_ROBOT_TOKEN` | 发布镜像使用的受保护 Harbor 机器人身份 |
 | `LOOPFORGE_KUBECONFIG` | 受保护 File 变量，包含 Kubernetes 受限身份 |
 | `LOOPFORGE_KUBE_CONTEXT` | kubeconfig 中部署使用的 context |
