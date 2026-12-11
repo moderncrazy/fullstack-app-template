@@ -47,38 +47,35 @@ fi
 printf '%s\n' "$chart_version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' \
     || fail 'An exact common-service Chart version is required'
 
-: "${CI_PROJECT_ID:?}" "${CI_PROJECT_PATH_SLUG:?}" "${HARBOR_REGISTRY:?}" "${HARBOR_PROJECT:?}"
-chart_ref=${LOOPFORGE_HELM_CHART:-"oci://$HARBOR_REGISTRY/gitlab-ci/common-service"}
-: "${LOOPFORGE_KUBECONFIG:?Set an environment-scoped GitLab file variable}"
-: "${LOOPFORGE_KUBE_CONTEXT:?Set the deployment cluster context}"
-: "${LOOPFORGE_KUBE_NAMESPACE:?Set the existing deployment namespace}"
-: "${LOOPFORGE_HELM_VALUES:?Set the environment-specific GitLab Helm Values file variable}"
+: "${CI_PROJECT_ID:?}" "${CI_PROJECT_PATH_SLUG:?}" "${LOOPFORGE_HARBOR_ROBOT_HOST:?}"
+: "${LOOPFORGE_KUBECONFIG:?Set the GitLab instance kubeconfig file variable}"
+: "${LOOPFORGE_KUBE_CONTEXT:?Set the GitLab instance cluster context}"
+: "${LOOPFORGE_HELM_VALUES:?Set the environment-scoped GitLab project Helm Values file variable}"
+
+harbor_host=${LOOPFORGE_HARBOR_ROBOT_HOST#https://}
+harbor_host=${harbor_host%/}
+environment_key=$(printf '%s' "$environment" | tr '[:lower:]' '[:upper:]')
+namespace_key="LOOPFORGE_KUBE_${environment_key}_NAMESPACE"
+namespace=$(printenv "$namespace_key") && [ -n "$namespace" ] \
+    || fail "Set the GitLab instance variable $namespace_key"
+
 test -f "$LOOPFORGE_HELM_VALUES" && test -r "$LOOPFORGE_HELM_VALUES" && test -s "$LOOPFORGE_HELM_VALUES" \
     || fail 'The Helm Values file must be readable and non-empty'
 test -f "$LOOPFORGE_KUBECONFIG" && test -r "$LOOPFORGE_KUBECONFIG" \
     || fail 'The kubeconfig must be a readable GitLab file variable'
-case "$chart_ref" in
-    "oci://$HARBOR_REGISTRY/"*/common-service) ;;
-    *) fail 'Chart must be common-service in the configured Harbor registry' ;;
-esac
 
 unset LOOPFORGE_HARBOR_ROBOT_USER LOOPFORGE_HARBOR_ROBOT_TOKEN
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 export HELM_REGISTRY_CONFIG="$scratch/registry.json"
 export DOCKER_CONFIG="$scratch"
-if [ -n "${LOOPFORGE_HELM_REGISTRY_USER:-}${LOOPFORGE_HELM_REGISTRY_TOKEN:-}" ]; then
-    : "${LOOPFORGE_HELM_REGISTRY_USER:?}" "${LOOPFORGE_HELM_REGISTRY_TOKEN:?}"
-    printf '%s\n' "$LOOPFORGE_HELM_REGISTRY_TOKEN" | helm registry login "$HARBOR_REGISTRY" \
-        --username "$LOOPFORGE_HELM_REGISTRY_USER" --password-stdin
-fi
-unset LOOPFORGE_HELM_REGISTRY_USER LOOPFORGE_HELM_REGISTRY_TOKEN
-helm pull "$chart_ref" --version "$chart_version" --destination "$scratch"
+helm pull "oci://$harbor_host/gitlab-ci/common-service" \
+    --version "$chart_version" --destination "$scratch"
 chart="$scratch/common-service-$chart_version.tgz"
 
-repository="$HARBOR_REGISTRY/$HARBOR_PROJECT/$CI_PROJECT_PATH_SLUG-$CI_PROJECT_ID-$service"
+repository="$harbor_host/loopforge-project/$CI_PROJECT_PATH_SLUG-$CI_PROJECT_ID-$service"
 release="lf-$CI_PROJECT_ID-$environment-$service"
-set -- "$release" "$chart" --namespace "$LOOPFORGE_KUBE_NAMESPACE" --values "$LOOPFORGE_HELM_VALUES"
+set -- "$release" "$chart" --namespace "$namespace" --values "$LOOPFORGE_HELM_VALUES"
 set -- "$@" --set-string "image.repository=$repository" --set-string "image.digest=$image_digest"
 
 # Keep rendered manifests out of the job log, and fail if the shared Chart ignores the digest.
