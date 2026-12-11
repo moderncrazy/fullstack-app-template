@@ -3,10 +3,16 @@
 ## CI
 
 - 目标为 dev、test、uat 或 main 的 MR 并行执行 quality、application、security。通过后，受前端或后端目录变更影响的服务各自构建和扫描，最后运行 verify。
-- 向上述分支合并产生的 push 流水线按相同路径选中服务，跳过 checks。每个服务通过自身扫描后推送至 Harbor 的 loopforge-project，使用完整提交 SHA 作为 Tag。两端同时变更时，各自使用一个 Runner Job 和独立缓存。一个 Job 失败会使流水线失败，另一个 Job 如已成功推送，其制品仍会保留。
+- 向上述分支合并产生的 push 流水线按相同路径选中服务，跳过 checks。每个服务通过自身扫描后推送至 Harbor 的 loopforge-project，使用完整提交 SHA 作为 Tag。两端同时变更时，各自使用一个 Runner Job。一个 Job 失败会使流水线失败，另一个 Job 如已成功推送，其制品仍会保留。
 - 变更 .dockerignore 或公共镜像构建、扫描配置时两端都构建。只有部署脚本或文档变更时，MR 仍执行 checks，阶段分支只执行 verify。更新 GitLab Values 后，手动运行对应环境的 CD 来应用新配置。
 - 在「构建 → 流水线 → 新建流水线」选择 pipeline-type=ci 和 build-target=frontend、backend 或 all。默认只构建和扫描。明确选择 publish-images=yes 时，仅可在受保护的阶段分支发布。API 创建流水线使用同样的 inputs。
 - 发布任务的日志包含推送记录，附件 .security-reports/<服务>.digest 包含 CD 所需的 Digest。交付时核对整个发布流水线、适用验证和审批记录。
+
+## 配置构建 Runner
+
+前端和后端 Job 优先连接容器内的 `/run/shared-buildkit/buildkitd.sock`，共用 worker 的持久缓存。Runner 管理方需要挂载 Unix socket，并授予 Job 用户连接权限。不同信任级别的代码应调度到各自获准使用的 Runner 和 BuildKit worker。使用其他挂载路径时，可设置 `BUILDKIT_SOCKET` 为容器内的绝对路径。
+
+没有 socket 时，构建自动回退到 Job 内的 daemonless BuildKit，并使用现有的分服务 GitLab 缓存。Job 日志会显示实际选用的路径。socket 存在但连接或构建失败时，Job 直接失败。
 
 ## 配置 CD
 

@@ -1,5 +1,6 @@
 """Verify when the shared GitLab image command may publish."""
 import os
+import socket
 import subprocess
 import tempfile
 import unittest
@@ -14,7 +15,7 @@ set -eu
 test -z "${LOOPFORGE_HARBOR_ROBOT_TOKEN+x}${HARBOR_ROBOT_TOKEN+x}"
 printf '%s\n' "${0##*/} $*" >> "$COMMAND_LOG"
 case "${0##*/}" in
-    buildctl-daemonless.sh)
+    buildctl|buildctl-daemonless.sh)
         case " $* " in
             *" filename=backend/Dockerfile "*) exit "${BACKEND_BUILD_EXIT:-0}" ;;
         esac
@@ -35,10 +36,10 @@ esac
 
 class ImagePublicationTests(unittest.TestCase):
     def run_pipeline(self, source, protected="false", *, service="frontend", publish="no",
-                     credentials=False, scan_exit=0, build_exit=0, warm_cache=False):
+                     credentials=False, scan_exit=0, build_exit=0, warm_cache=False, shared=False):
         with tempfile.TemporaryDirectory() as temp:
             workspace = Path(temp)
-            for name in ("buildctl-daemonless.sh", "python3", "skopeo"):
+            for name in ("buildctl", "buildctl-daemonless.sh", "python3", "skopeo"):
                 command = workspace / name
                 command.write_text(FAKE)
                 command.chmod(0o700)
@@ -61,10 +62,15 @@ class ImagePublicationTests(unittest.TestCase):
             if credentials:
                 env.update(LOOPFORGE_HARBOR_ROBOT_USER="fixture-user",
                            LOOPFORGE_HARBOR_ROBOT_TOKEN="fixture-only")
-            result = subprocess.run(
-                ["sh", str(ROOT / "scripts/ci/build-and-push.sh"), service, publish],
-                cwd=workspace, env=env, capture_output=True, text=True, check=False,
-            )
+            socket_path = workspace / "buildkit.sock"
+            env["BUILDKIT_SOCKET"] = str(socket_path)
+            with socket.socket(socket.AF_UNIX) as listener:
+                if shared:
+                    listener.bind(str(socket_path))
+                result = subprocess.run(
+                    ["sh", str(ROOT / "scripts/ci/build-and-push.sh"), service, publish],
+                    cwd=workspace, env=env, capture_output=True, text=True, check=False,
+                )
             commands = []
             if log.exists():
                 commands = log.read_text().splitlines()
@@ -82,7 +88,8 @@ class ImagePublicationTests(unittest.TestCase):
     def test_protected_publish_scans_selected_service_before_pushing_current_commit(self):
         for source, service in (("push", "frontend"), ("web", "backend"), ("api", "backend")):
             with self.subTest(source=source, service=service):
-                result, commands = self.run_pipeline(source, "true", credentials=True, service=service, publish="yes")
+                result, commands = self.run_pipeline(source, "true", credentials=True, service=service, publish="yes",
+                                                     shared=source == "push")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 build, scan, login, push = commands
                 self.assertIn(f"filename={service}/Dockerfile", build)
@@ -112,6 +119,27 @@ class ImagePublicationTests(unittest.TestCase):
                     self.assertIn("--import-cache type=local,src=", commands[0])
                 else:
                     self.assertNotIn("--import-cache", commands[0])
+
+    def test_shared_worker_builds_and_scans_each_service_without_local_cache(self):
+        for service in ("frontend", "backend"):
+            with self.subTest(service=service):
+                result, commands = self.run_pipeline("merge_request_event", service=service,
+                                                     shared=True, warm_cache=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                build, scan = commands
+                self.assertTrue(build.startswith("buildctl --addr unix://"))
+                self.assertIn("buildkit.sock build ", build)
+                self.assertIn(f"filename={service}/Dockerfile", build)
+                self.assertIn(f"build-arg:SOURCE_COMMIT={SHA}", build)
+                self.assertNotIn("--import-cache", build)
+                self.assertNotIn("--export-cache", build)
+                self.assertTrue(scan.endswith(f"/{service}"))
+
+    def test_failed_shared_build_does_not_fall_back_or_publish(self):
+        result, commands = self.run_pipeline("push", "true", credentials=True, service="backend",
+                                             build_exit=1, shared=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual([line.split()[0] for line in commands], ["buildctl"])
 
     def test_failed_build_blocks_scanning_and_publication(self):
         result, commands = self.run_pipeline("push", "true", credentials=True, service="backend", build_exit=1)
