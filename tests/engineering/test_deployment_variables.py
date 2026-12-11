@@ -53,6 +53,8 @@ class DeploymentVariablesTests(unittest.TestCase):
                 for app in ("frontend", "backend"):
                     values = root / f"{environment}-{app}.yaml"
                     values.write_text("fixture: true")
+            if stage == "test":
+                env["LOOPFORGE_HARBOR_ROBOT_HOST"] = "https://registry.example.invalid/"
             if missing:
                 del env[missing]
             result = subprocess.run(
