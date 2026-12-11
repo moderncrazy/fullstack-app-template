@@ -56,11 +56,11 @@ class ImagePublicationTests(unittest.TestCase):
                 "CI_COMMIT_SHA": SHA, "CI_COMMIT_BRANCH": "dev",
                 "TMPDIR": str(workspace), "CI_PROJECT_DIR": str(workspace), "CI_PROJECT_ID": "11",
                 "CI_PROJECT_PATH_SLUG": "templates-fullstack-app-template",
-                "HARBOR_REGISTRY": "registry.example.invalid",
-                "HARBOR_PROJECT": "loopforge-project", "HARBOR_ROBOT_TOKEN": "old-fixture",
+                "HARBOR_ROBOT_TOKEN": "old-fixture",
             }
             if credentials:
-                env.update(LOOPFORGE_HARBOR_ROBOT_USER="fixture-user",
+                env.update(LOOPFORGE_HARBOR_ROBOT_HOST="registry.example.invalid",
+                           LOOPFORGE_HARBOR_ROBOT_USER="fixture-user",
                            LOOPFORGE_HARBOR_ROBOT_TOKEN="fixture-only")
             socket_path = workspace / "buildkit.sock"
             env["BUILDKIT_SOCKET"] = str(socket_path)
@@ -96,6 +96,7 @@ class ImagePublicationTests(unittest.TestCase):
                 self.assertIn("image-layouts", scan)
                 self.assertTrue(scan.endswith(f"/{service}"))
                 self.assertTrue(login.startswith("skopeo login "))
+                self.assertTrue(login.endswith("registry.example.invalid"))
                 self.assertTrue(push.endswith("registry.example.invalid/loopforge-project/"
                                               f"templates-fullstack-app-template-11-{service}:{SHA}"))
 

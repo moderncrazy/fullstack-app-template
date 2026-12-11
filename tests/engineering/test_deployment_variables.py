@@ -42,20 +42,17 @@ class DeploymentVariablesTests(unittest.TestCase):
                 "CI_PIPELINE_SOURCE": "web",
                 "CI_COMMIT_REF_PROTECTED": "true",
                 "CI_COMMIT_BRANCH": branch or BRANCHES[stage],
-                "HARBOR_REGISTRY": "registry.example.invalid",
-                "HARBOR_PROJECT": "applications",
+                "LOOPFORGE_HARBOR_ROBOT_HOST": "registry.example.invalid",
                 "LOOPFORGE_KUBECONFIG": str(kubeconfig),
                 "LOOPFORGE_KUBE_NAMESPACE": "legacy-namespace",
-                "LOOPFORGE_KUBE_CONTEXT": "legacy-context",
-                "LOOPFORGE_HELM_VALUES": str(kubeconfig),
+                "LOOPFORGE_KUBE_CONTEXT": "instance-context",
+                "LOOPFORGE_HELM_VALUES": str(root / f"{stage}-{service}.yaml"),
             }
             for environment in BRANCHES:
                 env[f"LOOPFORGE_KUBE_{environment.upper()}_NAMESPACE"] = f"{environment}-apps"
-                env[f"LOOPFORGE_KUBE_{environment.upper()}_CONTEXT"] = f"{environment}-context"
                 for app in ("frontend", "backend"):
                     values = root / f"{environment}-{app}.yaml"
                     values.write_text("fixture: true")
-                    env[f"LOOPFORGE_HELM_11_{environment.upper()}_{app.upper()}_VALUES"] = str(values)
             if missing:
                 del env[missing]
             result = subprocess.run(
@@ -68,7 +65,7 @@ class DeploymentVariablesTests(unittest.TestCase):
                 commands = [json.loads(line) for line in calls.read_text().splitlines()]
             return result, commands
 
-    def test_stages_use_their_own_namespace_context_and_values(self):
+    def test_stages_use_their_namespace_and_project_values_with_instance_context(self):
         for stage in BRANCHES:
             for service in ("frontend", "backend"):
                 with self.subTest(stage=stage, service=service):
@@ -76,14 +73,17 @@ class DeploymentVariablesTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual([args[0] for args in commands], ["pull", "template", "upgrade"])
                     upgrade = commands[-1]
+                    self.assertEqual(commands[0][1], "oci://registry.example.invalid/gitlab-ci/common-service")
+                    self.assertIn(f"image.repository=registry.example.invalid/loopforge-project/"
+                                  f"templates-fullstack-11-{service}", upgrade)
                     self.assertIn(f"lf-11-{stage}-{service}", upgrade)
                     self.assertEqual(upgrade[upgrade.index("--namespace") + 1], f"{stage}-apps")
-                    self.assertEqual(upgrade[upgrade.index("--kube-context") + 1], f"{stage}-context")
+                    self.assertEqual(upgrade[upgrade.index("--kube-context") + 1], "instance-context")
                     self.assertEqual(Path(upgrade[upgrade.index("--values") + 1]).name, f"{stage}-{service}.yaml")
 
     def test_missing_target_configuration_cannot_use_legacy_values(self):
-        for key in ("LOOPFORGE_KUBE_TEST_NAMESPACE", "LOOPFORGE_KUBE_TEST_CONTEXT",
-                    "LOOPFORGE_HELM_11_TEST_BACKEND_VALUES"):
+        for key in ("LOOPFORGE_KUBE_TEST_NAMESPACE", "LOOPFORGE_KUBE_CONTEXT",
+                    "LOOPFORGE_HELM_VALUES", "LOOPFORGE_HARBOR_ROBOT_HOST"):
             with self.subTest(key=key):
                 result, commands = self.deploy("test", "backend", missing=key)
                 self.assertNotEqual(result.returncode, 0)

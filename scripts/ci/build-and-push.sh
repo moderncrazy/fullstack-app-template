@@ -30,7 +30,7 @@ if [ "$publish" = true ]; then
         printf '%s\n' 'Image publishing requires a protected branch' >&2
         exit 1
     fi
-    : "${CI_PROJECT_PATH_SLUG:?}" "${CI_PROJECT_ID:?}" "${HARBOR_REGISTRY:?}" "${HARBOR_PROJECT:?}"
+    : "${CI_PROJECT_PATH_SLUG:?}" "${CI_PROJECT_ID:?}" "${LOOPFORGE_HARBOR_ROBOT_HOST:?}"
     : "${LOOPFORGE_HARBOR_ROBOT_USER:?}" "${LOOPFORGE_HARBOR_ROBOT_TOKEN:?}"
     harbor_user=$LOOPFORGE_HARBOR_ROBOT_USER
     harbor_secret=$LOOPFORGE_HARBOR_ROBOT_TOKEN
@@ -93,9 +93,9 @@ if [ "$publish" = false ]; then
     exit 0
 fi
 
-image="$HARBOR_REGISTRY/$HARBOR_PROJECT/$CI_PROJECT_PATH_SLUG-$CI_PROJECT_ID-$service:$CI_COMMIT_SHA"
+image="$LOOPFORGE_HARBOR_ROBOT_HOST/loopforge-project/$CI_PROJECT_PATH_SLUG-$CI_PROJECT_ID-$service:$CI_COMMIT_SHA"
 printf '%s\n' "$harbor_secret" | skopeo login --authfile "$scratch/harbor.json" \
-    --username "$harbor_user" --password-stdin "$HARBOR_REGISTRY"
+    --username "$harbor_user" --password-stdin "$LOOPFORGE_HARBOR_ROBOT_HOST"
 unset harbor_secret
 
 skopeo copy --preserve-digests --dest-authfile "$scratch/harbor.json" \
