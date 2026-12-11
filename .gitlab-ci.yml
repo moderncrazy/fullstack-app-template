@@ -98,7 +98,7 @@ security:
   extends: .pipeline-check
   variables:
     NPM_CONFIG_REGISTRY: https://registry.npmjs.org
-    TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
+    TRIVY_DB_REPOSITORY: "ghcr.m.daocloud.io/aquasecurity/trivy-db:2,ghcr.io/aquasecurity/trivy-db:2"
   script:
     - SECURITY_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-0000000000000000000000000000000000000000}}" make security-check
   allow_failure: false
@@ -115,7 +115,7 @@ security:
   dependencies: []
   variables:
     BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
-    TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
+    TRIVY_DB_REPOSITORY: "ghcr.m.daocloud.io/aquasecurity/trivy-db:2,ghcr.io/aquasecurity/trivy-db:2"
     TRIVY_NO_PROGRESS: "true"
   allow_failure: false
   artifacts:
