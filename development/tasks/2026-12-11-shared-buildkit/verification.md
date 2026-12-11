@@ -13,5 +13,6 @@
 
 ## 未验证范围
 
+- 首个 MR !20 的 quality Job 被 ENG011 拒绝，原因是源分支使用 worktree/ 前缀。后续改用仓库允许的 ci/shared-buildkit，不修改门禁。
 - 合并前通过 MR 流水线核对实际 Runner 构建和扫描。合并后的 dev 流水线核对阶段分支推送与 Digest，实际结果以关联 GitLab 流水线记录为准。
 - 本任务不触发实际 CD，不进行阶段晋级。
