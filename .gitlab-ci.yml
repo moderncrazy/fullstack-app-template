@@ -61,8 +61,6 @@ workflow:
 stages: [checks, build, verify, deploy]
 variables:
   GIT_DEPTH: '0'
-  HARBOR_REGISTRY: newharbor.local.irain.top
-  HARBOR_PROJECT: loopforge-project
 
 default:
   image: newharbor.local.irain.top/gitlab-ci/fullstack-app-template-ci:ubuntu26.04-2
