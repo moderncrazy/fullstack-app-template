@@ -39,40 +39,49 @@ unset LOOPFORGE_HARBOR_ROBOT_USER LOOPFORGE_HARBOR_ROBOT_TOKEN HARBOR_ROBOT_USER
 
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
-# Snapshot files can be owned by subordinate UIDs. The job container owns their lifecycle.
-state_root=$(mktemp -d)
-cache_root="$CI_PROJECT_DIR/.buildkit-cache"
-mkdir -p "$cache_root"
-cache_stage=$(mktemp -d "$cache_root/.next-XXXXXX")
-trap 'rm -rf -- "$scratch" "$cache_stage"' EXIT
-
 output="$scratch/$service"
-XDG_RUNTIME_DIR="$scratch/runtime"
-mkdir "$output" "$XDG_RUNTIME_DIR"
-export XDG_RUNTIME_DIR
-export BUILDKITD_FLAGS="${BUILDKITD_FLAGS:---oci-worker-no-process-sandbox} --config $CI_PROJECT_DIR/scripts/ci/buildkit.toml --root $state_root/$service"
-set -- --export-cache "type=local,dest=$cache_stage/$service,mode=max,ignore-error=true"
-if [ -f "$cache_root/$service/index.json" ]; then
-    printf '[%s] importing BuildKit cache\n' "$service"
-    set -- "$@" --import-cache "type=local,src=$cache_root/$service"
+mkdir "$output"
+
+buildkit_socket=${BUILDKIT_SOCKET:-/run/shared-buildkit/buildkitd.sock}
+cache_stage=
+if [ -S "$buildkit_socket" ]; then
+    printf '[%s] using shared BuildKit on this Runner\n' "$service"
+    set -- buildctl --addr "unix://$buildkit_socket" build
+else
+    printf '[%s] shared BuildKit socket missing, using daemonless BuildKit\n' "$service"
+    # Snapshot files can be owned by subordinate UIDs. The job container owns their lifecycle.
+    state_root=$(mktemp -d)
+    cache_root="$CI_PROJECT_DIR/.buildkit-cache"
+    mkdir -p "$cache_root"
+    cache_stage=$(mktemp -d "$cache_root/.next-XXXXXX")
+    trap 'rm -rf -- "$scratch" "$cache_stage"' EXIT
+
+    XDG_RUNTIME_DIR="$scratch/runtime"
+    mkdir "$XDG_RUNTIME_DIR"
+    export XDG_RUNTIME_DIR
+    export BUILDKITD_FLAGS="${BUILDKITD_FLAGS:---oci-worker-no-process-sandbox} --config $CI_PROJECT_DIR/scripts/ci/buildkit.toml --root $state_root/$service"
+    set -- buildctl-daemonless.sh build --export-cache "type=local,dest=$cache_stage/$service,mode=max,ignore-error=true"
+    if [ -f "$cache_root/$service/index.json" ]; then
+        printf '[%s] importing BuildKit cache\n' "$service"
+        set -- "$@" --import-cache "type=local,src=$cache_root/$service"
+    fi
 fi
 
 printf '[%s] starting image build\n' "$service"
 log="$scratch/$service.log"
 status=0
-buildctl-daemonless.sh build --frontend dockerfile.v0 --progress plain \
+"$@" --frontend dockerfile.v0 --progress plain \
     --local context=. --local dockerfile=. \
     --opt "filename=$service/Dockerfile" \
     --opt "build-arg:SOURCE_COMMIT=$CI_COMMIT_SHA" \
-    --output "type=oci,tar=false,compression=gzip,dest=$output" \
-    "$@" > "$log" 2>&1 || status=$?
+    --output "type=oci,tar=false,compression=gzip,dest=$output" > "$log" 2>&1 || status=$?
 cat "$log"
 printf '[%s] BuildKit cached steps: %s\n' "$service" "$(awk '/ CACHED$/{count++} END{print count+0}' "$log")"
 test "$status" -eq 0
 
 python3 scripts/security/audit.py image-layouts "$output"
 
-if [ -f "$cache_stage/$service/index.json" ]; then
+if [ -n "$cache_stage" ] && [ -f "$cache_stage/$service/index.json" ]; then
     if [ -d "$cache_root/$service" ]; then
         mv "$cache_root/$service" "$cache_stage/$service.previous"
     fi
