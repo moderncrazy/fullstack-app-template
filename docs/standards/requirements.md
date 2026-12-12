@@ -1,7 +1,7 @@
 # 需求规范：LLM Wiki
 
 ## REQ-01 权威知识与目录
-Requirements Wiki 是项目当前已确认业务需求的唯一事实来源，根目录 docs/requirements/ 统一维护，前后端共同读取，不复制。[架构设计](../design/architecture/architecture.md) 管整体架构与资源需求；OpenAPI YAML、schema.sql 与 Redis 设计文档各自是技术契约；代码是实际实现。Task Spec 是单次变更设计，verification.md 是实际证据，Git 保存历史。
+Requirements Wiki 是项目当前已确认业务需求的唯一事实来源，根目录 docs/requirements/ 统一维护，前后端共同读取，不复制。[架构设计](../design/architecture/architecture.md) 管整体架构与资源需求；OpenAPI YAML、schema.sql、Redis 与 MQ 设计文档各自是技术契约；代码是实际实现。Task Spec 是单次变更设计，verification.md 是实际证据，Git 保存历史。
 ```text
 docs/requirements/
   index.md
@@ -128,7 +128,7 @@ Task Spec 记录 Problem Statement、Requirement References、Change Scope、Imp
 
 ## REQ-09 权威边界与冲突澄清
 
-用户明确确认的最新业务决策决定本次新增/变更；Wiki 管当前业务需求，开发规范管工程约束，架构管系统级设计及资源需求，OpenAPI、Schema 与 Redis 设计文档管各自技术契约，Spec 管单次实施方案，代码反映实际实现，测试反映验证行为，历史 Spec/Verification 仅为历史证据。各有权威范围，不按时间简单覆盖。
+用户明确确认的最新业务决策决定本次新增/变更；Wiki 管当前业务需求，开发规范管工程约束，架构管系统级设计及资源需求，OpenAPI、Schema、Redis 与 MQ 设计文档管各自技术契约，Spec 管单次实施方案，代码反映实际实现，测试反映验证行为，历史 Spec/Verification 仅为历史证据。各有权威范围，不按时间简单覆盖。
 
 用户新需求与 Wiki 冲突时明确指出并确认是否替换；知识间冲突由用户确认权威规则；Wiki 与代码/测试不一致时修复实现或断言；契约与实现不一致依据业务需求及已确认契约定位；Spec 与强制规范冲突时调整方案，未经确认不得绕过。业务目标、权限、角色、规则、状态、边界、异常及规范例外须澄清。技术实现细节在不改变业务语义且不违反规范的前提下由 Agent 自主决定。
 
@@ -136,7 +136,7 @@ Task Spec 记录 Problem Statement、Requirement References、Change Scope、Imp
 
 ## REQ-10 影响分析
 
-每次任务执行与变更范围相匹配的影响分析，按 [架构规范](architecture.md) 判断架构影响，覆盖相关 Wiki 知识/索引、API operationId 与结构、数据库表/字段/约束/索引、Redis Key/Value/TTL/生命周期、后端与前端实现、关联 AC 与测试、配置、依赖、部署、权限、兼容性（适用时）。
+每次任务执行与变更范围相匹配的影响分析，按 [架构规范](architecture.md) 判断架构影响，覆盖相关 Wiki 知识/索引、API operationId 与结构、数据库表/字段/约束/索引、Redis Key/Value/TTL/生命周期、MQ 消息资源/结构/生产消费关系/生命周期及受影响方、后端与前端实现、关联 AC 与测试、配置、依赖、部署、权限、兼容性（适用时）。
 
 直接影响依据显式 ID、相对路径、operationId、表/字段、@logic、测试 AC 引用；间接影响依据递归引用、模块依赖、@chain/@flow；潜在影响由 Agent 结合语义、关键词和实际实现补充。查询工具输出候选对象、引用位置、关系来源及依赖路径；不自动决定实际业务影响。
 

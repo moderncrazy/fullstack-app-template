@@ -14,7 +14,7 @@
 
 ## Impact Analysis
 
-<!-- 按实际范围分析架构影响，使用 MODIFY / VERIFY / UNAFFECTED / CLARIFY，记录适用设计及资源变化，涉及 Redis 时分析 Key、Value、TTL 及生命周期。 -->
+<!-- 按实际范围分析架构影响，使用 MODIFY / VERIFY / UNAFFECTED / CLARIFY，记录适用设计及资源变化，涉及 Redis 时分析 Key、Value、TTL 及生命周期；涉及 MQ 时分析消息契约、生产消费关系、受影响方与兼容性。 -->
 
 ## Implementation Decisions
 
@@ -26,7 +26,7 @@
 
 ## Contract Changes
 
-<!-- 按实际任务填写 API、数据库及 Redis 等适用技术契约变化。Redis 设计按 Key Pattern 关联具体结构及生命周期。 -->
+<!-- 按实际任务填写 API、数据库、Redis 及 MQ 等适用技术契约变化。Redis 设计按 Key Pattern 关联具体结构及生命周期；MQ 按独立消息契约关联实际资源、结构及生产消费设计。 -->
 
 ## Acceptance Criteria
 
