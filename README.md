@@ -26,6 +26,8 @@ make up
 - [项目架构设计](docs/design/architecture/architecture.md)
 - [Redis 设计文档规范](docs/standards/redis.md)
 - [Redis 设计使用说明](docs/templates/redis/usage.md)
+- [MQ 设计文档规范](docs/standards/mq.md)
+- [MQ 设计使用说明](docs/templates/mq/usage.md)
 - [工程化规范](docs/standards/engineering.md)
 - [Git 工作流](docs/deployment/git-workflow.md)
 - [运行和部署](docs/deployment/README.md)
