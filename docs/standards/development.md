@@ -61,7 +61,7 @@ shared：无具体业务语义的纯工具、类型及通用 UI 能力；原则�
 
 ## DEV-05 开发与验证
 Matt Pocock grilling → test-design → to-spec → 适用的 tdd 或其他验证 → test-review。先解决业务未决，确认规格、验收行为、测试决策和完整计划链路并独立提交；适用 TDD 时逐项从公开入口执行真实目标红灯、最小实现、绿灯。测试准入、层级、证据及临时验证遵循 [测试规范](testing.md)。
-每次任务按范围判断架构影响，适用时遵循 [架构设计规范](architecture.md)，基线后维护正式架构并在受影响实现前评审。涉及 Redis 数据设计或实现时遵循 [Redis 设计文档规范](redis.md)，按影响执行设计及实现评审。中间件设计文档位于 docs/design/middleware/，按实际产品名称命名，目录及文档按需创建。
+每次任务按范围判断架构影响，适用时遵循 [架构设计规范](architecture.md)，基线后维护正式架构并在受影响实现前评审。涉及 Redis 数据设计或实现时遵循 [Redis 设计文档规范](redis.md)，按影响执行设计及实现评审。涉及 MQ 消息契约或实现时遵循 [MQ 设计文档规范](mq.md)，分析受影响生产消费方并执行适用设计及实现评审。中间件设计文档位于 docs/design/middleware/，按实际产品名称命名，目录及文档按需创建。
 Spec 至少记录问题、需求与 AC 引用（适用时）、变更范围、实现决策、计划链路、契约变化、测试决策及范围外事项。实现发现新的业务歧义时回到 grilling。
 每项行为变化必须采用适当方式验证。优先复用或修正已有测试；只有长期业务承诺、公开契约、公共基础设施重要行为或重要缺陷回归且未被有效覆盖时才新增永久测试。允许零新增测试、临时验证和无需 TDD 的任务；普通文案、Skill、Prompt 等按实际影响审查，不为过程验证保留低价值测试。重构使用适用的既有测试及静态检查。
 测试按公开行为和风险选择层级，禁止为通过测试弱化断言、删除有效覆盖或绕过门禁。正式测试由 CI 执行；test-review 同时审查重要行为遗漏、断言、重复及永久测试准入，阻断无长期价值的新增测试。verification.md 记录测试设计、保留/变更理由、实际命令、适用红绿/临时验证结果、Review、CI 及未验证范围。
@@ -151,7 +151,7 @@ Wiki 确定性结构、索引、模块映射及引用门禁见 [需求规范](re
 
 `make init` 安装 `.githooks/pre-commit`、`.githooks/commit-msg`。pre-commit 根据暂存区文件对暂存快照动态调度，纯 Spec 或 Verification 提交运行受管理文档结构及链接检查，Wiki 文档变更额外校验全量当前 Wiki、链路知识引用及正式测试 AC 引用；新增或修改 Spec 校验其当前知识及 AC 引用，未修改的历史 Spec 不重新要求当前链接有效，代码、测试和契约运行受影响的规则与无真实资源正式测试，混合提交任务取并集。commit-msg 从暂存区加载检查器并校验 Conventional Commits 格式。pre-push 当前停用。不得绕过或弱化门禁。DOC 仅管理模板定义的 README.md/AGENTS.md（根及前后端）、docs/standards、docs/requirements、docs/design、docs/deployment、docs/templates、development/tasks、skills 下适用 Markdown：DOC001 一级标题，DOC002 适用 Task 文档章节，DOC003 当前受管理文档相对链接目标存在性（保留历史 Task 链接策略）。自定义目录及资料不强制文档格式，不设仓库目录白名单；受管理文档引用任何自定义目标时仍校验目标存在，删除或重命名文件触发受管理文档链接复核（不检查自定义目标内容、不追加无关工程专项）。GitHub Actions 独立执行常规质量门禁及 ENG-14/15 的确定性专项调度，完整验收入口始终保留。
 
-先独立提交 spec.md，再按适用的 api-design/database-design/redis-design 和只读设计审查维护目标契约，按 test-design 决策进入适用 TDD 或其他验证并提交契约、代码及必要的永久测试，执行 test-review 后记录 verification.md。数据库结构或 Seed 变更先设计，DAO/Repository/事务变更执行实现审查；不需要为仅 Repository 改动提供增量 SQL。Hooks 的调度依据是提交内容，数据库相关 Hooks 不启动真实 PG 或执行任务 SQL；真实初始化、Seed 和增量/回退在 make verify 隔离环境执行。
+先独立提交 spec.md，再按适用的 api-design/database-design/redis-design/mq-design 和只读设计审查维护目标契约，按 test-design 决策进入适用 TDD 或其他验证并提交契约、代码及必要的永久测试，执行 test-review 后记录 verification.md。数据库结构或 Seed 变更先设计，DAO/Repository/事务变更执行实现审查；不需要为仅 Repository 改动提供增量 SQL。Hooks 的调度依据是提交内容，数据库相关 Hooks 不启动真实 PG 或执行任务 SQL；真实初始化、Seed 和增量/回退在 make verify 隔离环境执行。
 
 ## DEV-14 配置管理
 
