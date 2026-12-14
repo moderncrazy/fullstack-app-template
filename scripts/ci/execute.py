@@ -11,7 +11,7 @@ from scripts.ci.plan import current_plan
 from scripts.ci.suite_registry import ROOT, load
 
 GROUPS = {
-    "quality": ("quality", "checkers"),
+    "quality": ("quality", "architecture", "architecture-checkers", "checkers"),
     "application": ("application", "configuration", "logging", "database", "api", "lifecycle"),
     "security": ("credentials", "dependency-audit"),
     "integration": ("container", "database-real"),

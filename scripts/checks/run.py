@@ -13,6 +13,8 @@ PYTHON = sys.executable
 
 COMMANDS = {
     "docs": [PYTHON, "scripts/checks/documents.py"],
+    "architecture": [PYTHON, "scripts/checks/architecture_doc_check.py"],
+    "architecture-tests": [PYTHON, "-m", "unittest", "discover", "-s", "tests/architecture", "-v"],
     "engineering-static": ["backend/.venv/bin/python", "scripts/checks/engineering.py"],
     "toolchain": ["backend/.venv/bin/python", "scripts/checks/toolchain.py"],
     "dependency-lock": ["uv", "lock", "--check", "--offline"],
@@ -181,7 +183,7 @@ if __name__ == "__main__":
             run({"wiki"}, ROOT)
         elif mode == "static-quality":
             reject_tracked_dotenv()
-            run(set(STATIC) - {"checker-tests", "wiki-tests", "api-tests"}, ROOT)
+            run(set(STATIC) - {"checker-tests", "wiki-tests", "api-tests", "architecture", "architecture-tests"}, ROOT)
         elif mode == "checker-regression":
             run({"checker-tests", "wiki-tests", "api-tests"}, ROOT)
         elif mode == "test":

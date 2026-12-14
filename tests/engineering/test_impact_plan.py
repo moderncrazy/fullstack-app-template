@@ -114,3 +114,13 @@ class ImpactPlanTests(unittest.TestCase):
         self.assertIn("checkers", selected(mixed))
         self.assertEqual(selected(self.plan(paths, reliable=False)), set(self.entries))
         self.assertEqual(selected(self.plan(paths, "uat")), set(self.entries))
+
+    def test_architecture_scope(self):
+        plan = self.plan(["docs/design/architecture/architecture.md"])
+        self.assertIn("architecture", selected(plan))
+        self.assertNotIn("architecture-checkers", selected(plan))
+        plan = self.plan(["scripts/checks/architecture_doc_check.py"])
+        self.assertTrue({"architecture", "architecture-checkers"} <= selected(plan))
+        plan = self.plan(["backend/app/features/order/domain/order.py"])
+        self.assertNotIn("architecture", selected(plan))
+        self.assertNotIn("architecture-checkers", selected(plan))
