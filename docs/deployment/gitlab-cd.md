@@ -32,7 +32,9 @@
 
 在项目 CI/CD Variables 中以 `LOOPFORGE_HELM_VALUES` 为键添加受保护的 File 变量。每一项的 Environment scope 精确匹配服务，例如 `dev/frontend`、`dev/backend`、`test/frontend`、`test/backend`。每项保存对应环境与服务的完整 Values。
 
-公共 Chart 源码由 templates/platform-helm-charts 维护，制品发布到 Harbor 的公共 `gitlab-ci` 项目，部署 Job 匿名拉取 Chart。当前 dev 的 Kubernetes 为 1.26，CD 使用兼容的 Helm 3.14.4。
+Values 字段、配置示例和 PVC 挂载方式见 [公共 Chart 仓库 templates/platform-helm-charts](http://10.10.11.66/templates/platform-helm-charts)。请按部署时指定的 `chart-version` 查阅对应版本的说明。
+
+公共 Chart 制品发布到 Harbor 的公共 `gitlab-ci` 项目，部署 Job 匿名拉取 Chart。当前 dev 的 Kubernetes 为 1.26，CD 使用兼容的 Helm 3.14.4。
 
 公共 common-service Chart 需支持 image.repository、image.digest，渲染镜像为 repository@sha256:...，并接受应用 Values 中的 containerPort、service.port、livenessProbe 和 readinessProbe。CI 固定使用选定的 Chart 版本。部署先渲染并检查所选镜像，随后以同一份 Chart 包执行 Helm。集群需能从 Harbor 拉取应用镜像，私有项目通过 Chart 引用目标 namespace 中已有的 imagePullSecret。
 
