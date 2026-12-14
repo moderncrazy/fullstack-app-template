@@ -38,11 +38,13 @@
 
 完整 Values 包含容器和 Service 端口、探针、运行用户及资源等部署参数。运行配置保存在目标 Kubernetes 命名空间的 ConfigMap，密钥保存在 Secret。Values 使用 envFrom 或 env.valueFrom 引用这些资源。镜像仓库和 Digest 由流水线根据项目身份和发布输入设置。
 
+启用自动创建 PVC 的服务由 Chart 在目标命名空间按 Release 创建并挂载独立卷。部署前确认存储类可用且部署身份有读取、创建和更新 PVC 的权限。部署后检查 PVC 已绑定、挂载路径正确且应用用户可写。回退时保留原卷并确认目标版本支持相同挂载。
+
 ## 启动部署
 
 1. 确认 [发布授权和制品](release.md)，记录经过验收的镜像 Digest。
 2. 在「新建流水线」选择目标保护分支。dev、test、uat 分别对应同名环境，main 对应 production。
-3. 填写 pipeline-type=cd、deploy-environment、deploy-target 和 chart-version。按选择填写 frontend-digest、backend-digest，选择 all 时两项都填。执行 API 创建流水线时使用同样参数。
+3. 填写 pipeline-type=cd、deploy-environment 和 deploy-target。`chart-version` 默认使用 `common-service` 的 `1.2.0`，可显式指定与当前 Values 兼容的版本。按选择填写 frontend-digest、backend-digest，选择 all 时两项都填。执行 API 创建流水线时使用同样参数。
 4. 流水线只执行选中的 Helm 部署任务。检查 GitLab 环境中的记录，以及工作负载就绪、实际镜像、版本和业务验收。
 
 每个服务使用独立的 Helm Release（lf-<项目 ID>-<环境>-<服务>），GitLab 会串行执行同一环境和服务的部署。两端一起部署时各自的结果独立记录。经批准后，可再次手动触发 CD，指定受影响服务的上一已验证镜像 Digest 和兼容 Chart 版本执行回退。
