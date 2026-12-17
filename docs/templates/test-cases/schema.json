@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^TC-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "caseKind": {
+      "enum": [
+        "happy",
+        "negative"
+      ]
+    },
+    "priority": {
+      "enum": [
+        "P0",
+        "P1",
+        "P2",
+        "P3"
+      ]
+    },
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "functional",
+          "interaction",
+          "validation",
+          "boundary",
+          "business_rule",
+          "exception",
+          "permission",
+          "state_transition",
+          "data_consistency",
+          "workflow",
+          "concurrency",
+          "idempotency",
+          "integration"
+        ]
+      }
+    },
+    "features": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^FEAT-[A-Z][A-Z0-9-]*-[0-9]{3,}$"
+      }
+    },
+    "flows": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^FLOW-[A-Z][A-Z0-9-]*-[0-9]{3,}$"
+      }
+    },
+    "acceptanceCriteria": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(FEAT|FLOW)-[A-Z][A-Z0-9-]*-[0-9]{3,}#AC-[0-9]{3,}$"
+      }
+    },
+    "preconditions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "variables": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][A-Za-z0-9]*$"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "enum": [
+              "navigate",
+              "click",
+              "tap",
+              "input",
+              "select",
+              "submit",
+              "view",
+              "wait",
+              "upload",
+              "download",
+              "refresh",
+              "back",
+              "api_call",
+              "assert"
+            ]
+          },
+          "execution": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "expected": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "order",
+          "action",
+          "execution",
+          "expected"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "caseKind",
+    "priority",
+    "categories",
+    "features",
+    "acceptanceCriteria",
+    "steps"
+  ],
+  "additionalProperties": false
+}

@@ -27,4 +27,4 @@ class DispatchTests(unittest.TestCase):
         self.assertIn("config-typescript", selected(["frontend/config/application.yaml"]))
 
     def test_knowledge_changes_check_chain_references(self):
-        self.assertEqual(selected(["docs/requirements/modules/order/index.md"]), {"docs", "chains", "wiki"})
+        self.assertEqual(selected(["docs/requirements/modules/order/index.md"]), {"docs", "chains", "wiki", "test-cases"})
