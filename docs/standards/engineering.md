@@ -163,3 +163,7 @@ PR 使用实际目标分支基线与待合并树，目标分支更新须重新�
 | ENG012 | CI 必需检查与触发配置 |
 
 ENG011 不在普通本地检查推断发布授权；复杂安全与设计由 Review。Gitleaks、Python 审计、npm audit、Trivy 按 ENG-02/04。新增 make engineering-check/deps-check/security-check/image-scan/build-frontend/build-backend/restart/ps/logs，build 调整为应用镜像构建；check/test/test-integration/verify 保留职责，新增 make ci、make impact、make test-engineering（SUITE 可选），CI 可拆分等价入口并汇总；make verify 保持不受影响范围限制的完整验收。Hooks 暂存适用静态/锁文件/Gitleaks/无资源测试；CI 执行常规全量静态/业务门禁及确定性影响范围/阶段专项真实验收（ENG-14/15）。保留有效测试，无数量驱动新增，临时验证合并前清理。验收 V01–V17 见 Task Spec；未验证平台权限、真实环境、GitLab Runner、Harness 等如实记录。实际平台保护不纳入项目验收；阶段晋级仍须经授权，不冒充已通过。无未关闭 Review BLOCKER 才可交付。
+
+## 业务用例门禁
+
+业务 JSONL、Schema 与示例触发[用例检查](test-cases.md)，Wiki 同步检查用例引用。Quality 在四阶段 PR/MR 校验交付范围覆盖。用例文件变更不额外触发工程回归。

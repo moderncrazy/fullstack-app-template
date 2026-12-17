@@ -72,13 +72,17 @@ def propagate(reasons, entries):
 def document_tasks(path):
     tasks = {"docs"}
     if path.startswith("docs/requirements/"):
-        tasks.update({"wiki", "chains"})
+        tasks.update({"wiki", "chains", "test-cases"})
     if path.startswith("development/tasks/") and path.endswith("/spec.md"):
         tasks.add("wiki")
     return tasks
 
 
 def path_tasks(path, commands, backend, frontend):
+    if path.startswith("docs/testing/") or path in ("docs/templates/test-cases/example.jsonl", "docs/templates/test-cases/schema.json"):
+        return {"test-cases"}
+    if path.startswith("scripts/test_cases/") or path == "scripts/checks/test_cases.py":
+        return {"test-cases", "python-rules", "case-regression"}
     if path.startswith("docs/requirements/") or path.endswith(".md"):
         return document_tasks(path)
     tasks = set()
@@ -139,6 +143,9 @@ def selected_hook_tasks(paths, commands, backend, frontend, root=None):
             tasks.update(hook_capability_tasks(kind, set(reasons)))
     # Tests that themselves execute Git hooks belong to complete CI, not a
     # nested invocation of a real hook. All ordinary static gates remain.
+    if not any(p.startswith(("scripts/test_cases/", "tests/checks/test_cases/"))
+               or p == "scripts/checks/test_cases.py" for p in paths):
+        tasks.discard("case-regression")
     tasks.discard("checker-tests")
     tasks.discard("architecture-tests")
     if architecture_required or missing_reference_change(root, paths):
