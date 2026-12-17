@@ -81,7 +81,7 @@ def document_tasks(path):
 def path_tasks(path, commands, backend, frontend):
     if path.startswith("docs/testing/") or path in ("docs/templates/test-cases/example.jsonl", "docs/templates/test-cases/schema.json"):
         return {"test-cases"}
-    if path.startswith("scripts/test_cases/") or path == "scripts/checks/test_cases.py":
+    if path.startswith(("scripts/test_cases/", "tests/checks/test_cases/")) or path == "scripts/checks/test_cases.py":
         return {"test-cases", "python-rules", "case-regression"}
     if path.startswith("docs/requirements/") or path.endswith(".md"):
         return document_tasks(path)

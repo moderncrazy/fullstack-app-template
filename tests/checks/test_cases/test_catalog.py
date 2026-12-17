@@ -1,3 +1,5 @@
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -94,7 +96,6 @@ class Cases(unittest.TestCase):
         self.assertIn(self.row["id"], retired_ids(self.root, base))
 
     def test_delivery_and_stages(self):
-        base = self.git("rev-parse", "HEAD")
         self.page.with_name("other.md").write_text(self.page.read_text().replace("001", "002"))
         self.commit()
         base = self.git("rev-parse", "HEAD")
@@ -141,6 +142,8 @@ class Cases(unittest.TestCase):
 
     def test_hook_tasks(self):
         self.assertEqual({"test-cases"}, selected(["docs/testing/flows/pay.jsonl"]))
+        self.assertEqual({"test-cases", "python-rules", "case-regression"},
+                         selected(["tests/checks/test_cases/test_catalog.py"]))
         self.assertIn("test-cases", selected(["docs/requirements/index.md"]))
         self.assertNotIn("test-cases", selected(["backend/app/main.py"]))
 
@@ -151,9 +154,36 @@ class Cases(unittest.TestCase):
         self.commit()
         for stage, code in (("push", 0), ("pull_request", 1)):
             with patch.dict(os.environ, {"GITHUB_EVENT_NAME": stage, "WIKI_BASE": base}, clear=True):
-                self.assertEqual(code, check(self.root))
+                output = StringIO()
+                with redirect_stdout(output):
+                    self.assertEqual(code, check(self.root))
+                self.assertIn("CASE030", output.getvalue())
         self.row["acceptanceCriteria"].append(FEATURE + "#AC-004")
         self.write()
         self.commit()
         with patch.dict(os.environ, {"GITHUB_EVENT_NAME": "pull_request", "WIKI_BASE": base}, clear=True):
             self.assertEqual(0, check(self.root))
+
+    def test_flow_owner_and_ac(self):
+        flow = self.root / "docs/requirements/flows/order.md"
+        flow.parent.mkdir()
+        flow.write_text("---\nid: FLOW-GLOBAL-001\ntitle: 履约\ntype: flow\nstatus: active\n"
+                        "---\n## 验收标准\n### AC-001 协作\n")
+        target = self.root / "docs/testing/flows/order.jsonl"
+        target.parent.mkdir()
+        self.row.update(id="TC-GLOBAL-001", acceptanceCriteria=["FLOW-GLOBAL-001#AC-001"])
+        target.write_text(json.dumps(self.row))
+        self.assertEqual({"CASE018", "CASE020"}, self.validate())
+        self.row["flows"] = ["FLOW-GLOBAL-001"]
+        target.write_text(json.dumps(self.row))
+        self.assertEqual(set(), self.validate())
+        self.assertEqual(1, self.cli("coverage", "--module", "global")["flow"]["covered"])
+
+    def test_staged_case_reference_blocks_but_wiki_only_warns(self):
+        from scripts.checks.test_cases import check
+        self.page.unlink()
+        env = {"WIKI_GIT_ROOT": str(self.root), "WIKI_BASE": self.git("rev-parse", "HEAD")}
+        for path, expected in ((self.page, 0), (self.file, 1)):
+            env["CASE_STAGED"] = str(path.relative_to(self.root))
+            with patch.dict(os.environ, env, clear=True), redirect_stdout(StringIO()):
+                self.assertEqual(expected, check(self.root))
