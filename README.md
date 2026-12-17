@@ -36,6 +36,7 @@ make up
 - [OpenAPI 契约](docs/design/api/openapi.yaml)
 - [PostgreSQL Schema](docs/design/database/schema.sql)
 - [数据库开发与验收](docs/templates/database/usage.md)
+- [业务测试用例规范](docs/standards/test-cases.md) · [查询及存档说明](docs/templates/test-cases/usage.md)
 - [测试规范](docs/standards/testing.md)
 - [测试使用说明](docs/templates/testing/usage.md)
 

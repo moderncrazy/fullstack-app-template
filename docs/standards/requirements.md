@@ -77,7 +77,7 @@ Then：拒绝取消，状态保持不变。
 ```markdown
 [RULE-ORDER-001 订单状态规则](../rules/order-status.md)
 ```
-验收项引用 FEAT-ORDER-001#AC-001；接口用 OpenAPI operationId；数据库表/字段用完整表名/table.column。引用不复制原定义。Task Spec 引用知识及 AC；历史 Spec 以其 Git 基线解释。反向引用按需提取，不手工维护 used_by。正式业务测试按 [测试规范](testing.md) 声明 @ac 完整引用；不强制每个 AC 具有永久自动化测试。
+验收项引用 FEAT-ORDER-001#AC-001；接口用 OpenAPI operationId；数据库表/字段用完整表名/table.column。引用不复制原定义。Task Spec 引用知识及 AC；历史 Spec 以其 Git 基线解释。[业务用例库](test-cases.md)通过稳定 ID 引用 Feature、Flow 及 AC。知识变更应在 Spec 中分析用例影响并在开发前同步归档。反向引用按需提取，不手工维护 used_by。正式业务测试按 [测试规范](testing.md) 声明 @ac 完整引用；不强制每个 AC 具有永久自动化测试。
 全局 index 为项目及模块导航，模块 index 为本模块 Feature/Flow/Rule 的摘要索引。Agent 按全局索引、模块索引、目标页面、关联知识逐级加载；不得默认全量加载。必要时全文检索补充。
 按业务语义拆分，不对 Wiki 套用代码 400 行限制。重复规则合并成权威页面，索引只放摘要。
 
