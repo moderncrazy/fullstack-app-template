@@ -2,13 +2,20 @@
 build_with_cache() (
     set -eu
     service=$1
+    # GitHub runners use upstream registries. Keep tags and all other instructions intact.
+    dockerfile=$(mktemp "$RUNNER_TEMP/$service.Dockerfile.XXXXXX")
+    trap 'rm -f "$dockerfile"' EXIT
+    sed -E \
+        -e 's@^(FROM[[:space:]]+)docker[.]m[.]daocloud[.]io/@\1docker.io/@' \
+        -e 's@^(FROM[[:space:]]+)ghcr[.]m[.]daocloud[.]io/@\1ghcr.io/@' \
+        "$service/Dockerfile" > "$dockerfile"
     cache=$CI_BUILD_CACHE_DIR/$service
     new=$cache.next
     # The enclosing CI path is verified against RUNNER_TEMP before invocation.
     rm -rf "$new"
     set -- docker buildx build --load --pull \
         --build-arg "SOURCE_COMMIT=$SOURCE_COMMIT" \
-        --file "$service/Dockerfile" --tag "$project-$service" \
+        --file "$dockerfile" --tag "$project-$service" \
         --cache-to "type=local,dest=$new,mode=max"
     if [ -f "$cache/index.json" ]; then
         set -- "$@" --cache-from "type=local,src=$cache"

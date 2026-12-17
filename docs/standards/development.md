@@ -12,6 +12,7 @@ compose.yaml
 docs/
   standards/
   requirements/
+  testing/  # 业务用例按需创建
   design/architecture/architecture.md
   design/api/openapi.yaml
   design/database/schema.sql
@@ -60,6 +61,7 @@ shared：无具体业务语义的纯工具、类型及通用 UI 能力；原则�
 按业务用例、计算规则、资源访问、页面区域、交互职责或测试行为拆分；禁止 part1/part2 式机械切割。拆分后保持公开契约并同步调用链。具体 AST 计数口径与实现范围见 DEV-12。
 
 ## DEV-05 开发与验证
+业务用例遵循[生成与归档规范](test-cases.md)。Spec 的 Impact Analysis 记录用例影响，Testing Decisions 记录开发测试策略。适用技术设计后、业务实现前完成 JSONL 维护及只读评审，按影响独立提交。Verification 记录用例维护与设计检查证据。
 Matt Pocock grilling → test-design → to-spec → 适用的 tdd 或其他验证 → test-review。先解决业务未决，确认规格、验收行为、测试决策和完整计划链路并独立提交；适用 TDD 时逐项从公开入口执行真实目标红灯、最小实现、绿灯。测试准入、层级、证据及临时验证遵循 [测试规范](testing.md)。
 每次任务按范围判断架构影响，适用时遵循 [架构设计规范](architecture.md)，基线后维护正式架构并在受影响实现前评审。涉及 Redis 数据设计或实现时遵循 [Redis 设计文档规范](redis.md)，按影响执行设计及实现评审。涉及 MQ 消息契约或实现时遵循 [MQ 设计文档规范](mq.md)，分析受影响生产消费方并执行适用设计及实现评审。中间件设计文档位于 docs/design/middleware/，按实际产品名称命名，目录及文档按需创建。
 Spec 至少记录问题、需求与 AC 引用（适用时）、变更范围、实现决策、计划链路、契约变化、测试决策及范围外事项。实现发现新的业务歧义时回到 grilling。

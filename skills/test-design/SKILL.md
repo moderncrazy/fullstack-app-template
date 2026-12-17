@@ -15,3 +15,5 @@ description: 在 Spec 前选择适用验证方式、复用已有测试并决定�
 6. 输出测试设计决策至当前 Task spec.md 的 Testing Decisions，明确验证依据、复用、层级、永久/临时保留理由、验证方式及范围之外。不创建独立测试计划或映射表。
 
 本 Skill 不实施业务或测试代码，不替代 to-spec、tdd、test-review。依 TEST-04 实际验证；不以覆盖率数字驱动新增测试。
+
+本职责限于开发层验证。[业务用例](../../docs/standards/test-cases.md)独立维护和评审，开发测试继续按 AC 关联。不得由开发测试结果推断业务用例执行状态。

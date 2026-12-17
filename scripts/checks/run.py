@@ -18,6 +18,8 @@ COMMANDS = {
     "engineering-static": ["backend/.venv/bin/python", "scripts/checks/engineering.py"],
     "toolchain": ["backend/.venv/bin/python", "scripts/checks/toolchain.py"],
     "dependency-lock": ["uv", "lock", "--check", "--offline"],
+    "test-cases": ["backend/.venv/bin/python", "scripts/checks/test_cases.py"],
+    "case-regression": ["backend/.venv/bin/python", "-m", "unittest", "discover", "-s", "tests/checks/test_cases"],
     "wiki": ["backend/.venv/bin/python", "scripts/checks/wiki.py"],
     "wiki-tests": ["backend/.venv/bin/python", "-m", "unittest", "discover", "-s", "tests/wiki", "-v"],
     "python-rules": [PYTHON, "scripts/checks/python_rules.py"],
@@ -76,7 +78,7 @@ def matches(snapshot: Path, paths: list[str]) -> bool:
 
 
 def prepare_dependencies(snapshot: Path, tasks: set[str]) -> None:
-    if tasks & {"api", "schema", "config-backend", "backend-tests", "python-types", "chains", "wiki", "wiki-tests", "api-tests", "engineering-static", "toolchain", "dependency-lock"}:
+    if tasks & {"case-regression", "test-cases", "api", "schema", "config-backend", "backend-tests", "python-types", "chains", "wiki", "wiki-tests", "api-tests", "engineering-static", "toolchain", "dependency-lock"}:
         target = snapshot / "backend/.venv"
         if target.exists() or target.is_symlink():
             raise RuntimeError("GIT002: dependency directories must not be committed: backend/.venv")
@@ -111,6 +113,7 @@ def snapshot_environment(paths: list[str]) -> dict[str, str]:
     environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     base = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT, capture_output=True, text=True)
     environment["WIKI_GIT_ROOT"] = str(ROOT)
+    environment["CASE_STAGED"] = "\n".join(paths)
     environment["WIKI_BASE"] = base.stdout.strip()
     environment["WIKI_CHANGED_SPECS"] = json.dumps([path for path in paths if path.endswith("/spec.md")])
     environment["WIKI_CHANGED_TASKS"] = json.dumps([path for path in paths if path.startswith("development/tasks/")])
@@ -183,9 +186,9 @@ if __name__ == "__main__":
             run({"wiki"}, ROOT)
         elif mode == "static-quality":
             reject_tracked_dotenv()
-            run(set(STATIC) - {"checker-tests", "wiki-tests", "api-tests", "architecture", "architecture-tests"}, ROOT)
+            run(set(STATIC) - {"case-regression", "checker-tests", "wiki-tests", "api-tests", "architecture", "architecture-tests"}, ROOT)
         elif mode == "checker-regression":
-            run({"checker-tests", "wiki-tests", "api-tests"}, ROOT)
+            run({"case-regression", "checker-tests", "wiki-tests", "api-tests"}, ROOT)
         elif mode == "test":
             run(set(TESTS), ROOT)
         elif mode == "test-check":

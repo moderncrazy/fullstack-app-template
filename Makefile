@@ -117,3 +117,9 @@ test-engineering-checkers:
 	backend/.venv/bin/python -m unittest discover -s tests/engineering -v
 	python3 scripts/checks/run.py checker-regression
 	python3 -m scripts.ci.frontend_groups checkers
+
+.PHONY: test-case-check test-case-coverage
+test-case-check:
+	backend/.venv/bin/python scripts/checks/test_cases.py
+test-case-coverage:
+	backend/.venv/bin/python scripts/test_cases/query.py coverage
