@@ -96,3 +96,25 @@ class DeploymentVariablesTests(unittest.TestCase):
         result, commands = self.deploy("test", "backend", branch="dev")
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(commands, [])
+
+    def test_template_initializes_isolated_service_values(self):
+        manifest = json.loads((ROOT / ".template.json").read_text(encoding="utf-8"))
+        self.assertIs(manifest["bootstrapDeploy"], True)
+        self.assertCountEqual(manifest["services"], ["frontend", "backend"])
+        self.assertCountEqual(manifest["environments"], ["dev", "test"])
+        values = manifest["helmValues"]
+        self.assertEqual(set(values), {"dev/frontend", "dev/backend", "test/frontend", "test/backend"})
+        for stage, app_env in (("dev", "development"), ("test", "test")):
+            for service, port, uid in (("frontend", 3000, 1000), ("backend", 8000, 10001)):
+                with self.subTest(stage=stage, service=service):
+                    raw = json.dumps(values[f"{stage}/{service}"])
+                    config = json.loads(raw.replace("${GITLAB_PROJECT_ID}", "42"))
+                    self.assertEqual(config["containerPort"], port)
+                    self.assertEqual(config["service"]["port"], port)
+                    self.assertEqual(config["securityContext"]["runAsUser"], uid)
+                    for probe, path in (("livenessProbe", "/health"), ("readinessProbe", "/ready")):
+                        self.assertEqual(config[probe]["httpGet"], {"path": path, "port": port})
+                    expected = {"APP_ENV": app_env}
+                    if service == "frontend":
+                        expected["BACKEND_URL"] = f"http://lf-42-{stage}-backend:8000"
+                    self.assertEqual(config["configMap"], {"enabled": True, "data": expected})

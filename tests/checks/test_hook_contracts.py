@@ -21,7 +21,7 @@ class ApplicationHooks(unittest.TestCase):
             shutil.copytree(ROOT / name, self.repo / name, ignore=ignore)
         for name in ("e2e", "wiki", "api"):
             shutil.copytree(ROOT / "tests" / name, self.repo / "tests" / name, ignore=ignore)
-        for name in ("README.md", "AGENTS.md", ".gitignore", ".dockerignore", ".gitlab-ci.yml", "compose.yaml", "Makefile", ".env.example"):
+        for name in ("README.md", "AGENTS.md", ".gitignore", ".dockerignore", ".gitlab-ci.yml", ".template.json", "compose.yaml", "Makefile", ".env.example"):
             shutil.copyfile(ROOT / name, self.repo / name)
         self.git("init", "-q")
         self.git("config", "user.name", "Scaffold Verification")

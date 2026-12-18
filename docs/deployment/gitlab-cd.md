@@ -30,6 +30,10 @@
 
 ## 配置项目 Helm Values
 
+通过 LoopForge 创建项目时，选择包含根目录 [`.template.json`](../../.template.json) 的模板分支。开发项目使用 `dev`。创建流程读取该提交的 `helmValues`，将 `${GITLAB_PROJECT_ID}` 替换为新仓库的数字 ID，按环境和服务写入下列四个文件变量。声明仅用于初始化新项目，已有项目的配置独立维护。
+
+`bootstrapDeploy` 表示模板支持首次部署。部署前仍须核对数据库 Secret、实例变量、目标分支的成功 push CI 及镜像。敏感配置不得写入模板声明。
+
 在项目 CI/CD Variables 中以 `LOOPFORGE_HELM_VALUES` 为键添加受保护的 File 变量。每一项的 Environment scope 精确匹配服务，例如 `dev/frontend`、`dev/backend`、`test/frontend`、`test/backend`。每项保存对应环境与服务的完整 Values。
 
 Values 字段、配置示例和 PVC 挂载方式见 [公共 Chart 仓库 templates/platform-helm-charts](http://10.10.11.66/templates/platform-helm-charts)。请按部署时指定的 `chart-version` 查阅对应版本的说明。
