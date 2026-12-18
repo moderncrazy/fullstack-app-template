@@ -80,11 +80,24 @@ quality:
     - make init
     - make db-sql-check
     - make --no-print-directory -s impact > impact-plan.json
-    - WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" CI_EVIDENCE_DIR=ci-evidence python3 -m scripts.ci.execute quality
+    - WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" CI_EVIDENCE_DIR=ci-evidence python3 -m scripts.ci.gitlab_checkers quality
   allow_failure: false
   artifacts:
     when: always
     paths: [impact-plan.json, ci-evidence/quality.json]
+    expire_in: 7 days
+
+checkers:
+  extends: .pipeline-check
+  parallel:
+    matrix:
+      - CHECKER_PART: [engineering, regression, hooks-1, hooks-2, hooks-3]
+  script:
+    - WIKI_BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-$CI_COMMIT_SHA}}" CI_EVIDENCE_DIR=ci-evidence python3 -m scripts.ci.gitlab_checkers "$CHECKER_PART"
+  allow_failure: false
+  artifacts:
+    when: always
+    paths: [ci-evidence/]
     expire_in: 7 days
 
 application:
