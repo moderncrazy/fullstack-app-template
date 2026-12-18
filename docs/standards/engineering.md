@@ -106,7 +106,7 @@ Make/scripts/tests 为平台无关权威；GitHub Actions/GitLab CI 管触发、
 
 ### GitLab 模板镜像流水线
 
-GitLab 的 MR 和手动 CI 依次运行 checks、所选镜像构建和 verify。dev、test、uat、main 的 push 流水线按影响范围构建和 verify。quality（含 SQL 静态语法和 DDL/DAO 规范）、application、security 并行执行。前后端镜像分别构建、扫描、缓存及发布。阶段分支 push 和受保护阶段分支显式启动的发布流水线在镜像扫描通过后用完整 Git 提交 SHA 推送 Harbor，记录镜像 Digest。GitLab 的独立手动 CD 消费既有发布制品，按环境及服务使用独立 Helm Release，详见 [GitLab 镜像构建与 Helm 部署](../deployment/gitlab-cd.md)。GitHub Actions、完整工程验收及阶段晋级仍遵循上述规则。
+GitLab 的 MR 和手动 CI 依次运行 checks、所选镜像构建和 verify。dev、test、uat、main 的 push 流水线按影响范围构建和 verify。quality（含 SQL 静态语法和 DDL/DAO 规范）、application、security 和 checkers 并行执行。checkers 沿用影响计划，分为工程回归、其他检查器回归和三组 Git Hook 契约测试。各组独立记录执行或跳过证据，任一失败阻断后续阶段。前后端镜像分别构建、扫描、缓存及发布。阶段分支 push 和受保护阶段分支显式启动的发布流水线在镜像扫描通过后用完整 Git 提交 SHA 推送 Harbor，记录镜像 Digest。GitLab 的独立手动 CD 消费既有发布制品，按环境及服务使用独立 Helm Release，详见 [GitLab 镜像构建与 Helm 部署](../deployment/gitlab-cd.md)。GitHub Actions、完整工程验收及阶段晋级仍遵循上述规则。
 
 ## ENG-15 效率
 
