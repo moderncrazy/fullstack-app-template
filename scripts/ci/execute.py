@@ -59,10 +59,12 @@ def execute_suite(suite, entry, environment):
             "elapsed_seconds": round(time.monotonic() - started, 3)}
 
 
-def execute_group(plan, entries, group):
+def execute_group(plan, entries, group, suites=None):
+    if suites is None:
+        suites = GROUPS[group]
     evidence = {}
     environment = execution_environment(plan)
-    for suite in GROUPS[group]:
+    for suite in suites:
         status = expected_execution(plan, suite)
         if status == "skipped":
             evidence[suite] = {"status": status, "reasons": plan["suites"][suite]["reasons"]}
@@ -77,8 +79,10 @@ def execute_group(plan, entries, group):
     return {"group": group, "head": plan["head"], "plan_sha256": fingerprint(plan), "suites": evidence}
 
 
-def group_succeeded(report, group):
-    if set(report["suites"]) != set(GROUPS[group]):
+def group_succeeded(report, group, suites=None):
+    if suites is None:
+        suites = GROUPS[group]
+    if set(report["suites"]) != set(suites):
         return False
     return all(item.get("exit_code", 0) == 0 for item in report["suites"].values())
 
