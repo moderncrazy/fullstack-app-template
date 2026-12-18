@@ -1,0 +1,67 @@
+{
+  "services": [
+    "frontend",
+    "backend"
+  ],
+  "environments": [
+    "dev",
+    "test"
+  ],
+  "bootstrapDeploy": true,
+  "helmValues": {
+    "dev/frontend": {
+      "containerPort": 3000,
+      "service": { "port": 3000 },
+      "livenessProbe": { "httpGet": { "path": "/health", "port": 3000 } },
+      "readinessProbe": { "httpGet": { "path": "/ready", "port": 3000 } },
+      "securityContext": { "runAsUser": 1000, "runAsGroup": 1000 },
+      "configMap": {
+        "enabled": true,
+        "data": {
+          "APP_ENV": "development",
+          "BACKEND_URL": "http://lf-${GITLAB_PROJECT_ID}-dev-backend:8000"
+        }
+      }
+    },
+    "dev/backend": {
+      "containerPort": 8000,
+      "service": { "port": 8000 },
+      "livenessProbe": { "httpGet": { "path": "/health", "port": 8000 } },
+      "readinessProbe": { "httpGet": { "path": "/ready", "port": 8000 } },
+      "securityContext": { "runAsUser": 10001, "runAsGroup": 10001 },
+      "configMap": {
+        "enabled": true,
+        "data": {
+          "APP_ENV": "development"
+        }
+      }
+    },
+    "test/frontend": {
+      "containerPort": 3000,
+      "service": { "port": 3000 },
+      "livenessProbe": { "httpGet": { "path": "/health", "port": 3000 } },
+      "readinessProbe": { "httpGet": { "path": "/ready", "port": 3000 } },
+      "securityContext": { "runAsUser": 1000, "runAsGroup": 1000 },
+      "configMap": {
+        "enabled": true,
+        "data": {
+          "APP_ENV": "test",
+          "BACKEND_URL": "http://lf-${GITLAB_PROJECT_ID}-test-backend:8000"
+        }
+      }
+    },
+    "test/backend": {
+      "containerPort": 8000,
+      "service": { "port": 8000 },
+      "livenessProbe": { "httpGet": { "path": "/health", "port": 8000 } },
+      "readinessProbe": { "httpGet": { "path": "/ready", "port": 8000 } },
+      "securityContext": { "runAsUser": 10001, "runAsGroup": 10001 },
+      "configMap": {
+        "enabled": true,
+        "data": {
+          "APP_ENV": "test"
+        }
+      }
+    }
+  }
+}
