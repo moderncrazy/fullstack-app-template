@@ -38,7 +38,19 @@ Values 字段、配置示例和 PVC 挂载方式见 [公共 Chart 仓库 templat
 
 公共 common-service Chart 需支持 image.repository、image.digest，渲染镜像为 repository@sha256:...，并接受应用 Values 中的 containerPort、service.port、livenessProbe 和 readinessProbe。CI 固定使用选定的 Chart 版本。部署先渲染并检查所选镜像，随后以同一份 Chart 包执行 Helm。集群需能从 Harbor 拉取应用镜像，私有项目通过 Chart 引用目标 namespace 中已有的 imagePullSecret。
 
-完整 Values 包含容器和 Service 端口、探针、运行用户及资源等部署参数。运行配置保存在目标 Kubernetes 命名空间的 ConfigMap，密钥保存在 Secret。Values 使用 envFrom 或 env.valueFrom 引用这些资源。镜像仓库和 Digest 由流水线根据项目身份和发布输入设置。
+完整 Values 包含容器和 Service 端口、探针、运行用户及资源等部署参数。在对应服务的 Values 中设置 `configMap.enabled: true`，将非敏感环境变量以字符串写入 `configMap.data`。Helm 创建或更新 `<Release 名>-config`，通过 envFrom 注入 Pod，配置变化触发滚动更新。默认关闭时保留外部 envFrom 用法。迁移时移除旧的同名引用，先核对同名资源的归属。关闭功能或卸载 Release 会删除 Helm 管理的 ConfigMap。
+
+前端和后端分 Pod 部署。前端 `BACKEND_URL` 使用同一命名空间的后端 Service。下例为 dev 前端的局部配置，请将 123 替换为实际 GitLab 项目 ID。test 环境使用 `APP_ENV: "test"` 及对应 test Service。
+
+```yaml
+configMap:
+  enabled: true
+  data:
+    APP_ENV: "development"
+    BACKEND_URL: "http://lf-123-dev-backend:8000"
+```
+
+后端同样按环境设置 APP_ENV。数据库连接串等敏感配置通过 `env[].valueFrom.secretKeyRef` 引用已有 Secret，部署前核对资源申请回执中的名称和键。镜像仓库和 Digest 由流水线根据项目身份和发布输入设置。
 
 默认不创建或挂载 PVC。仅当服务需要持久化时，才在对应环境和服务的 Helm Values 中配置 `persistence`。启用自动创建后，Chart 在目标命名空间为每个 Release 创建并挂载独立卷。部署前确认存储类可用且部署身份有读取、创建和更新 PVC 的权限。部署后检查 PVC 已绑定、挂载路径正确且应用用户可写。回退时保留原卷并确认目标版本支持相同挂载。
 
@@ -46,7 +58,7 @@ Values 字段、配置示例和 PVC 挂载方式见 [公共 Chart 仓库 templat
 
 1. 确认 [发布授权和制品](release.md)，记录经过验收的镜像 Digest。
 2. 在「新建流水线」选择目标保护分支。dev、test、uat 分别对应同名环境，main 对应 production。
-3. 填写 pipeline-type=cd、deploy-environment 和 deploy-target。`chart-version` 默认使用 `common-service` 的 `1.2.0`，可显式指定与当前 Values 兼容的版本。按选择填写 frontend-digest、backend-digest，选择 all 时两项都填。执行 API 创建流水线时使用同样参数。
+3. 填写 pipeline-type=cd、deploy-environment 和 deploy-target。`chart-version` 默认使用 `common-service` 的 `1.3.0`，可显式指定与当前 Values 兼容的版本。按选择填写 frontend-digest、backend-digest，选择 all 时两项都填。执行 API 创建流水线时使用同样参数。
 4. 流水线只执行选中的 Helm 部署任务。检查 GitLab 环境中的记录，以及工作负载就绪、实际镜像、版本和业务验收。
 
 每个服务使用独立的 Helm Release（lf-<项目 ID>-<环境>-<服务>），GitLab 会串行执行同一环境和服务的部署。两端一起部署时各自的结果独立记录。经批准后，可再次手动触发 CD，指定受影响服务的上一已验证镜像 Digest 和兼容 Chart 版本执行回退。
