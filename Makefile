@@ -40,6 +40,17 @@ secret-check:
 	sh scripts/security/secrets.sh
 dependency-audit:
 	python3 scripts/security/audit.py dependencies
+# Local checks only. CI additionally runs dependency audits and isolated integration.
+.PHONY: quality-gate
+quality-gate: deps
+	$(MAKE) impact
+	$(MAKE) db-sql-check
+	python3 -m scripts.ci.execute quality
+	python3 -m scripts.ci.execute application
+	$(MAKE) secret-check
+	$(MAKE) test-check
+	$(MAKE) test
+
 impact:
 	python3 -m scripts.ci.plan
 ci:
