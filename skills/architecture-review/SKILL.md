@@ -5,6 +5,8 @@ description: 项目级架构设计、实现和全量评审；只读并输出问�
 
 # Architecture Review
 
+按 [DEV-05](../../docs/standards/development.md) 独立只读评审，证据和未验证范围交当前任务维护方汇总至 Verification，不代写任务文档。
+
 读取 [架构规范](../../docs/standards/architecture.md)、[架构入口](../../docs/design/architecture/architecture.md)、当前 Task Spec、相关 Wiki/契约、实际差异及验证证据。
 
 | 模式 | 范围 |
