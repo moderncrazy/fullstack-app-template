@@ -5,6 +5,8 @@ description: 维护已确认 Wiki 知识及索引；新增、修改、拆分、�
 
 # Wiki Update
 
+涉及界面时遵循 [UI 设计规范](../../docs/standards/ui-design.md)。只维护已确认的交互与有效关联。正式交付后按授权更新 Wiki 首页的设计索引链接，设计版本留在设计目录。不要写入未决方案。
+
 遵循 [需求规范](../../docs/standards/requirements.md) REQ-05、REQ-07–REQ-10。
 
 1. 调用 wiki-search，判断业务语义是否变化；纯 Bug 实现修复、重构或技术调整不反向修改需求。

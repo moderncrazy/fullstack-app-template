@@ -13,6 +13,7 @@ docs/
   standards/
   requirements/
   testing/  # 业务用例按需创建
+  design/ui/  # 有正式 UI 基线时维护
   design/architecture/architecture.md
   design/api/openapi.yaml
   design/database/schema.sql

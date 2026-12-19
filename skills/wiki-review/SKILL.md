@@ -5,6 +5,8 @@ description: 只读审查 Wiki 质量、业务一致性及影响分析；增量�
 
 # Wiki Review
 
+涉及界面时遵循 [UI 设计规范](../../docs/standards/ui-design.md)。核对业务交互、验收项与页面范围，检查设计关联可读且无悬空链接。首次设计不要求已有正式稿。
+
 按照 [需求规范](../../docs/standards/requirements.md) REQ-11、REQ-14、REQ-15 执行。
 
 - Incremental：审查本次变更、关联知识及受影响的契约/实现/测试。
