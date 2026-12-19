@@ -5,6 +5,8 @@ description: 只读评审 MQ 设计文档、生产消费契约与实际实现一
 
 # MQ Review
 
+按 [DEV-05](../../docs/standards/development.md) 独立只读评审，证据和未验证范围交当前任务维护方汇总至 Verification，不代写任务文档。
+
 读取 [MQ 设计文档规范](../../docs/standards/mq.md)、[项目架构](../../docs/design/architecture/architecture.md)、对应产品设计文档、相关需求、Task Spec、实际差异及验证证据。
 
 | 模式 | 范围 |

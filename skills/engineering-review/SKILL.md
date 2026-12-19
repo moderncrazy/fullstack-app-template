@@ -5,6 +5,8 @@ description: 只读增量审查工程机制、实际门禁、资源隔离及验�
 
 # Engineering Review
 
+按 [DEV-05](../../docs/standards/development.md) 独立只读评审，证据和未验证范围交当前任务维护方汇总至 Verification，不代写任务文档。
+
 读取 [工程化规范](../../docs/standards/engineering.md)、当前 Task Spec、实际差异、适用专项规范、CI 计划与真实运行结果。默认仅审查当前任务及受影响能力；全量由负责人明确发起。
 
 系统级架构及资源需求由 [architecture-review](../architecture-review/SKILL.md) 评审；本 Skill 复用其适用证据。

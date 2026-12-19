@@ -2,6 +2,8 @@
 
 先确认任务、授权、当前分支和工作区，保护已有改动。按范围阅读目录下的 AGENTS.md 和[开发规范](docs/standards/development.md)。只读检索不要求初始化依赖。每次只加载当前步骤需要的材料。
 
+独立交付按 [DEV-05](docs/standards/development.md) 建立阶段任务，使用[通用任务模板](docs/templates/wiki/README.md)。先核对已有任务及文件分工，复用同一任务的基线。只读咨询和评审无需另建任务。
+
 ## 选择入口
 
 - 咨询、排障和只读评审：核对版本和实际证据，按需使用 [troubleshooting](skills/troubleshooting/SKILL.md) 或适用专项 review。只读审查不修改被审对象，缺少证据要明确说明。
