@@ -18,6 +18,8 @@
 
 ## Implementation Decisions
 
+<!-- 涉及 UI 时固定迭代父项、确认范围、文件链接与 ID、页面和画板 ID、命名版本、修订和快照、来源库与组件 ID、对应 AC。 -->
+
 <!-- 按实际任务填写；历史业务验收使用知识 ID 与 AC 引用。 -->
 
 ## Planned Call Chain
