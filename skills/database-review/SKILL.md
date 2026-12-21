@@ -5,6 +5,8 @@ description: 只读审查数据库设计、实现和验收证据，默认增量�
 
 # Database Review
 
+按 [DEV-05](../../docs/standards/development.md) 独立只读评审，证据和未验证范围交当前任务维护方汇总至 Verification，不代写任务文档。
+
 依据 [数据库规范](../../docs/standards/database.md)、相关 Wiki、AC（适用时）、Spec 及权威 schema.sql。
 
 | 阶段 | 核对范围 |

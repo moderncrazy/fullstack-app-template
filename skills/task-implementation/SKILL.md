@@ -5,6 +5,8 @@ description: 实施功能、修复缺陷或调整工程机制时，按实际影�
 
 # 任务实施
 
+涉及界面时遵循 [UI 设计规范](../../docs/standards/ui-design.md)。在 Spec 中固定本次确认的设计版本和组件来源，核实与父项一致再实施。不得以旧正式稿替代有变更的迭代稿。
+
 ## 1. 核实范围
 
 按 [git-workflow](../git-workflow/SKILL.md) 核对 dev 基线、任务分支、独立工作区和权限，执行 `make init` 安装锁定依赖及原生 hooks。保留用户改动。先核对交接的提交、设计路径、验收条件和既有成果，只扩大检索到受影响的调用链及契约。返工沿用有效基线，版本或范围变化时重新核对受影响的证据。
@@ -13,13 +15,15 @@ description: 实施功能、修复缺陷或调整工程机制时，按实际影�
 
 ## 2. 提交实施基线
 
+每个独立实施任务单独建 Spec 与 Verification，返工沿用本任务目录。引用已交接的需求、界面、技术设计、业务用例及对应提交和评审证据。下列步骤先核对影响，已确认且内容、范围、版本相符时直接复用。缺失或冲突时暂停受影响部分，交对应设计任务修订并复审，核对新基线后继续。独立修复、工程维护无上游阶段时在本任务内完成适用步骤。
+
 - 按 [test-case-search](../test-case-search/SKILL.md) 分析[业务用例](../../docs/standards/test-cases.md)影响。评估架构影响，可能受影响时使用 [architecture-design](../architecture-design/SKILL.md)。新增中间件、变更选型或资源需求先做架构分析。工程机制变化使用 [engineering-design](../engineering-design/SKILL.md)。
 - Redis 数据或 MQ 契约变化时分别用 [redis-design](../redis-design/SKILL.md)、[mq-design](../mq-design/SKILL.md) 明确设计和影响方。将以上适用结论写入 Impact Analysis。
 - 按 [test-design](../test-design/SKILL.md) 选择验证方法、复用范围及永久测试准入。用 to-spec 或直接按 [Spec 模板](../../docs/templates/wiki/spec.md) 写入 `development/tasks/<日期>-<任务名>/spec.md`。记录需求和验收引用、范围、决策、计划调用链、契约变化、验证与范围外事项。先独立提交适用 Wiki 与 Spec，再改契约、设计和实现。
 
 ## 3. 按依赖完成前置设计与只读审查
 
-仅处理受影响项。更新对应权威设计并在相关实现前完成 Design 评审，按项目要求保持审查独立性。已有同版本证据可复核复用。
+仅处理受影响项。已有上游设计时核验下表交付物。由本任务承担设计时更新对应权威设计并在相关实现前完成 Design 评审，按项目要求保持审查独立性。已有同版本证据可复核复用。
 
 | 影响 | 设计与审查 |
 |---|---|
@@ -28,7 +32,7 @@ description: 实施功能、修复缺陷或调整工程机制时，按实际影�
 | 数据库结构或 Seed | [database-design](../database-design/SKILL.md) 维护目标结构及任务 SQL，执行 [database-review](../database-review/SKILL.md) |
 | Redis 或 MQ | 基线后维护 docs/design/middleware 下对应文档，分别执行 [redis-review](../redis-review/SKILL.md)、[mq-review](../mq-review/SKILL.md) |
 
-仅修改 DAO、Repository 或事务时执行数据库实现审查，不要求结构设计或增量 SQL。业务用例受影响时，技术设计后按 [test-case-update](../test-case-update/SKILL.md) 增量维护。复用和变更均经 [test-case-review](../test-case-review/SKILL.md) 只读复核，整改后在业务实现前独立提交适用 JSONL。
+仅修改 DAO、Repository 或事务时执行数据库实现审查，不要求结构设计或增量 SQL。已交接的业务用例按 ID 与 AC 核对，不重复生成或提交。确需调整时交原用例维护方复核。独立任务自行维护业务用例时，技术设计后按 [test-case-update](../test-case-update/SKILL.md) 增量维护。该路径的复用和变更均经 [test-case-review](../test-case-review/SKILL.md) 只读复核，整改后在业务实现前独立提交适用 JSONL。
 
 ## 4. 实施与验证
 
