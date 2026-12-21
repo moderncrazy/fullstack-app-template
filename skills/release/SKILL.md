@@ -5,6 +5,8 @@ description: 按授权执行独立应用版本、制品、阶段发布和回退�
 
 # Release
 
+涉及界面时遵循 [UI 设计规范](../../docs/standards/ui-design.md)。交接实际构建、设计一致性与业务验收证据，标明剩余偏差。发布操作不自动授权设计文件晋升。
+
 依据 [发布与回退 SOP](../../docs/deployment/release.md)、[工程化规范](../../docs/standards/engineering.md)、[Git 工作流](../../docs/deployment/git-workflow.md)、当前 Spec 与 Verification。
 
 1. 核对批准范围、目标阶段、目标环境、负责人、兼容性、前后端独立版本和部署顺序。版本及 Tag 由用户决定，不因合并自动升版。
