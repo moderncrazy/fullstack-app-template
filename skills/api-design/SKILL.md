@@ -5,6 +5,8 @@ description: 在已确认 Spec 后设计或维护 HTTP 权威契约；只编辑 
 
 # API Design
 
+专项协作复用当前技术设计 Spec，契约影响与变更建议交统一维护方。按依赖串行维护同一 OpenAPI 文件。
+
 读取 [接口规范](../../docs/standards/api.md) 与相关 Wiki、Spec。只在 API 契约新增、修改、迁移或废弃时执行。
 
 1. 检索现有 operationId、接口与业务引用，判断是否已有适用契约。
