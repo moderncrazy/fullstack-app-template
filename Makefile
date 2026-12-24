@@ -100,6 +100,9 @@ verify-integration:
 	COMPOSE="$(COMPOSE)" sh tests/e2e/verify.sh
 up:
 	COMPOSE="$(COMPOSE)" sh scripts/setup/up.sh
+.PHONY: health-check
+health-check:
+	python3 scripts/setup/health_check.py $(COMPOSE)
 down:
 	$(COMPOSE) down
 restart:
