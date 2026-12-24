@@ -74,9 +74,9 @@ SIGTERM/SIGINT 停接新请求、等待在途请求、停止后台任务、关�
 
 ## ENG-12 Git
 
-长期分支 dev/test/uat/main，分别开发集成/提测/用户验收/正式基线。流程禁止长期分支直推/Force Push/删除，平台保护配置由使用方治理，不作为项目模板验收条件；PR/MR 合并前及后执行对应阶段 CI（ENG-14/15）；人工审批人数按项目治理。默认任务分支基于最新 dev，任务分支 → dev → test → uat → main，每步 PR、默认整体晋级；特殊选择性发布从目标阶段创建 release 分支并选择提交，经明确批准及 PR，保留差异回流，非默认 Feature Flag。生产紧急 hotfix 可从 main 创建独立任务，经专项授权 PR 并同步回其余阶段，禁止日常直接改高阶段分支。阶段晋级 Merge Commit，保留共同历史；任务默认 Merge Commit，保留证据。任务分支 type/kebab-case（feat/fix/refactor/docs/chore/hotfix/release 等），Conventional Commits 沿用 GIT001。
+长期分支 dev/test/uat/main，分别开发集成/提测/用户验收/正式基线。流程禁止长期分支直推/Force Push/删除，平台保护配置由使用方治理，不作为项目模板验收条件；PR/MR 合并前及后执行对应阶段 CI（ENG-14/15）；人工审批人数按项目治理。完整迭代按[迭代规范](iteration.md)统一交付。独立任务分支基于最新 dev，任务分支 → dev → test → uat → main，每步 PR、默认整体晋级；特殊选择性发布从目标阶段创建 release 分支并选择提交，经明确批准及 PR，保留差异回流，非默认 Feature Flag。生产紧急 hotfix 可从 main 创建独立任务，经专项授权 PR 并同步回其余阶段，禁止日常直接改高阶段分支。阶段晋级 Merge Commit，保留共同历史；任务默认 Merge Commit，保留证据。任务分支 type/kebab-case（feat/fix/refactor/docs/chore/hotfix/release 等），Conventional Commits 沿用 GIT001。
 
-一个独立 Task/任务分支/PR；大型任务按可验收边界拆分。Spec/Wiki 基线独立提交，按实际逻辑提交实现/验证，最终 Verification；不强制每阶段 TDD commit。Draft PR 可阶段失败，不得合并未验收实现。PR 包含目标、Spec、范围、兼容性、Review、实际 CI、Verification、部署注意事项。合并后安全清理任务分支/Worktree。
+独立任务一项一分支一 PR，完整迭代的子项一项一分支、整轮一次 PR；大型任务按可验收边界拆分。Spec/Wiki 基线独立提交，按实际逻辑提交实现/验证，最终 Verification；不强制每阶段 TDD commit。Draft PR 可阶段失败，不得合并未验收实现。PR 包含目标、Spec、范围、兼容性、Review、实际 CI、Verification、部署注意事项。合并后安全清理任务分支/Worktree。
 
 开发使用 Git Worktree 独立任务目录，建议仓库旁 <repo>-worktrees/<task>；共享 Git 对象及 npm/uv 下载缓存，独立 .env、.venv、node_modules、Compose Project、宿主机端口、pgdata、日志、构建/测试产物。不得默认共享可变资源。Hooks 暂存快照须支持 worktree 的 .git 文件形态；初始化及清理保护用户未提交修改。禁止擅自 force/reset --hard/clean -fd/重写共享历史/删除未合并分支/跳过门禁/覆盖用户工作。Agent 在已授权任务范围维护分支及 PR；阶段晋级和部署分别授权，不以 CI 替代验收。实际平台分支保护属于使用方仓库管理，不检查其启用状态或权限作为项目验收条件；项目内 Git/CI 方向和门禁照常验证。保留 pre-commit、commit-msg，pre-push 停用。
 
