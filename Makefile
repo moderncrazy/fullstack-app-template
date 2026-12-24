@@ -41,8 +41,11 @@ secret-check:
 dependency-audit:
 	python3 scripts/security/audit.py dependencies
 # Local checks only. CI additionally runs dependency audits and isolated integration.
-.PHONY: quality-gate
+.PHONY: quality-gate test-cli
+# Keep both pre-merge and post-merge checks aligned with backend/uv.lock.
+quality-gate: export UV_DEFAULT_INDEX := https://pypi.org/simple
 quality-gate: deps
+	$(MAKE) test-cli
 	$(MAKE) impact
 	$(MAKE) db-sql-check
 	python3 -m scripts.ci.execute quality
@@ -50,6 +53,11 @@ quality-gate: deps
 	$(MAKE) secret-check
 	$(MAKE) test-check
 	$(MAKE) test
+
+test-cli:
+	@if test -d tests/cli; then \
+	  python3 -c 'import sys, unittest; suite = unittest.defaultTestLoader.discover("tests/cli"); suite.countTestCases() or sys.exit("tests/cli contains no tests"); sys.exit(not unittest.TextTestRunner().run(suite).wasSuccessful())'; \
+	fi
 
 impact:
 	python3 -m scripts.ci.plan
@@ -100,6 +108,9 @@ verify-integration:
 	COMPOSE="$(COMPOSE)" sh tests/e2e/verify.sh
 up:
 	COMPOSE="$(COMPOSE)" sh scripts/setup/up.sh
+.PHONY: health-check
+health-check:
+	python3 scripts/setup/health_check.py $(COMPOSE)
 down:
 	$(COMPOSE) down
 restart:
