@@ -2,13 +2,13 @@
 
 遵循 [工程化规范](../standards/engineering.md) ENG-12/14/16/17。任务开发与实际发布授权分离；CI 通过不等于业务验收通过。
 
-迭代任务按[风险与放行规则](../standards/iteration.md)复核实际差异、授权范围及合并后的 dev 流水线。
+完整迭代按[风险与放行规则](../standards/iteration.md)从需求阶段沿用同一迭代分支。子项仅合入迭代分支。开发完成后汇总候选提交和验证结果，只有人工对实际候选明确确认并满足 MR 及 CI 门禁后才能合入 dev。以下从 dev 创建任务分支的示例适用于独立任务。
 
 ## 长期分支与晋级
 
 | 目标分支 | 默认来源 | 合并条件 |
 |---|---|---|
-| dev | 基于 dev 的独立任务分支 | Spec、适用 Review、Verification、最新适用阶段 PR CI |
+| dev | 迭代分支或基于 dev 的独立任务分支 | Spec、适用 Review、Verification、最新适用阶段 PR CI |
 | test | dev | 提测范围、兼容性及授权、最新 PR CI |
 | uat | test | 实际测试验收、授权、最新 PR CI |
 | main | uat | UAT 验收、正式发布授权、最新 PR CI |

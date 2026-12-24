@@ -15,6 +15,8 @@ description: 实施功能、修复缺陷或调整工程机制时，按实际影�
 
 ## 2. 提交实施基线
 
+迭代子项遵循[迭代开发及变更规约](../../docs/standards/iteration.md)。复用已确认设计，禁止自行变更设计、执行 DDL、提交单项 MR 或触发远端 CI。真实启动应用并按用例分配自测。技术异议、风险复核、独立测试、集成及设计变更以该规约为准。
+
 迭代子任务开始前核对[交接与放行条件](../../docs/standards/iteration.md)，验证前置交付及授权。每个独立实施任务单独建 Spec 与 Verification，返工沿用本任务目录。引用已交接的需求、界面、技术设计、业务用例及对应提交和评审证据。下列步骤先核对影响，已确认且内容、范围、版本相符时直接复用。缺失或冲突时暂停受影响部分，交对应设计任务修订并复审，核对新基线后继续。独立修复、工程维护无上游阶段时在本任务内完成适用步骤。
 
 - 按 [test-case-search](../test-case-search/SKILL.md) 分析[业务用例](../../docs/standards/test-cases.md)影响。评估架构影响，可能受影响时使用 [architecture-design](../architecture-design/SKILL.md)。新增中间件、变更选型或资源需求先做架构分析。工程机制变化使用 [engineering-design](../engineering-design/SKILL.md)。
