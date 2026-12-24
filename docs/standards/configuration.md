@@ -41,3 +41,7 @@ dev、test、uat、production 按实际部署环境维护独立运行值、数�
 构建与部署解耦（Build Once, Deploy Anywhere）：相同应用构建输入生成同一候选产物，环境差异运行时注入，前端只通过公开白名单暴露必要字段，服务端私有配置与凭据不进入构建产物。环境变量或 env_file 变化应重新创建受影响的容器；仅重启容器不能保证读取更新后的编排配置。修改随镜像交付的固定 YAML 策略需要重新构建并验收。其他环境或替代配置文件按实际需求，不新增默认配置中心。相关运行与权限约束见 [工程化规范](engineering.md)，配置测试的准入与复用见 [测试规范](testing.md)。
 
 应用具体环境变量只以 [后端 YAML](../../backend/config/application.yaml) 和 [前端 YAML](../../frontend/config/application.yaml) 为准。
+
+## PostgreSQL 系统连接
+
+默认后端 database.url 声明可接收系统注入的单个版本化连接，例如 POSTGRES_16_URL 或 POSTGRES_18_VECTOR_URL。显式系统 DATABASE_URL 和临时路径覆盖优先。多个版本同时注入时须显式指定主库，或仅绑定所需实例。空值阻断启动。应用 .env 仍遵循 YAML 声明。
