@@ -119,21 +119,3 @@ def test_validation_fixtures_are_only_for_required_declarations() -> None:
         validation_environment(data, {"REQUIRED": "test-value", "OPTIONAL": "2"})
     with pytest.raises(ConfigurationError):
         validation_environment(data, {"REQUIRED": ""})
-
-
-@pytest.mark.parametrize("name", ["POSTGRES_16_URL", "POSTGRES_18_VECTOR_URL", "POSTGRES_18_GIS_URL"])
-def test_versioned_database_url(name, tmp_path) -> None:
-    dotenv = tmp_path / ".env"
-    dotenv.write_text("DATABASE_URL=postgresql://localhost:5432/local\n")
-    url = TEST_ENV["DATABASE_URL"]
-    assert Settings.load(environ={name: url}, dotenv_path=dotenv).database.url.get_secret_value() == url
-    with pytest.raises(ConfigurationError):
-        Settings.load(environ={name: ""}, dotenv_path=dotenv)
-
-
-def test_ambiguous_database_requires_explicit_selection() -> None:
-    env = {"POSTGRES_15_URL": "marker", "POSTGRES_16_URL": "other"}
-    with pytest.raises(ConfigurationError, match="multiple PostgreSQL") as exc:
-        Settings.load(environ=env)
-    assert "marker" not in str(exc.value)
-    assert Settings.load(environ={**env, **TEST_ENV}).database.url.get_secret_value() == TEST_ENV["DATABASE_URL"]

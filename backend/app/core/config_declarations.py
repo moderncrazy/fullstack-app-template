@@ -116,17 +116,6 @@ def check_environment_keys(data: dict[str, object], local: Mapping[str, str], sy
             raise ConfigurationError(f"unknown temporary configuration path: {key}")
 
 
-def database_environment(system: Mapping[str, str]) -> Mapping[str, str]:
-    if "DATABASE_URL" in system or "CFG__DATABASE__URL" in system:
-        return system
-    keys = [key for key in system if re.fullmatch(r"POSTGRES_[1-9][0-9]*(?:_[A-Z][A-Z0-9]*)?_URL", key)]
-    if len(keys) > 1:
-        raise ConfigurationError("multiple PostgreSQL connections; explicitly select DATABASE_URL")
-    if keys:
-        return {**system, "DATABASE_URL": system[keys[0]]}
-    return system
-
-
 def resolved_value(original: object, path: tuple[str, ...], local: Mapping[str, str], system: Mapping[str, str]) -> object:
     item = declaration(original)
     default = original
@@ -136,8 +125,6 @@ def resolved_value(original: object, path: tuple[str, ...], local: Mapping[str, 
         required = item.default_text is None
     raw = None
     alias = temporary_name(path)
-    if item is not None and item.name == "DATABASE_URL" and path == ("database", "url"):
-        system = database_environment(system)
     for source in (local, system):
         if item is not None and item.name in source:
             raw = source[item.name]
