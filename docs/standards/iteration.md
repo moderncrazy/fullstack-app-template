@@ -20,6 +20,26 @@
 
 合并最新迭代提交后，若基线或代码树变化，重新执行工程门禁、受影响场景和增量评审。核实候选版本后仅集成到迭代分支。按[Git 工作流](../deployment/git-workflow.md)统一提交 MR，合入 dev 须取得针对实际候选的人工确认。独立修复保留原有分支和 CI 要求。
 
+## 单仓迭代清单
+
+采用清单交接时，在迭代分支维护 development/iteration.json，运行时核对远端提交。模板不预置具体项目的任务或回执。
+
+| 字段 | 约束 |
+|---|---|
+| iteration、design | 目标 iteration/ 分支、可从提交读取的规格版本与路径 |
+| scope、environment、database、resources、changes | 无资源命令行工程使用 isolated-cli、dev、null、空数组、空数组。changes 仅供迁移，设计修订记入规格与验证记录 |
+| technicalReview、testReview | 绑定相同范围的独立技术与测试评审依据 |
+| tasks | 以稳定任务键为索引，每项有唯一 issueId、独占 records 目录、design 版本、risk、dependsOn 与非空 required |
+| required、frozen | 有效任务必测标识的并集、当前冻结的有效任务键集合 |
+
+records 使用 development/tasks/ 下的独立目录，包含 spec.md 与 verification.md。风险字段使用 Low、Medium、High。首批只依赖 DEV-000，后续只引用有效前置键，禁止成环。协调项仅控制派发，不写入开发依赖图。
+
+设计变更时先标记受影响项及下游并停止派发。核实暂停后再读取最新远端迭代提交。保留已集成成果，取消所有受影响且未集成的任务，含未启动项。若提交与回执矛盾，暂停判定。设计经独立评审和人工确认后，用全新键和任务标识重拆并双评。一次提交替换有效项、必测集、依赖与本次冻结，保留无关冻结。回读通过后才放行，旧键不恢复。
+
+交付记录须区分实施基线、最终任务提交、集成候选和发布后远端提交。所有记录提交完成后再读取任务提交。核实候选包含任务与最新迭代提交、远端包含候选。只在基线不变且候选树与已评审树一致时复用验证。缺少回执或存在未结变更时停止交付。
+
 ## 本地验证
 
 执行 make init 准备依赖，make up 启动隔离环境。make health-check 只读检查 Compose 的 db、backend、frontend 健康状态，缺少服务、尚未就绪或查询失败均返回非零。执行 make quality-gate 并完成适用场景自测，记录结果后用 make down 停止本次环境。健康检查不能替代业务测试。
+
+无资源命令行工程可单独执行 make test-cli。将标准库 unittest 放在 tests/cli/test_*.py，并在任务中逐一列出必测用例。已有目录却未发现用例时检查失败，未采用该目录的项目保留原路径。make quality-gate 包含此检查，Python 默认索引与 backend/uv.lock 保持一致。变更索引时须同时核对锁文件和执行环境。应用项目仍须完成适用的服务与联调验证。
