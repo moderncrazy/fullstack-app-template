@@ -7,6 +7,8 @@ description: 任务启动、独立 Worktree、Spec 基线、PR/MR、阶段晋级
 
 依据 [Git 工作流](../../docs/deployment/git-workflow.md) 和 [工程化规范](../../docs/standards/engineering.md)。
 
+完整迭代优先执行[迭代规范](../../docs/standards/iteration.md)。子项从父项确认的迭代分支建立独立任务分支，仅集成到迭代分支。下列 dev 基线和单项 MR 步骤仅用于独立交付。
+
 1. 任务启动时检查当前分支、工作区、远程分支及 Worktree；以 dev 为任务基线，使用独立的 type/kebab-case 分支及 Worktree。保留用户未提交内容，不覆盖同名路径；无法实际创建时明确限制。
 2. 执行 `make init`，准备锁定依赖及原生 Hooks；实际运行前核对独立配置、Compose Project、端口、pgdata/logs。不能复用长期环境数据或真实凭据。
 3. 按 [DEV-05](../../docs/standards/development.md) 确定本阶段唯一记录目录和维护方。先独立提交已确认范围的 Spec，再按适用顺序交付成果和 Verification。核实上游可读版本，协作者不并行操作同一暂存区。仅暂存本任务文件，使用 Conventional Commits，不绕过 Hooks。

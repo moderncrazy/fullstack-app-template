@@ -9,7 +9,7 @@
 - 咨询、排障和只读评审：核对版本和实际证据，按需使用 [troubleshooting](skills/troubleshooting/SKILL.md) 或适用专项 review。只读审查不修改被审对象，缺少证据要明确说明。
 - 需求与设计：从 [wiki-search](skills/wiki-search/SKILL.md) 查现行知识、稳定 ID 和验收条件。业务未决或冲突用 grilling 向负责人澄清，不猜测。获授权后用 [wiki-update](skills/wiki-update/SKILL.md) 增量维护、[wiki-review](skills/wiki-review/SKILL.md) 只读复核。全量审查仅专项触发。按影响使用架构、接口、数据等专项设计技能，不夹带实现。
 - 界面设计与交接：按 [UI 设计规范](docs/standards/ui-design.md) 区分本轮确认稿和当前正式基线，核实设计引用与组件来源。
-- 业务用例评审通过后，按 [iteration-planning](skills/iteration-planning/SKILL.md) 拆分实施任务，完成独立评审和开发启动确认。
+- 业务用例评审通过后，按 [iteration-handoff](skills/iteration-handoff/SKILL.md) 核实实施范围、独立评审和开发启动确认。
 - 工程实施与返工：从 [task-implementation](skills/task-implementation/SKILL.md) 开始，按项目要求完成独立 Spec 基线、专项设计与评审、实现和验证。已有基线先核实版本及范围。
 - 交付和发布：按 [git-workflow](skills/git-workflow/SKILL.md) 核对提交与授权，使用 [release](skills/release/SKILL.md) 核对资源、制品、安全、验收和回退。任务合并、dev/test/uat/main 晋级及发布分别授权，不自动升版、打 Tag 或操作目标环境。未关闭 BLOCKER 不合并。
 
