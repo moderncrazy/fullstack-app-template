@@ -70,6 +70,15 @@ class EngineeringPolicyTests(unittest.TestCase):
                                  ("test", "dev", False), ("dev", "main", True)):
             self.assertTrue(policy.direction_errors(base, head, same))
 
+    def test_iteration_only_targets_dev_in_same_repository(self):
+        branch = "iteration/blog-v1"
+        self.assertEqual(policy.direction_errors("dev", branch, True), [])
+        self.assertTrue(policy.direction_errors("dev", branch, False))
+        self.assertTrue(policy.direction_errors("dev", "iteration/blog/v1", True))
+        self.assertTrue(policy.direction_errors(branch, "feat/post", True))
+        for target in ("test", "uat", "main"):
+            self.assertTrue(policy.direction_errors(target, branch, True))
+
     def test_event_reads_actual_refs(self):
         event = {"pull_request": {
             "base": {"ref": "main", "repo": {"full_name": "owner/project"}},
