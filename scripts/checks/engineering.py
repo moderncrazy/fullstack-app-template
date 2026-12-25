@@ -51,7 +51,7 @@ def direction_errors(base, head, same_repository):
     if base not in STAGES:
         return ["ENG011: PR target is not a supported stage"]
     if base == "dev":
-        valid = same_repository and head not in STAGES and bool(re.fullmatch(r"(?:feat|fix|docs|refactor|perf|test|build|ci|chore|style|revert)/[a-z0-9]+(?:-[a-z0-9]+)*", head))
+        valid = same_repository and head not in STAGES and bool(re.fullmatch(r"(?:feat|fix|docs|refactor|perf|test|build|ci|chore|style|revert|iteration)/[a-z0-9]+(?:-[a-z0-9]+)*", head))
     else:
         valid = same_repository and head == PREDECESSOR[base]
     if valid:
